@@ -1,0 +1,46 @@
+services:
+  kafka:
+    image: confluentinc/cp-kafka:7.7.1
+  db:
+    image: postgres:17
+  event-store-db:
+    image: postgres:17
+  event-ingest:
+    build: .
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on:
+      - kafka
+  event-engine:
+    build: .
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      ADMIN_URL: http://event-admin:8091
+    depends_on:
+      - kafka
+      - event-admin
+  event-admin:
+    build: .
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/pipelines
+    depends_on:
+      - db
+  event-store:
+    build: .
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://event-store-db:5432/events
+    depends_on:
+      - kafka
+      - event-store-db
+  event-search:
+    build: .
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://event-store-db:5432/events
+    depends_on:
+      - event-store-db
+  event-mapper-ui:
+    build: ./event-mapper-ui
+    ports:
+      - "3070:3070"
+    depends_on:
+      - event-admin

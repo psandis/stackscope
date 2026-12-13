@@ -3,6 +3,7 @@
 from .docker_compose import scan_docker_compose
 from .env_example import scan_env_example
 from .github_actions import scan_github_actions
+from .java import scan_java
 from .kubernetes import scan_kubernetes
 from .nginx import scan_nginx
 from .package_json import scan_package_json
@@ -17,4 +18,5 @@ PARSERS = {
     "nginx": scan_nginx,
     "kubernetes": scan_kubernetes,
     "env_example": scan_env_example,
+    "java": scan_java,
 }

@@ -69,6 +69,15 @@
         ".sample",
         ".template"
       ]
+    },
+    {
+      "parser": "java",
+      "suffixes": [
+        ".java"
+      ],
+      "path_excludes": [
+        "src/test/"
+      ]
     }
   ],
   "project_markers": {
@@ -228,5 +237,50 @@
     "nginx": "nginx",
     "rabbitmq": "rabbitmq",
     "elasticsearch": "elasticsearch"
-  }
+  },
+  "java_kafka": {
+    "constants": [
+      "\\bString\\s+(?P<name>\\w+)\\s*=\\s*\\\"(?P<value>[^\\\"]+)\\\"",
+      "\\bString\\s+(?P<name>\\w+)\\s*=[^;]*\\?[^;]*:\\s*(?P<alias>[A-Z][A-Z0-9_]+)\\s*;"
+    ],
+    "publishes": [
+      {
+        "pattern": "\\b\\w*[Tt]emplate\\.send\\(\\s*([^,()]+(?:\\([^()]*\\))?)"
+      },
+      {
+        "pattern": "new\\s+ProducerRecord<[^>]*>\\(\\s*([^,()]+(?:\\([^()]*\\))?)"
+      },
+      {
+        "pattern": "\\.to\\(\\s*([^,()]+(?:\\([^()]*\\))?)",
+        "only_with": "KStream"
+      }
+    ],
+    "consumes": [
+      {
+        "pattern": "@KafkaListener\\([^)]*?\\btopics\\s*=\\s*\\{?\\s*([^,)}]+)"
+      },
+      {
+        "pattern": "@KafkaListener\\([^)]*?\\btopicPattern\\s*=\\s*(\\\"[^\\\"]*\\\")",
+        "is_pattern": true
+      },
+      {
+        "pattern": "\\b\\w*[Bb]uilder\\.stream\\(\\s*([^,()]+(?:\\([^()]*\\))?)",
+        "only_with": "StreamsBuilder"
+      },
+      {
+        "pattern": "\\.subscribe\\(\\s*(?:List\\.of|Collections\\.singletonList|Arrays\\.asList)\\(\\s*([^,()]+(?:\\([^()]*\\))?)"
+      },
+      {
+        "pattern": "\\b\\w*[Cc]onsumer\\.partitionsFor\\(\\s*([^,()]+(?:\\([^()]*\\))?)"
+      }
+    ]
+  },
+  "java_stack": {
+    "frameworks": {
+      "Spring": "\\bimport\\s+org\\.springframework\\.",
+      "Kafka Streams": "\\bStreamsBuilder\\b"
+    },
+    "api": "@RequestMapping\\(\\s*(?:value\\s*=\\s*)?\\\"(/[^\\\"]*)\\\""
+  },
+  "declarations_file": "stackscope.json"
 }

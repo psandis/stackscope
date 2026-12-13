@@ -1,0 +1,46 @@
+"""Facts the author states in stackscope.json, for what files cannot show. Marked as declared."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from ..model import Blueprint, Component, Relationship
+from ..utils import slugify
+
+
+def apply_declarations(blueprint: Blueprint, path: Path) -> None:
+    if not path.is_file():
+        return
+    declared = json.loads(path.read_text(encoding="utf-8"))
+
+    for direction in ("publishes", "consumes"):
+        for item in declared.get(direction, []):
+            service = blueprint.components.get(slugify(item["service"]))
+            if service is None:
+                raise ValueError(f"{path.name}: no service called {item['service']}")
+            topic = blueprint.add_component(
+                Component(
+                    id=f"topic_{slugify(item['topic'])}",
+                    name=item["topic"],
+                    type="topic",
+                    technology="kafka-topic",
+                    source_path=path.name,
+                    tags=["declared"],
+                )
+            )
+            ends = (service.id, topic.id) if direction == "publishes" else (topic.id, service.id)
+            blueprint.add_relationship(
+                Relationship(*ends, type=direction, label=direction,
+                             metadata={"source_path": path.name, "confidence": "declared"})
+            )
+
+    for name, description in declared.get("descriptions", {}).items():
+        component = blueprint.components.get(slugify(name))
+        if component is None and name.startswith("events."):
+            component = blueprint.components.get(f"topic_{slugify(name)}")
+        if component is not None:
+            component.metadata["description"] = description
+
+    for item in declared.get("external", []):
+        blueprint.add_evidence("declared_external", path.name, dict(item))

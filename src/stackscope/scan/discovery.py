@@ -13,7 +13,7 @@ from .projects import add_project, group_by_project
 from .reconcile import reconcile_components
 
 
-def scan_path(root: str | Path) -> Blueprint:
+def scan_path(root: str | Path, declarations: str | Path | None = None) -> Blueprint:
     root_path = Path(root).resolve()
     blueprint = Blueprint(name=root_path.name, root_path=str(root_path))
     files = [path for path in _project_files(root_path) if _matching_source(path, root_path)]
@@ -22,7 +22,8 @@ def scan_path(root: str | Path) -> Blueprint:
     if len(groups) <= 1:
         _scan_files(blueprint, root_path, files)
         reconcile_components(blueprint)
-        enrich(blueprint)
+        directory = next(iter(groups), root_path)
+        enrich(blueprint, Path(declarations) if declarations else directory / CONFIG["declarations_file"])
         return blueprint
 
     for directory, project_files in sorted(groups.items()):
@@ -30,7 +31,7 @@ def scan_path(root: str | Path) -> Blueprint:
         project = Blueprint(name=directory.name, root_path=str(directory))
         _scan_files(project, root_path, project_files)
         reconcile_components(project)
-        enrich(project)
+        enrich(project, directory / CONFIG["declarations_file"])
         add_project(blueprint, project, key)
     return blueprint
 
@@ -67,6 +68,8 @@ def _matching_source(path: Path, root_path: Path) -> dict | None:
         if "suffixes" in source and not name.endswith(tuple(source["suffixes"])):
             continue
         if "path_contains" in source and not any(part in relative for part in source["path_contains"]):
+            continue
+        if any(part in relative for part in source.get("path_excludes", [])):
             continue
         if "name_contains" in source and not any(part in name for part in source["name_contains"]):
             continue

@@ -3,14 +3,20 @@
 from __future__ import annotations
 
 import posixpath
+from pathlib import Path
 
 from ..config import CONFIG
 from ..model import Blueprint, Component, Relationship
 from ..utils import slugify
+from .declared import apply_declarations
+from .topics import resolve_topics
 
 
-def enrich(blueprint: Blueprint) -> None:
+def enrich(blueprint: Blueprint, declarations: Path | None = None) -> None:
     _merge_built_in_gateways(blueprint)
+    resolve_topics(blueprint)
+    if declarations is not None:
+        apply_declarations(blueprint, declarations)
     _link_env_only_services(blueprint)
     _describe_connections(blueprint)
     _apply_addresses(blueprint)

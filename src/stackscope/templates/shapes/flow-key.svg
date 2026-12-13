@@ -1,0 +1,5 @@
+<path d="M32 $line_y H76" stroke="$main" stroke-width="3.5"/><text x="88" y="$y" font-size="13" fill="#64748b">Path of an event, in step order</text>
+<path d="M320 $line_y H364" stroke="$side" stroke-width="2"/><text x="376" y="$y" font-size="13" fill="#64748b">Storage and configuration</text>
+<path d="M590 $line_y H634" stroke="$failure" stroke-width="2.5"/><text x="646" y="$y" font-size="13" fill="#64748b">Failure</text>
+<rect x="730" y="$box_y" width="34" height="20" rx="6" fill="none" stroke="#94a3b8" stroke-dasharray="5 4"/><text x="776" y="$y" font-size="13" fill="#64748b">Outside the system</text>
+<text x="$right" y="$y" font-size="12" fill="#94a3b8" text-anchor="end">Built by stackscope from repository files. "declared" comes from stackscope.json.</text>

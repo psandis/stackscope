@@ -108,7 +108,8 @@
       "container": "Container",
       "kafka": "Apache Kafka",
       "rabbitmq": "RabbitMQ",
-      "elasticsearch": "Elasticsearch"
+      "elasticsearch": "Elasticsearch",
+      "java": "Java"
     },
     "known_services": {
       "stripe": {
@@ -153,6 +154,73 @@
         "rabbitmq"
       ],
       "min_clients": 3
+    }
+  },
+  "flow_view": {
+    "layout": {
+      "margin": 56,
+      "gap": 80,
+      "control_top": 112,
+      "control_height": 180,
+      "flow_top": 308,
+      "zone_gap": 16,
+      "widths": {
+        "service": 240,
+        "data": 232,
+        "topic": 224,
+        "failure": 224,
+        "external": 196
+      },
+      "heights": {
+        "service": 96,
+        "data": 96,
+        "topic": 72,
+        "failure": 72,
+        "external": 96
+      }
+    },
+    "colours": {
+      "service": "#2563eb",
+      "data": "#059669",
+      "topic": "#d97706",
+      "main": "#2563eb",
+      "side": "#94a3b8",
+      "failure": "#dc2626",
+      "write": "#059669",
+      "control_zone": "#f1f5f9",
+      "flow_zone": "#eff6ff",
+      "storage_zone": "#f0fdf4"
+    },
+    "brokers": [
+      "kafka",
+      "rabbitmq"
+    ],
+    "failure_words": [
+      "fail",
+      "dlq",
+      "dead",
+      "error"
+    ],
+    "technology_names": {
+      "java": "Java",
+      "node": "Node.js",
+      "nginx": "nginx",
+      "postgres": "PostgreSQL",
+      "redis": "Redis",
+      "mysql": "MySQL",
+      "mongodb": "MongoDB",
+      "container": "Container"
+    },
+    "texts": {
+      "subtitle": "How an event travels through the system",
+      "control_zone": "Control: what the flow is configured by",
+      "flow_zone": "Event flow",
+      "storage_zone": "Storage and insight",
+      "stored": "all topics are stored",
+      "failure_role": "dead letters",
+      "runtime_role": "set at runtime",
+      "any_system": "Any system",
+      "your_system": "Your system"
     }
   }
 }

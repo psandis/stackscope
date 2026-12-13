@@ -6,7 +6,7 @@
 - filesystem scanning for common architecture-relevant artifacts
 - normalized architecture model
 - formal JSON schema for the blueprint model
-- draw command for Mermaid and browser HTML architecture output
+- draw command for system view, flow view, Mermaid, SVG and browser HTML output
 - markdown summary renderer
 - JSON export
 - editable view-state JSON export
@@ -22,7 +22,9 @@
 - Kubernetes YAML files
 - Terraform `.tf`
 - `nginx.conf`
-- `.env.example` and similar env sample files
+- `.env.example` and similar env sample files, never a real `.env`
+- Java source for Kafka producers and consumers
+- `stackscope.json` for facts that no file shows
 
 ## Explicit Constraints
 

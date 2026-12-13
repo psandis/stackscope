@@ -10,7 +10,7 @@ from pathlib import Path
 from .config import ICONS
 from .icons import fetch_pack, user_icon_directory
 from .model.persistence import build_default_view_state, load_blueprint, load_view_state, save_blueprint, save_view_state
-from .render import render_html, render_json, render_markdown, render_mermaid, render_svg, render_system
+from .render import render_flow, render_html, render_json, render_markdown, render_mermaid, render_svg, render_system
 from .scan import query_blueprint, scan_path
 
 
@@ -28,13 +28,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     draw_parser = subparsers.add_parser("draw", help="Draw the inferred architecture")
     draw_parser.add_argument("source", help="Directory to scan or saved blueprint/bundle JSON to load")
-    draw_parser.add_argument("--format", choices=["mermaid", "markdown", "html", "svg", "system"], default="mermaid")
+    draw_parser.add_argument("--format", choices=["mermaid", "markdown", "html", "svg", "system", "flow"], default="mermaid")
     draw_parser.add_argument("--view", help="Optional view-state JSON to load")
     draw_parser.add_argument("--out", help="Write the rendered output to a file")
+    draw_parser.add_argument("--declare", help="Declarations file, instead of stackscope.json in the project")
 
     export_parser = subparsers.add_parser("export", help="Export a rendered blueprint")
     export_parser.add_argument("source", help="Directory to scan or saved blueprint/bundle JSON to load")
-    export_parser.add_argument("--format", choices=["json", "view", "bundle", "markdown", "mermaid", "html", "svg", "system"], default="json")
+    export_parser.add_argument("--format", choices=["json", "view", "bundle", "markdown", "mermaid", "html", "svg", "system", "flow"], default="json")
     export_parser.add_argument("--view", help="Optional view-state JSON to load")
     export_parser.add_argument("--out", help="Write the exported output to a file")
 
@@ -63,7 +64,7 @@ def main() -> int:
         count = fetch_pack(args.pack, args.accept_terms)
         print(f"Saved {count} icons to {user_icon_directory() / args.pack}")
         return 0
-    blueprint = _load_source(args.source)
+    blueprint = _load_source(args.source, getattr(args, "declare", None))
     view_state = _load_view_state_arg(args.source, getattr(args, "view", None), blueprint)
 
     if args.command == "scan":
@@ -127,9 +128,9 @@ def _render_output(blueprint, output_format: str, view_state=None) -> str:
         return render_markdown(blueprint)
     if output_format == "html":
         return render_html(blueprint, view_state)
-    if output_format == "system":
+    if output_format in ("system", "flow"):
         try:
-            return render_system(blueprint)
+            return render_flow(blueprint) if output_format == "flow" else render_system(blueprint)
         except ValueError as error:
             raise SystemExit(str(error)) from error
     if output_format == "svg":
@@ -151,11 +152,11 @@ def _serve_preview(blueprint, view_state, host: str, port: int) -> int:
     return 0
 
 
-def _load_source(source: str):
+def _load_source(source: str, declarations: str | None = None):
     source_path = Path(source)
     if source_path.is_file() and source_path.suffix.lower() == ".json":
         return load_blueprint(source_path)
-    return scan_path(source)
+    return scan_path(source, declarations)
 
 
 def _load_view_state_arg(source: str, view_path: str | None, blueprint):

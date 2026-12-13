@@ -1,0 +1,25 @@
+{
+  "consumes": [
+    {
+      "service": "event-engine",
+      "topic": "events.raw"
+    }
+  ],
+  "external": [
+    {
+      "name": "Producer",
+      "to": "event-ingest",
+      "label": "HTTP"
+    }
+  ],
+  "descriptions": {
+    "event-mapper-ui": "Draw the field mapping",
+    "event-admin": "Pipeline definitions",
+    "db": "Pipelines",
+    "event-ingest": "Validate and publish",
+    "event-engine": "Transform fields",
+    "event-store": "Saves every topic",
+    "event-store-db": "All events",
+    "events.raw": "incoming events"
+  }
+}

@@ -9,6 +9,8 @@ def query_blueprint(blueprint: Blueprint, query: str) -> list[dict[str, str]]:
     normalized = query.strip().lower()
     if normalized == "components":
         return [_component_row(component) for component in sorted(blueprint.components.values(), key=lambda item: item.id)]
+    if normalized == "topics":
+        return _topic_rows(blueprint)
     if normalized == "relationships":
         return [
             {"source": rel.source, "target": rel.target, "type": rel.type, "label": rel.label or ""}
@@ -29,6 +31,31 @@ def query_blueprint(blueprint: Blueprint, query: str) -> list[dict[str, str]]:
         target_type = normalized.split(":", 1)[1]
         return [_component_row(component) for component in blueprint.components.values() if component.type == target_type]
     return [{"error": f"Unsupported query: {query}"}]
+
+
+def _topic_rows(blueprint: Blueprint) -> list[dict[str, str]]:
+    """Who writes and reads which topic. Topics only known at runtime are listed as such."""
+    rows = []
+    for rel in blueprint.relationships:
+        if rel.type not in ("publishes", "consumes"):
+            continue
+        service, topic = (rel.source, rel.target) if rel.type == "publishes" else (rel.target, rel.source)
+        rows.append({
+            "service": blueprint.components[service].name,
+            "action": rel.type,
+            "topic": blueprint.components[topic].name,
+            "source": f"{rel.metadata['source_path']}:{rel.metadata['line']}",
+        })
+    for item in blueprint.evidence:
+        if item["kind"] == "kafka_runtime_topic":
+            details = item["details"]
+            rows.append({
+                "service": blueprint.components[details["component_id"]].name,
+                "action": details["direction"],
+                "topic": f"set at runtime: {details['expression']}",
+                "source": details["source"],
+            })
+    return sorted(rows, key=lambda row: (row["service"], row["action"], row["topic"]))
 
 
 def _component_row(component: Component) -> dict[str, str]:

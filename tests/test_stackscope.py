@@ -11,8 +11,9 @@ from unittest import TestCase
 
 from stackscope.icons import _extract_svg, fetch_pack
 from stackscope.model.persistence import build_default_view_state, save_blueprint, save_view_state
+from stackscope.render.flow import build_flow
 from stackscope.render.system import build_system
-from stackscope.render import render_html, render_json, render_markdown, render_mermaid, render_svg, render_system
+from stackscope.render import render_html, render_json, render_markdown, render_mermaid, render_svg, render_system, render_flow
 from stackscope.scan import query_blueprint, scan_path
 
 
@@ -38,6 +39,18 @@ def _covered(drawing) -> list[str]:
         for name, l2, t2, r2, b2 in boxes + [title] + labels[index + 1 :]:
             if left < r2 and right > l2 and top < b2 and bottom > t2:
                 problems.append(f"{label} overlaps {name}")
+    return problems
+
+
+def _covered_flow(flow) -> list[str]:
+    """Lines that run over a box."""
+    problems = []
+    for edge, points in flow.routes:
+        for (x1, y1), (x2, y2) in zip(points, points[1:]):
+            for node in flow.cards.values():
+                if min(x1, x2) < node.x + node.width - 1 and max(x1, x2) > node.x + 1 \
+                        and min(y1, y2) < node.y + node.height - 1 and max(y1, y2) > node.y + 1:
+                    problems.append(f"line {edge.source}->{edge.target} crosses {node.id}")
     return problems
 
 
@@ -319,6 +332,69 @@ class StackscopeTests(TestCase):
         self.assertEqual(len({round(x) for x, _ in ends}), 6, "every client has its own line into the bus")
         self.assertTrue(all(bus.x <= x <= bus.x + bus.width and y == bus.y for x, y in ends))
         self.assertEqual(_covered(drawing), [])
+
+    def test_java_kafka_usage_is_read_and_runtime_topics_are_not_guessed(self) -> None:
+        files = {
+            "docker-compose.yml": "services:\n  ingest:\n    build: .\n  engine:\n    build: .\n  store:\n    build: .\n",
+            "common/src/main/java/Topics.java": 'class Topics { static final String RAW = "events.raw"; }',
+            "ingest/src/main/java/Producer.java": (
+                "import org.springframework.kafka.core.KafkaTemplate;\n"
+                "class Producer { void a() { kafkaTemplate.send(Topics.RAW, id, json); }\n"
+                '  // kafkaTemplate.send("commented.out", x);\n}'
+            ),
+            "engine/src/main/java/Topology.java": (
+                'class Topology { private static final String DEAD = "events.failed";\n'
+                "  void build(StreamsBuilder builder) { String dead = on ? custom() : DEAD;\n"
+                "    KStream<String, String> s = builder.stream(\n        pipeline.getSourceTopic(), with);\n"
+                "    s.to(dead, p); s.to(pipeline.getDestinationTopic(), p); } }"
+            ),
+            "store/src/main/java/Consumer.java": 'class Consumer { @KafkaListener(topicPattern = ".*", groupId = "g") void on() {} }',
+            "store/src/test/java/ConsumerTest.java": 'class T { void a() { kafkaTemplate.send("test.only", x); } }',
+        }
+        with tempfile.TemporaryDirectory() as temp_dir:
+            for name, content in files.items():
+                path = Path(temp_dir) / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8")
+            rows = query_blueprint(scan_path(temp_dir), "topics")
+
+        self.assertEqual(
+            [(row["service"], row["action"], row["topic"]) for row in rows],
+            [
+                ("engine", "consumes", "set at runtime: pipeline.getSourceTopic()"),
+                ("engine", "publishes", "events.failed"),
+                ("engine", "publishes", "set at runtime: pipeline.getDestinationTopic()"),
+                ("ingest", "publishes", "events.raw"),
+                ("store", "consumes", "matching .*"),
+            ],
+        )
+
+    def test_flow_view_draws_the_path_of_an_event(self) -> None:
+        blueprint = scan_path(ROOT / "examples" / "event-flow")
+        flow = build_flow(blueprint)
+        steps = sorted((edge.step, edge.source, edge.target) for edge, _ in flow.routes if edge.style == "main")
+
+        self.assertEqual(
+            steps,
+            [
+                ("1", "external_Producer", "event_ingest"),
+                ("2", "event_ingest", "topic_events_raw"),
+                ("3", "topic_events_raw", "event_engine"),
+                ("4", "event_engine", "destination_event_engine"),
+                ("5", "destination_event_engine", "reader_destination_event_engine"),
+            ],
+        )
+        self.assertEqual(flow.cards["topic_events_failed"].kind, "failure")
+        self.assertIn("Spring", flow.cards["event_engine"].tech)
+        self.assertEqual(flow.cards["event_search"].role, "/api/events")
+        self.assertEqual(_covered_flow(flow), [])
+        svg = render_flow(blueprint)
+        self.assertIn(">declared<", svg)
+        self.assertNotIn("$", svg)
+
+    def test_flow_view_needs_kafka(self) -> None:
+        with self.assertRaises(ValueError):
+            render_flow(scan_path(SAMPLE_APP))
 
     def test_query_supports_type_filter(self) -> None:
         blueprint = scan_path(SAMPLE_APP)
