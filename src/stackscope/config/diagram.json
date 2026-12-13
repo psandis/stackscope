@@ -1,0 +1,158 @@
+{
+  "system_view": {
+    "hidden_types": [
+      "library",
+      "pipeline",
+      "automation"
+    ],
+    "annotation_relationships": [
+      "exposes"
+    ],
+    "categories": {
+      "application": {
+        "label": "Application or gateway",
+        "colour": "#1c64c8"
+      },
+      "data": {
+        "label": "Data store",
+        "colour": "#1d7a46"
+      },
+      "external": {
+        "label": "External service",
+        "colour": "#6d3fb8"
+      },
+      "cloud": {
+        "label": "Cloud resources",
+        "colour": "#b35309"
+      },
+      "actor": {
+        "label": "Actor",
+        "colour": "#52606d"
+      }
+    },
+    "kinds": {
+      "gateway": {
+        "title": "Gateway",
+        "category": "application",
+        "row": 0,
+        "description": "Entry point for traffic"
+      },
+      "application": {
+        "title": "Application",
+        "category": "application",
+        "row": 1,
+        "description": "Application service"
+      },
+      "service": {
+        "title": "Service",
+        "category": "application",
+        "row": 1,
+        "description": "Running service"
+      },
+      "configuration": {
+        "title": "Configuration",
+        "category": "application",
+        "row": 1,
+        "description": "Configuration"
+      },
+      "datastore": {
+        "title": "Database",
+        "category": "data",
+        "row": 2,
+        "description": "Stores data"
+      },
+      "storage": {
+        "title": "Storage",
+        "category": "data",
+        "row": 2,
+        "description": "Stores files"
+      },
+      "infrastructure": {
+        "title": "Infrastructure",
+        "category": "data",
+        "row": 2,
+        "description": "Infrastructure resource"
+      },
+      "integration": {
+        "title": "External service",
+        "category": "external",
+        "row": 1,
+        "description": "Used over the network"
+      }
+    },
+    "technology_kinds": {
+      "redis": {
+        "title": "Cache",
+        "description": "In-memory store"
+      },
+      "kafka": {
+        "title": "Message broker",
+        "description": "Carries events between services"
+      },
+      "rabbitmq": {
+        "title": "Message broker",
+        "description": "Carries messages between services"
+      },
+      "elasticsearch": {
+        "title": "Search index",
+        "description": "Search and analytics"
+      }
+    },
+    "technology_names": {
+      "node": "Node.js",
+      "nginx": "nginx reverse proxy",
+      "postgres": "PostgreSQL",
+      "redis": "Redis",
+      "mysql": "MySQL",
+      "mongodb": "MongoDB",
+      "container": "Container",
+      "kafka": "Apache Kafka",
+      "rabbitmq": "RabbitMQ",
+      "elasticsearch": "Elasticsearch"
+    },
+    "known_services": {
+      "stripe": {
+        "name": "Stripe",
+        "technology": "Payment API, HTTPS",
+        "protocol": "HTTPS"
+      }
+    },
+    "verbs": {
+      "depends_on": "connects to",
+      "proxies_to": "proxies requests to",
+      "routes_to": "proxies requests to",
+      "calls": "calls",
+      "hosted_on": "runs in"
+    },
+    "actor": {
+      "title": "External actor",
+      "name": "HTTP client",
+      "technology": "Browser or other system",
+      "description": "Sends requests",
+      "verb": "sends requests to"
+    },
+    "layout": {
+      "card_width": 320,
+      "card_height": 168,
+      "column_gap": 80,
+      "row_gap": 140,
+      "max_columns": 4,
+      "margin": 48,
+      "top": 118,
+      "padding": 60,
+      "side_gap": 220,
+      "bus_height": 72
+    },
+    "protocol_verbs": {
+      "HTTP": "calls",
+      "HTTPS": "calls"
+    },
+    "bus": {
+      "technologies": [
+        "kafka",
+        "rabbitmq"
+      ],
+      "min_clients": 3
+    }
+  }
+}

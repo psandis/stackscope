@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from ..config import CONFIG
+
 
 @dataclass(slots=True)
 class Component:
@@ -45,7 +47,7 @@ class Blueprint:
             return component
 
         merged_tags = sorted(set(existing.tags) | set(component.tags))
-        merged_metadata = {**existing.metadata, **component.metadata}
+        merged_metadata = _merge_metadata(existing.metadata, component.metadata)
         existing.tags = merged_tags
         existing.metadata = merged_metadata
         if _source_priority(component) > _source_priority(existing):
@@ -86,8 +88,7 @@ class Blueprint:
             source_path=target.source_path or source.source_path,
             tags=sorted(set(target.tags) | set(source.tags)),
             metadata={
-                **source.metadata,
-                **target.metadata,
+                **_merge_metadata(source.metadata, target.metadata),
                 "aliases": sorted(
                     {
                         *(_metadata_aliases(target)),
@@ -142,23 +143,18 @@ class Blueprint:
         }
 
 
+def _merge_metadata(first: dict[str, Any], second: dict[str, Any]) -> dict[str, Any]:
+    merged = {**first, **second}
+    for key in ("sources", "ports", "frameworks"):
+        values = [*first.get(key, []), *second.get(key, [])]
+        if values:
+            merged[key] = list(dict.fromkeys(values))
+    return merged
+
+
 def _source_priority(component: Component) -> int:
-    tags = set(component.tags)
-    if "terraform" in tags:
-        return 50
-    if "kubernetes" in tags:
-        return 45
-    if "docker-compose" in tags:
-        return 40
-    if "nginx" in tags:
-        return 35
-    if "package-manifest" in tags:
-        return 30
-    if "ci-cd" in tags:
-        return 25
-    if "env" in tags:
-        return 10
-    return 0
+    priorities = CONFIG["source_priority"]
+    return max((priorities.get(tag, 0) for tag in component.tags), default=0)
 
 
 def _metadata_aliases(component: Component) -> list[str]:

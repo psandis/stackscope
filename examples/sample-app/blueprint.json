@@ -3,8 +3,8 @@
   "root_path": "examples/sample-app",
   "components": [
     {
-      "id": "action_actions_checkout_v4",
-      "name": "actions/checkout@v4",
+      "id": "action_actions_checkout_v7",
+      "name": "actions/checkout@v7",
       "type": "automation",
       "technology": "github-action",
       "source_path": ".github/workflows/ci.yml",
@@ -14,8 +14,8 @@
       "metadata": {}
     },
     {
-      "id": "action_actions_setup_node_v4",
-      "name": "actions/setup-node@v4",
+      "id": "action_actions_setup_node_v7",
+      "name": "actions/setup-node@v7",
       "type": "automation",
       "technology": "github-action",
       "source_path": ".github/workflows/ci.yml",
@@ -33,7 +33,12 @@
       "tags": [
         "terraform"
       ],
-      "metadata": {}
+      "metadata": {
+        "sources": [
+          "infra/main.tf:17"
+        ],
+        "resource_name": "sample-app-db"
+      }
     },
     {
       "id": "aws_s3_bucket_artifacts",
@@ -44,7 +49,12 @@
       "tags": [
         "terraform"
       ],
-      "metadata": {}
+      "metadata": {
+        "sources": [
+          "infra/main.tf:13"
+        ],
+        "resource_name": "sample-app-artifacts"
+      }
     },
     {
       "id": "cloud_aws",
@@ -57,7 +67,11 @@
         "terraform"
       ],
       "metadata": {
-        "env_example": "eu-west-1"
+        "sources": [
+          "infra/main.tf:9",
+          ".env.example:4"
+        ],
+        "region": "eu-west-1"
       }
     },
     {
@@ -80,7 +94,14 @@
       "tags": [
         "nginx"
       ],
-      "metadata": {}
+      "metadata": {
+        "sources": [
+          "nginx/nginx.conf:9"
+        ],
+        "ports": [
+          80
+        ]
+      }
     },
     {
       "id": "pkg_express",
@@ -91,7 +112,9 @@
       "tags": [
         "package-manifest"
       ],
-      "metadata": {}
+      "metadata": {
+        "requirement": "^5.3.0"
+      }
     },
     {
       "id": "pkg_pg",
@@ -102,7 +125,9 @@
       "tags": [
         "package-manifest"
       ],
-      "metadata": {}
+      "metadata": {
+        "requirement": "^8.23.1"
+      }
     },
     {
       "id": "pkg_redis",
@@ -113,7 +138,9 @@
       "tags": [
         "package-manifest"
       ],
-      "metadata": {}
+      "metadata": {
+        "requirement": "^6.4.0"
+      }
     },
     {
       "id": "postgres",
@@ -126,7 +153,16 @@
         "env"
       ],
       "metadata": {
-        "env_example": "postgres://postgres:postgres@postgres:5432/app"
+        "sources": [
+          "docker-compose.yml:10",
+          ".env.example:1"
+        ],
+        "image": "postgres:18",
+        "version": "18",
+        "protocol": "PostgreSQL",
+        "ports": [
+          5432
+        ]
       }
     },
     {
@@ -140,7 +176,16 @@
         "env"
       ],
       "metadata": {
-        "env_example": "redis://redis:6379"
+        "sources": [
+          "docker-compose.yml:12",
+          ".env.example:2"
+        ],
+        "image": "redis:8",
+        "version": "8",
+        "protocol": "Redis",
+        "ports": [
+          6379
+        ]
       }
     },
     {
@@ -156,11 +201,23 @@
         "package-manifest"
       ],
       "metadata": {
+        "sources": [
+          "docker-compose.yml:3",
+          "nginx/nginx.conf:4",
+          "package.json:2",
+          "k8s/deployment.yaml:4"
+        ],
+        "ports": [
+          5123
+        ],
         "aliases": [
           "app",
           "app_upstream"
         ],
-        "version": "1.0.0"
+        "version": "1.0.0",
+        "frameworks": [
+          "Express 5"
+        ]
       }
     },
     {
@@ -175,7 +232,10 @@
       "metadata": {
         "selectors": {
           "app": "sample-app"
-        }
+        },
+        "sources": [
+          "k8s/deployment.yaml:15"
+        ]
       }
     },
     {
@@ -188,7 +248,9 @@
         "env"
       ],
       "metadata": {
-        "example": "demo-key"
+        "sources": [
+          ".env.example:3"
+        ]
       }
     }
   ],
@@ -199,7 +261,11 @@
       "type": "depends_on",
       "label": "depends_on",
       "metadata": {
-        "source_path": "docker-compose.yml"
+        "source_path": "docker-compose.yml",
+        "line": 6,
+        "confidence": "found",
+        "protocol": "PostgreSQL",
+        "port": 5432
       }
     },
     {
@@ -208,7 +274,11 @@
       "type": "depends_on",
       "label": "depends_on",
       "metadata": {
-        "source_path": "docker-compose.yml"
+        "source_path": "docker-compose.yml",
+        "line": 7,
+        "confidence": "found",
+        "protocol": "Redis",
+        "port": 6379
       }
     },
     {
@@ -217,7 +287,8 @@
       "type": "uses_library",
       "label": "uses",
       "metadata": {
-        "source_path": "package.json"
+        "source_path": "package.json",
+        "confidence": "found"
       }
     },
     {
@@ -226,7 +297,8 @@
       "type": "uses_library",
       "label": "uses",
       "metadata": {
-        "source_path": "package.json"
+        "source_path": "package.json",
+        "confidence": "found"
       }
     },
     {
@@ -235,25 +307,28 @@
       "type": "uses_library",
       "label": "uses",
       "metadata": {
-        "source_path": "package.json"
+        "source_path": "package.json",
+        "confidence": "found"
       }
     },
     {
       "source": "github_actions_ci",
-      "target": "action_actions_checkout_v4",
+      "target": "action_actions_checkout_v7",
       "type": "uses_action",
       "label": "uses",
       "metadata": {
-        "source_path": ".github/workflows/ci.yml"
+        "source_path": ".github/workflows/ci.yml",
+        "confidence": "found"
       }
     },
     {
       "source": "github_actions_ci",
-      "target": "action_actions_setup_node_v4",
+      "target": "action_actions_setup_node_v7",
       "type": "uses_action",
       "label": "uses",
       "metadata": {
-        "source_path": ".github/workflows/ci.yml"
+        "source_path": ".github/workflows/ci.yml",
+        "confidence": "found"
       }
     },
     {
@@ -262,7 +337,8 @@
       "type": "builds",
       "label": "builds",
       "metadata": {
-        "source_path": ".github/workflows/ci.yml"
+        "source_path": ".github/workflows/ci.yml",
+        "confidence": "inferred"
       }
     },
     {
@@ -271,7 +347,8 @@
       "type": "hosted_on",
       "label": "hosted_on",
       "metadata": {
-        "source_path": "infra/main.tf"
+        "source_path": "infra/main.tf",
+        "confidence": "found"
       }
     },
     {
@@ -280,7 +357,8 @@
       "type": "hosted_on",
       "label": "hosted_on",
       "metadata": {
-        "source_path": "infra/main.tf"
+        "source_path": "infra/main.tf",
+        "confidence": "found"
       }
     },
     {
@@ -289,7 +367,11 @@
       "type": "routes_to",
       "label": "routes_to",
       "metadata": {
-        "source_path": "nginx/nginx.conf"
+        "source_path": "nginx/nginx.conf",
+        "line": 4,
+        "confidence": "found",
+        "protocol": "HTTP",
+        "port": 5123
       }
     },
     {
@@ -298,7 +380,11 @@
       "type": "proxies_to",
       "label": "proxies_to",
       "metadata": {
-        "source_path": "nginx/nginx.conf"
+        "source_path": "nginx/nginx.conf",
+        "line": 12,
+        "confidence": "found",
+        "protocol": "HTTP",
+        "port": 5123
       }
     },
     {
@@ -309,6 +395,16 @@
       "metadata": {
         "source_path": "k8s/deployment.yaml"
       }
+    },
+    {
+      "source": "sample_app",
+      "target": "stripe",
+      "type": "calls",
+      "label": "calls",
+      "metadata": {
+        "source_path": ".env.example",
+        "confidence": "inferred"
+      }
     }
   ],
   "evidence": [
@@ -317,7 +413,6 @@
       "source_path": ".env.example",
       "details": {
         "name": "database",
-        "value": "postgres://postgres:postgres@postgres:5432/app",
         "component_id": "postgres"
       }
     },
@@ -326,7 +421,6 @@
       "source_path": ".env.example",
       "details": {
         "name": "redis",
-        "value": "redis://redis:6379",
         "component_id": "redis"
       }
     },
@@ -335,7 +429,6 @@
       "source_path": ".env.example",
       "details": {
         "name": "stripe",
-        "value": "demo-key",
         "component_id": "stripe"
       }
     },
@@ -344,7 +437,6 @@
       "source_path": ".env.example",
       "details": {
         "name": "aws",
-        "value": "eu-west-1",
         "component_id": "cloud_aws"
       }
     }

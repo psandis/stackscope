@@ -1,0 +1,182 @@
+{
+  "bundled": {
+    "source": "Simple Icons 16.41.0, https://simpleicons.org, CC0-1.0. Brand marks belong to their owners.",
+    "technologies": {
+      "postgres": "brands/postgresql.svg",
+      "redis": "brands/redis.svg",
+      "nginx": "brands/nginx.svg",
+      "node": "brands/nodedotjs.svg",
+      "mysql": "brands/mysql.svg",
+      "mongodb": "brands/mongodb.svg",
+      "container": "brands/docker.svg",
+      "stripe": "brands/stripe.svg",
+      "kafka": "brands/apachekafka.svg",
+      "spring": "brands/spring.svg",
+      "java": "brands/openjdk.svg",
+      "github-actions": "brands/githubactions.svg",
+      "zookeeper": "brands/apachekafka.svg"
+    }
+  },
+  "packs": {
+    "aws": {
+      "page": "https://aws.amazon.com/architecture/icons/",
+      "terms": "AWS: \"We allow customers and partners to use these toolkits and assets to create architecture diagrams.\"",
+      "urls": [
+        "https://d1.awsstatic.com/onedam/marketing-channels/website/public/shared/architecture-icon-release/Icon-package_07312026.5846e92413caa21490223536cc97f1269e44fa92.zip"
+      ]
+    },
+    "azure": {
+      "page": "https://learn.microsoft.com/en-us/azure/architecture/icons/",
+      "terms": "Microsoft permits the use of these icons in architectural diagrams, training materials, or documentation. You can copy, distribute, and display the icons only for the permitted use unless granted explicit permission by Microsoft. Microsoft reserves all other rights.",
+      "urls": [
+        "https://arch-center.azureedge.net/icons/Azure_Public_Service_Icons_V25.zip"
+      ]
+    },
+    "google": {
+      "page": "https://cloud.google.com/icons",
+      "terms": "No terms text was found on the download page. Read Google's terms before using these icons.",
+      "urls": [
+        "https://services.google.com/fh/files/misc/core-products-icons.zip",
+        "https://services.google.com/fh/files/misc/category-icons.zip"
+      ]
+    }
+  },
+  "resources": [
+    {
+      "pack": "aws",
+      "prefixes": [
+        "aws_s3_bucket"
+      ],
+      "file": "Arch_Amazon-Simple-Storage-Service_64.svg"
+    },
+    {
+      "pack": "aws",
+      "prefixes": [
+        "aws_db_instance"
+      ],
+      "file": "Arch_Amazon-RDS_64.svg"
+    },
+    {
+      "pack": "aws",
+      "prefixes": [
+        "aws_lambda"
+      ],
+      "file": "Arch_AWS-Lambda_64.svg"
+    },
+    {
+      "pack": "aws",
+      "prefixes": [
+        "aws_sqs_queue"
+      ],
+      "file": "Arch_Amazon-Simple-Queue-Service_64.svg"
+    },
+    {
+      "pack": "aws",
+      "prefixes": [
+        "aws_sns_topic"
+      ],
+      "file": "Arch_Amazon-Simple-Notification-Service_64.svg"
+    },
+    {
+      "pack": "aws",
+      "prefixes": [
+        "aws_dynamodb_table"
+      ],
+      "file": "Arch_Amazon-DynamoDB_64.svg"
+    },
+    {
+      "pack": "aws",
+      "prefixes": [
+        "aws_elasticache"
+      ],
+      "file": "Arch_Amazon-ElastiCache_64.svg"
+    },
+    {
+      "pack": "aws",
+      "prefixes": [
+        "aws_ecs"
+      ],
+      "file": "Arch_Amazon-Elastic-Container-Service_64.svg"
+    },
+    {
+      "pack": "aws",
+      "prefixes": [
+        "aws_eks"
+      ],
+      "file": "Arch_Amazon-Elastic-Kubernetes-Service_64.svg"
+    },
+    {
+      "pack": "aws",
+      "prefixes": [
+        "aws_lb",
+        "aws_alb",
+        "aws_elb"
+      ],
+      "file": "Arch_Elastic-Load-Balancing_64.svg"
+    },
+    {
+      "pack": "azure",
+      "prefixes": [
+        "azurerm_storage_account"
+      ],
+      "file": "*-icon-service-Storage-Accounts.svg"
+    },
+    {
+      "pack": "azure",
+      "prefixes": [
+        "azurerm_function_app",
+        "azurerm_linux_function_app"
+      ],
+      "file": "*-icon-service-Function-Apps.svg"
+    },
+    {
+      "pack": "azure",
+      "prefixes": [
+        "azurerm_kubernetes_cluster"
+      ],
+      "file": "*-icon-service-Kubernetes-Services.svg"
+    },
+    {
+      "pack": "azure",
+      "prefixes": [
+        "azurerm_mssql"
+      ],
+      "file": "*-icon-service-SQL-Server.svg"
+    },
+    {
+      "pack": "azure",
+      "prefixes": [
+        "azurerm_servicebus"
+      ],
+      "file": "*-icon-service-Azure-Service-Bus.svg"
+    },
+    {
+      "pack": "google",
+      "prefixes": [
+        "google_storage"
+      ],
+      "file": "Cloud_Storage*.svg"
+    },
+    {
+      "pack": "google",
+      "prefixes": [
+        "google_cloud_run"
+      ],
+      "file": "CloudRun*.svg"
+    },
+    {
+      "pack": "google",
+      "prefixes": [
+        "google_sql"
+      ],
+      "file": "CloudSQL*.svg"
+    },
+    {
+      "pack": "google",
+      "prefixes": [
+        "google_container_cluster"
+      ],
+      "file": "GKE*.svg"
+    }
+  ]
+}

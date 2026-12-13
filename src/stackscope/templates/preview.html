@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>__title__</title>
+  <style>
+__style__</style>
+</head>
+<body>
+  <main>
+    <section class="hero">
+      <h1>__heading__</h1>
+      <p class="subtitle">Architecture view generated from the Stackscope blueprint model.</p>
+    </section>
+    <section class="panel">
+      <div class="meta">
+        <span class="pill">__summary__</span>
+        <span class="pill">__blueprint_root_display__</span>
+      </div>
+      <div class="workspace-bar">
+        <p class="workspace-title">Explorer Workspace</p>
+        <div class="workspace-actions">
+          <span id="share-status" class="status-chip" aria-live="polite">Ready</span>
+          <div class="action-group">
+            <button id="copy-link" class="secondary-action" type="button">Copy Link</button>
+            <button id="reset-view" class="secondary-action" type="button">Reset View</button>
+          </div>
+          <div class="action-group">
+            <button id="zoom-out" class="secondary-action" type="button">-</button>
+            <span id="zoom-readout" class="zoom-readout">100%</span>
+            <button id="zoom-in" class="secondary-action" type="button">+</button>
+            <button id="zoom-reset" class="secondary-action" type="button">Reset Zoom</button>
+          </div>
+          <div class="action-group">
+            <button id="export-mermaid" class="secondary-action" type="button">Export Mermaid</button>
+            <button id="export-html" class="secondary-action" type="button">Export HTML</button>
+            <button id="export-view" class="secondary-action" type="button">Export View</button>
+            <button id="export-json" class="secondary-action" type="button">Export JSON</button>
+          </div>
+          <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-expanded="true">Hide Tools</button>
+        </div>
+      </div>
+      <div class="layout">
+        <div class="diagram">
+          <div id="coordinate-hud" class="coordinate-hud" aria-live="polite">
+            <span>Node X <strong id="coord-x">-</strong></span>
+            <span>Node Y <strong id="coord-y">-</strong></span>
+          </div>
+          <div id="diagram-inner" class="diagram-inner">
+            <div id="diagram-root" aria-label="architecture-diagram"></div>
+          </div>
+        </div>
+        <aside id="preview-sidebar" class="sidebar">
+          <section class="card">
+            <h2>Component Types</h2>
+            <ul class="type-list">__type_pills__</ul>
+          </section>
+          <section class="card">
+            <h2>Sources</h2>
+            <ul class="type-list">__source_pills__</ul>
+          </section>
+          <section class="card">
+            <h2>View</h2>
+            <div class="toggle-row">
+              <label class="toggle"><input id="toggle-hide-libraries" type="checkbox" /> Hide libraries</label>
+              <label class="toggle"><input id="toggle-hide-delivery" type="checkbox" /> Hide CI and automation</label>
+            </div>
+          </section>
+          <section class="card">
+            <h2>Components</h2>
+            <input class="search" id="component-search" type="search" placeholder="Filter components" />
+            <ul class="entity-list">__component_items__</ul>
+          </section>
+          <section class="card">
+            <h2>Inspector</h2>
+            <div id="inspector-panel">
+              <p class="inspector-empty">Select a component to inspect its metadata and relationships.</p>
+            </div>
+          </section>
+          <section class="card">
+            <h2>Relationships</h2>
+            <ul class="entity-list relationship-list">__relationship_items__</ul>
+          </section>
+        </aside>
+      </div>
+      <div class="source">Generated from scan-derived blueprint data. Preview uses an explicit SVG layout and Mermaid remains available as an export format.</div>
+    </section>
+  </main>
+  <script>
+__script__</script>
+</body>
+</html>

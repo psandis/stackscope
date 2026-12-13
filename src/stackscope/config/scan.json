@@ -1,0 +1,232 @@
+{
+  "ignored_directories": [
+    ".git",
+    ".venv",
+    "__pycache__",
+    "build",
+    "dist",
+    "node_modules",
+    "target",
+    "vendor",
+    "venv"
+  ],
+  "sources": [
+    {
+      "parser": "docker_compose",
+      "names": [
+        "docker-compose.yml",
+        "docker-compose.yaml",
+        "compose.yml",
+        "compose.yaml"
+      ]
+    },
+    {
+      "parser": "package_json",
+      "names": [
+        "package.json"
+      ]
+    },
+    {
+      "parser": "github_actions",
+      "path_contains": [
+        ".github/workflows/"
+      ],
+      "suffixes": [
+        ".yml",
+        ".yaml"
+      ]
+    },
+    {
+      "parser": "terraform",
+      "suffixes": [
+        ".tf"
+      ]
+    },
+    {
+      "parser": "nginx",
+      "names": [
+        "nginx.conf"
+      ]
+    },
+    {
+      "parser": "kubernetes",
+      "path_contains": [
+        "k8s",
+        "kubernetes"
+      ],
+      "suffixes": [
+        ".yml",
+        ".yaml"
+      ]
+    },
+    {
+      "parser": "env_example",
+      "name_contains": [
+        "env"
+      ],
+      "suffixes": [
+        ".example",
+        ".sample",
+        ".template"
+      ]
+    }
+  ],
+  "project_markers": {
+    "repository": [
+      ".git"
+    ],
+    "manifest": [
+      "package.json",
+      "pom.xml",
+      "build.gradle",
+      "build.gradle.kts",
+      "pyproject.toml",
+      "docker-compose.yml",
+      "docker-compose.yaml",
+      "compose.yml",
+      "compose.yaml"
+    ]
+  },
+  "service_technologies": {
+    "postgres": "postgres",
+    "redis": "redis",
+    "mysql": "mysql",
+    "mongo": "mongodb"
+  },
+  "datastore_technologies": [
+    "postgres",
+    "redis",
+    "mysql",
+    "mongodb",
+    "kafka",
+    "rabbitmq",
+    "elasticsearch"
+  ],
+  "kubernetes_kinds": {
+    "Deployment": "service",
+    "StatefulSet": "service",
+    "Service": "integration",
+    "Ingress": "gateway",
+    "ConfigMap": "configuration",
+    "Secret": "configuration"
+  },
+  "terraform_types": [
+    {
+      "contains": [
+        "db"
+      ],
+      "type": "datastore"
+    },
+    {
+      "contains": [
+        "bucket",
+        "storage"
+      ],
+      "type": "storage"
+    },
+    {
+      "contains": [
+        "lambda",
+        "function"
+      ],
+      "type": "service"
+    }
+  ],
+  "env_rules": [
+    {
+      "contains": "DATABASE",
+      "name": "database"
+    },
+    {
+      "contains": "REDIS",
+      "name": "redis"
+    },
+    {
+      "contains": "STRIPE",
+      "name": "stripe"
+    },
+    {
+      "prefix": "AWS_",
+      "name": "aws",
+      "type": "cloud"
+    },
+    {
+      "suffixes": [
+        "_URL",
+        "_HOST"
+      ]
+    }
+  ],
+  "source_priority": {
+    "terraform": 50,
+    "kubernetes": 45,
+    "docker-compose": 40,
+    "nginx": 35,
+    "package-manifest": 30,
+    "ci-cd": 25,
+    "env": 10
+  },
+  "service_name_suffixes": [
+    "_service",
+    "-service",
+    "_upstream",
+    "-upstream",
+    " service",
+    " upstream"
+  ],
+  "generic_application_names": [
+    "app",
+    "application",
+    "api",
+    "web"
+  ],
+  "default_ports": {
+    "postgres": 5432,
+    "redis": 6379,
+    "mysql": 3306,
+    "mongodb": 27017,
+    "kafka": 9092,
+    "rabbitmq": 5672,
+    "elasticsearch": 9200
+  },
+  "protocols": {
+    "postgres": "PostgreSQL",
+    "postgresql": "PostgreSQL",
+    "redis": "Redis",
+    "mysql": "MySQL",
+    "mongodb": "MongoDB",
+    "http": "HTTP",
+    "https": "HTTPS",
+    "amqp": "AMQP",
+    "kafka": "Kafka",
+    "rabbitmq": "AMQP",
+    "elasticsearch": "HTTP"
+  },
+  "frameworks": {
+    "express": "Express",
+    "fastify": "Fastify",
+    "@nestjs/core": "NestJS",
+    "next": "Next.js",
+    "react": "React",
+    "vue": "Vue"
+  },
+  "terraform_name_attributes": [
+    "bucket",
+    "identifier",
+    "name"
+  ],
+  "image_technologies": {
+    "postgres": "postgres",
+    "postgis": "postgres",
+    "redis": "redis",
+    "valkey": "redis",
+    "mysql": "mysql",
+    "mariadb": "mysql",
+    "mongo": "mongodb",
+    "kafka": "kafka",
+    "cp-kafka": "kafka",
+    "nginx": "nginx",
+    "rabbitmq": "rabbitmq",
+    "elasticsearch": "elasticsearch"
+  }
+}

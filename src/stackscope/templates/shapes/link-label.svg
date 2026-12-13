@@ -1,0 +1,3 @@
+<rect x="$x" y="$y" width="$width" height="$height" rx="6" fill="#ffffff"/>
+<text x="$centre" y="$verb_y" font-size="13" font-weight="700" fill="#1f2933" text-anchor="middle">$verb</text>
+<text x="$centre" y="$detail_y" font-family="Menlo, Consolas, monospace" font-size="11" fill="#52606d" text-anchor="middle">$detail</text>

@@ -8,6 +8,6 @@ services:
     ports:
       - "5123:5123"
   postgres:
-    image: postgres:15
+    image: postgres:18
   redis:
-    image: redis:7
+    image: redis:8

@@ -63,31 +63,20 @@ That means Stackscope does not draw directly from raw YAML or raw JSON. It scans
 ```text
 .
 ├── docs/
-│   ├── blueprint-model.md
-│   ├── blueprint.schema.json
-│   ├── v1-scope.md
-│   └── vision.md
-├── examples/
-│   └── sample-app/
-│       ├── blueprint.json
-│       ├── bundle.json
-│       ├── view.json
-│       ├── docker-compose.yml
-│       ├── package.json
-│       ├── infra/main.tf
-│       ├── k8s/deployment.yaml
-│       └── nginx/nginx.conf
+├── examples/sample-app/
 ├── src/stackscope/
-│   ├── __init__.py
+│   ├── __main__.py
 │   ├── cli.py
-│   ├── model.py
-│   ├── persistence.py
-│   ├── renderers.py
-│   ├── scanners.py
 │   ├── utils.py
-│   └── assets/icons/{aws,azure,gcp}/
+│   ├── config/        scan rules (scan.json) and loader
+│   ├── model/         blueprint and saved files
+│   ├── scan/          file discovery, project boundaries, queries
+│   │   └── parsers/   one module per source type
+│   ├── render/        one module per output format
+│   ├── templates/     browser preview page
+│   └── static/        css, js, icons
 ├── tests/
-│   └── test_stackscope.py
+├── CHANGELOG.md
 ├── LICENSE
 ├── README.md
 └── pyproject.toml
@@ -102,16 +91,22 @@ Relevant docs:
 
 ## Quick Start
 
+Install first:
+
+```bash
+pip install -e .
+```
+
 Scan the sample app and inspect the summary:
 
 ```bash
-python3 -m src.stackscope.cli scan examples/sample-app
+stackscope scan examples/sample-app
 ```
 
 Generate saved artifacts:
 
 ```bash
-python3 -m src.stackscope.cli scan examples/sample-app \
+stackscope scan examples/sample-app \
   --json-out blueprint.json \
   --view-out view.json \
   --bundle-out bundle.json
@@ -120,23 +115,23 @@ python3 -m src.stackscope.cli scan examples/sample-app \
 Preview directly from source:
 
 ```bash
-python3 -m src.stackscope.cli preview examples/sample-app --port 5123
+stackscope preview examples/sample-app --port 5123
 ```
 
 Preview from saved files:
 
 ```bash
-python3 -m src.stackscope.cli preview blueprint.json --view view.json --port 5123
-python3 -m src.stackscope.cli preview examples/sample-app/bundle.json --port 5123
+stackscope preview blueprint.json --view view.json --port 5123
+stackscope preview examples/sample-app/bundle.json --port 5123
 ```
 
 Draw and export:
 
 ```bash
-python3 -m src.stackscope.cli draw examples/sample-app
-python3 -m src.stackscope.cli draw examples/sample-app --format svg --out architecture.svg
-python3 -m src.stackscope.cli draw blueprint.json --format html --view view.json --out architecture.html
-python3 -m src.stackscope.cli export bundle.json --format view
+stackscope draw examples/sample-app
+stackscope draw examples/sample-app --format svg --out architecture.svg
+stackscope draw blueprint.json --format html --view view.json --out architecture.html
+stackscope export bundle.json --format view
 ```
 
 ## Install
@@ -152,6 +147,25 @@ stackscope scan examples/sample-app
 stackscope preview examples/sample-app --port 5123
 stackscope draw examples/sample-app --format svg --out architecture.svg
 ```
+
+## Configuration
+
+Scan rules are in `src/stackscope/config/scan.json`: ignored folders, which files each parser reads, project markers, technology and type mappings, and env variable rules.
+
+## Scanning Several Projects
+
+A project is the nearest folder with `.git`. Without git, it is the outermost folder with a manifest such as `package.json` or `pom.xml`. Components of different projects are never merged or connected.
+
+## Icons
+
+Brand icons (Simple Icons, CC0) are included. Cloud vendor packs are downloaded from the vendor to `~/.stackscope/icons` (or `STACKSCOPE_HOME`):
+
+```bash
+stackscope icons fetch aws
+stackscope icons fetch aws --accept-terms
+```
+
+The first command shows the vendor's terms. Which technology gets which icon is set in `src/stackscope/config/icons.json`.
 
 ## Saved Artifact Types
 
@@ -190,6 +204,7 @@ Renders the architecture from either a live scan or a saved blueprint/bundle.
 
 Supported formats:
 
+- `system` (SVG system view of one project)
 - `mermaid`
 - `markdown`
 - `html`
@@ -342,6 +357,7 @@ stackscope draw examples/sample-app/blueprint.json --format svg --view examples/
 Run tests:
 
 ```bash
+pip install -e .
 python3 -m unittest discover -s tests
 ```
 

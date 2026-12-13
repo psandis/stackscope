@@ -1,0 +1,2 @@
+<rect x="$x" y="$y" width="$width" height="$height" rx="14" fill="$fill" stroke="$stroke" stroke-width="1.5" stroke-dasharray="10 6"/>
+<text x="$label_x" y="$label_y" font-size="15" font-weight="700" fill="$label_colour">$label</text>

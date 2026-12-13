@@ -1,0 +1,11 @@
+<g class="card">
+<rect x="$x" y="$y" width="$width" height="$height" rx="8" fill="#ffffff" stroke="$border" stroke-width="1.5" stroke-dasharray="$dash"/>
+<rect x="$x" y="$bar_y" width="5" height="$bar_height" fill="$colour"/>
+$icon
+<text x="$left" y="$title_y" font-size="11" font-weight="700" fill="$colour">$title</text>
+<text x="$left" y="$name_y" font-size="19" font-weight="700" fill="#1f2933">$name</text>
+<text x="$left" y="$technology_y" font-size="13" fill="#52606d">$technology</text>
+<text x="$left" y="$description_y" font-size="13" fill="#1f2933">$description</text>
+$notes
+<text x="$left" y="$source_y" font-family="Menlo, Consolas, monospace" font-size="11" fill="#7b8794">$source</text>
+</g>

@@ -3,13 +3,13 @@
   "root_path": "examples/sample-app",
   "nodes": [
     {
-      "id": "action_actions_checkout_v4",
+      "id": "action_actions_checkout_v7",
       "x": 164,
       "y": 114,
       "group": "Delivery"
     },
     {
-      "id": "action_actions_setup_node_v4",
+      "id": "action_actions_setup_node_v7",
       "x": 164,
       "y": 266,
       "group": "Delivery"

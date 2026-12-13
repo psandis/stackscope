@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .model import Blueprint, Component, Relationship
+from .blueprint import Blueprint, Component, Relationship
 
 
 GROUPS: list[tuple[str, set[str]]] = [

@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "stackscope"
-version = "0.1.0"
+version = "0.1.1"
 description = "Lightweight architecture discovery and blueprinting CLI"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,11 +13,13 @@ authors = [{ name = "Petri Sandholm", email = "petri.sandholm@gmail.com" }]
 dependencies = []
 
 [project.scripts]
-stackscope = "src.stackscope.cli:main"
+stackscope = "stackscope.cli:main"
 
 [tool.setuptools]
-package-dir = {"" = "."}
+package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
-where = ["."]
-include = ["src*"]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"stackscope" = ["config/*.json", "templates/*.html", "templates/shapes/*.svg", "static/css/*", "static/js/*", "static/icons/*/*.svg", "static/icons/brands/LICENSE.md"]

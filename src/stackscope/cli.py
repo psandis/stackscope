@@ -7,9 +7,11 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .persistence import build_default_view_state, load_blueprint, load_view_state, save_blueprint, save_view_state
-from .renderers import render_html, render_json, render_markdown, render_mermaid, render_svg
-from .scanners import query_blueprint, scan_path
+from .config import ICONS
+from .icons import fetch_pack, user_icon_directory
+from .model.persistence import build_default_view_state, load_blueprint, load_view_state, save_blueprint, save_view_state
+from .render import render_html, render_json, render_markdown, render_mermaid, render_svg, render_system
+from .scan import query_blueprint, scan_path
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -26,13 +28,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     draw_parser = subparsers.add_parser("draw", help="Draw the inferred architecture")
     draw_parser.add_argument("source", help="Directory to scan or saved blueprint/bundle JSON to load")
-    draw_parser.add_argument("--format", choices=["mermaid", "markdown", "html", "svg"], default="mermaid")
+    draw_parser.add_argument("--format", choices=["mermaid", "markdown", "html", "svg", "system"], default="mermaid")
     draw_parser.add_argument("--view", help="Optional view-state JSON to load")
     draw_parser.add_argument("--out", help="Write the rendered output to a file")
 
     export_parser = subparsers.add_parser("export", help="Export a rendered blueprint")
     export_parser.add_argument("source", help="Directory to scan or saved blueprint/bundle JSON to load")
-    export_parser.add_argument("--format", choices=["json", "view", "bundle", "markdown", "mermaid", "html", "svg"], default="json")
+    export_parser.add_argument("--format", choices=["json", "view", "bundle", "markdown", "mermaid", "html", "svg", "system"], default="json")
     export_parser.add_argument("--view", help="Optional view-state JSON to load")
     export_parser.add_argument("--out", help="Write the exported output to a file")
 
@@ -46,12 +48,21 @@ def build_parser() -> argparse.ArgumentParser:
     query_parser.add_argument("source", help="Directory to scan or saved blueprint/bundle JSON to load")
     query_parser.add_argument("query", help="Query expression such as components, relationships, type:service")
 
+    icons_parser = subparsers.add_parser("icons", help="Fetch vendor icon packs")
+    icons_parser.add_argument("action", choices=["fetch"])
+    icons_parser.add_argument("pack", choices=sorted(ICONS["packs"]))
+    icons_parser.add_argument("--accept-terms", action="store_true", help="Accept the vendor's icon terms")
+
     return parser
 
 
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
+    if args.command == "icons":
+        count = fetch_pack(args.pack, args.accept_terms)
+        print(f"Saved {count} icons to {user_icon_directory() / args.pack}")
+        return 0
     blueprint = _load_source(args.source)
     view_state = _load_view_state_arg(args.source, getattr(args, "view", None), blueprint)
 
@@ -116,6 +127,11 @@ def _render_output(blueprint, output_format: str, view_state=None) -> str:
         return render_markdown(blueprint)
     if output_format == "html":
         return render_html(blueprint, view_state)
+    if output_format == "system":
+        try:
+            return render_system(blueprint)
+        except ValueError as error:
+            raise SystemExit(str(error)) from error
     if output_format == "svg":
         return render_svg(blueprint, view_state)
     return render_mermaid(blueprint)
