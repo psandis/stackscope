@@ -73,13 +73,12 @@ Relevant docs:
 
 ## Installation
 
-These commands install the 0.2.1 code from the `extensions` branch into a
-virtual environment.
+Clone the repository and install Stackscope into a virtual environment.
 
 macOS and Linux:
 
 ```bash
-git clone --branch extensions https://github.com/psandis/stackscope.git
+git clone https://github.com/psandis/stackscope.git
 cd stackscope
 python3 -m venv .venv
 source .venv/bin/activate
@@ -89,7 +88,7 @@ python -m pip install -e .
 Windows (PowerShell):
 
 ```powershell
-git clone --branch extensions https://github.com/psandis/stackscope.git
+git clone https://github.com/psandis/stackscope.git
 cd stackscope
 py -m venv .venv
 .venv\Scripts\Activate.ps1
