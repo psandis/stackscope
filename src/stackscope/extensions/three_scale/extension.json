@@ -1,0 +1,17 @@
+{
+  "name": "three_scale",
+  "title": "Red Hat 3scale",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "gateway",
+  "detect": {
+    "env": [
+      "THREESCALE_"
+    ]
+  },
+  "connection": {
+    "protocol": "HTTPS"
+  }
+}

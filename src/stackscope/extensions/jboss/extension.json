@@ -1,0 +1,23 @@
+{
+  "name": "jboss",
+  "title": "Red Hat JBoss / WildFly",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "runtime",
+  "detect": {
+    "dependency": [
+      "maven:org.wildfly*",
+      "maven:org.jboss.eap*"
+    ],
+    "image": [
+      "wildfly/wildfly",
+      "jboss/wildfly"
+    ],
+    "env": [
+      "JBOSS_",
+      "WILDFLY_"
+    ]
+  }
+}

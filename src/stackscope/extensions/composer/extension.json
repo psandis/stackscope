@@ -1,0 +1,23 @@
+{
+  "name": "composer",
+  "title": "Composer (PHP)",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "order": 90,
+  "files": {
+    "names": [
+      "composer.json"
+    ]
+  },
+  "facts": [
+    {
+      "fact": "dependency",
+      "ecosystem": "composer",
+      "within": "\"require\"\\s*:\\s*\\{[^}]*\\}",
+      "pattern": "\"(?P<name>[a-z0-9_.-]+/[a-z0-9_.-]+)\"\\s*:"
+    }
+  ]
+}

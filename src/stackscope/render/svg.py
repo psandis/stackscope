@@ -1,64 +1,53 @@
-"""Static SVG diagram."""
+"""Static SVG diagram. Measures come from config/style.json, the style block from templates/svg-head.svg."""
 
 from __future__ import annotations
 
 from html import escape
+from pathlib import Path
+from string import Template
+
+from ..config import STYLE
 from ..model import Blueprint
 from ..model.persistence import ViewState
 from ..model.persistence import build_default_view_state
 from .style import component_display_name
 from .style import component_provider
+from .paint import paint
+from .routing import route
 from .style import icon_data_uri
+
+
+SVG = STYLE["svg"]
+HEAD = Path(__file__).resolve().parents[1] / "templates" / "svg-head.svg"
 
 
 def render_svg(blueprint: Blueprint, view_state: ViewState | None = None) -> str:
     resolved_view = view_state or build_default_view_state(blueprint)
     visible_components = sorted(blueprint.components.values(), key=lambda item: item.id)
     positions, width, height, group_titles = _svg_layout(blueprint, resolved_view)
-    relationship_items = [
-        {
-            "key": f"{relationship.source}|{relationship.type}|{relationship.target}",
-            "source": relationship.source,
-            "target": relationship.target,
-            "label": relationship.label or relationship.type,
-        }
-        for relationship in blueprint.relationships
-        if relationship.source in positions and relationship.target in positions
-    ]
 
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="{escape(blueprint.name)} architecture diagram">',
-        "<defs>",
-        '<marker id="arrowhead" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#47667b"></path></marker>',
-        "</defs>",
-        "<style>",
-        ".group-title { font: 700 12px ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; letter-spacing: 0.14em; text-transform: uppercase; fill: #4f6775; }",
-        ".group-band { fill: rgba(255,255,255,0.38); stroke: rgba(148,163,184,0.24); stroke-dasharray: 6 8; }",
-        ".edge-path { fill: none; stroke: #47667b; stroke-width: 1.8; marker-end: url(#arrowhead); }",
-        ".edge-label { font: 11px ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; fill: #3f5563; }",
-        ".node-label { font: 700 14px ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; fill: #10212b; }",
-        ".node-subtitle { font: 11px ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; fill: #4f6775; }",
-        ".provider-badge { font: 700 10px ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; fill: #355468; }",
-        "</style>",
+        _head(),
     ]
 
+    band = SVG["band"]
     for group in group_titles:
-        parts.append(f'<text class="group-title" x="{group["x"]}" y="28">{escape(group["title"])}</text>')
-        parts.append(f'<rect class="group-band" x="{group["x"] - 16}" y="40" width="224" height="{height - 88}" rx="24"></rect>')
+        parts.append(f'<text class="group-title" x="{group["x"]}" y="{SVG["title_y"]}">{escape(group["title"])}</text>')
+        parts.append(f'<rect class="group-band" x="{group["x"] - band["inset"]}" y="{band["top"]}" width="{band["width"]}" height="{height - band["trim"]}" rx="{band["radius"]}"></rect>')
 
-    for relationship in relationship_items:
-        source = positions[relationship["source"]]
-        target = positions[relationship["target"]]
-        start_x = source["x"] + source["width"]
-        start_y = source["center_y"]
-        end_x = target["x"]
-        end_y = target["center_y"]
-        curve = max(40, abs(end_x - start_x) * 0.35)
-        path_d = f"M {start_x} {start_y} C {start_x + curve} {start_y}, {end_x - curve} {end_y}, {end_x} {end_y}"
-        label_x = round((source["x"] + source["width"] + target["x"]) / 2)
-        label_y = round((source["center_y"] + target["center_y"]) / 2) - 8
-        parts.append(f'<path class="edge-path" d="{path_d}"></path>')
-        parts.append(f'<text class="edge-label" x="{label_x}" y="{label_y}" text-anchor="middle">{escape(relationship["label"])}</text>')
+    # One line per pair of boxes; every relationship of the pair is named on it.
+    pairs: dict[tuple[str, str], list[str]] = {}
+    for relationship in blueprint.relationships:
+        if relationship.source in positions and relationship.target in positions:
+            pairs.setdefault((relationship.source, relationship.target), []).append(relationship.label or relationship.type)
+    routes = route(positions, list(pairs), SVG["routing"])
+    for points in routes.values():
+        parts.append(f'<path class="edge-path" d="M {" L ".join(f"{x:.0f} {y:.0f}" for x, y in points)}"></path>')
+    for pair, points in routes.items():
+        x, y = points[-1][0] - SVG["label_inset"], points[-1][1] - SVG["label_rise"]
+        for index, label in enumerate(reversed(list(dict.fromkeys(pairs[pair])))):
+            parts.append(f'<text class="edge-label" x="{x:.0f}" y="{y - index * SVG["label_line"]:.0f}" text-anchor="end">{escape(label)}</text>')
 
     for component in visible_components:
         position = positions.get(component.id)
@@ -67,17 +56,27 @@ def render_svg(blueprint: Blueprint, view_state: ViewState | None = None) -> str
         parts.append(_svg_node_markup(component, position))
 
     parts.append("</svg>")
-    return "\n".join(parts)
+    return paint("\n".join(parts), STYLE["colours"])
+
+
+def _head() -> str:
+    marker = SVG["marker"]
+    return Template(HEAD.read_text(encoding="utf-8").rstrip("\n")).substitute(
+        SVG["font_size"],
+        font=SVG["font_family"],
+        bold=SVG["bold"],
+        tracking=SVG["title_tracking"],
+        band_dash=SVG["band_dash"],
+        edge_width=SVG["edge_width"],
+        marker_size=marker["size"],
+        marker_half=marker["size"] // 2,
+        ref_x=marker["ref_x"],
+        ref_y=marker["ref_y"],
+    )
 
 
 def _svg_layout(blueprint: Blueprint, view_state: ViewState) -> tuple[dict[str, dict[str, int | str]], int, int, list[dict[str, int | str]]]:
-    groups = [
-        ("Delivery", {"pipeline", "automation"}),
-        ("Application", {"application", "service", "gateway"}),
-        ("Data", {"datastore", "storage"}),
-        ("Platform", {"cloud", "infrastructure", "configuration"}),
-        ("Edge", {"integration", "library"}),
-    ]
+    groups = [(title, set(types)) for title, types in STYLE["lanes"]]
     visible_components = list(blueprint.components.values())
     ordered_groups: list[tuple[str, list]] = []
     grouped_ids: set[str] = set()
@@ -88,12 +87,11 @@ def _svg_layout(blueprint: Blueprint, view_state: ViewState) -> tuple[dict[str, 
             grouped_ids.update(component.id for component in members)
     ungrouped = [component for component in sorted(visible_components, key=lambda item: item.id) if component.id not in grouped_ids]
     if ungrouped:
-        ordered_groups.append(("Other", ungrouped))
+        ordered_groups.append((STYLE["fallback_lane"], ungrouped))
 
     seeded = view_state.nodes
-    margins = {"left": 72, "top": 72, "right": 88, "bottom": 88}
-    column_width = 272
-    row_gap = 152
+    layout = STYLE["layout"]
+    margins, column_width, row_gap = layout["margins"], layout["column_width"], layout["row_gap"]
     positions: dict[str, dict[str, int | str]] = {}
     for column_index, (title, members) in enumerate(ordered_groups):
         base_x = margins["left"] + column_index * column_width
@@ -115,41 +113,27 @@ def _svg_layout(blueprint: Blueprint, view_state: ViewState) -> tuple[dict[str, 
             }
     widths = [int(position["x"]) + int(position["width"]) for position in positions.values()]
     heights = [int(position["y"]) + int(position["height"]) for position in positions.values()]
-    width = max(960, (max(widths) if widths else 0) + margins["right"])
-    height = max(560, (max(heights) if heights else 0) + margins["bottom"])
+    width = max(layout["min_width"], (max(widths) if widths else 0) + margins["right"])
+    height = max(layout["min_height"], (max(heights) if heights else 0) + margins["bottom"])
     group_titles = [{"title": title, "x": margins["left"] + index * column_width} for index, (title, _) in enumerate(ordered_groups)]
     return positions, width, height, group_titles
 
 
 def _svg_node_size(component) -> dict[str, int]:
-    if component.type == "cloud":
-        return {"width": 188, "height": 92}
-    if component.type == "gateway":
-        return {"width": 188, "height": 88}
-    if component.type == "storage":
-        return {"width": 184, "height": 82}
-    if component.type == "datastore":
-        return {"width": 184, "height": 92}
-    return {"width": 184, "height": 84}
+    # A box with an icon holds more, so it is taller.
+    shape = STYLE["shapes"].get(component.type, STYLE["shapes"]["default"])
+    width, height = STYLE["icon_node_size"] if icon_data_uri(component) else shape["size"]
+    return {"width": width, "height": height}
 
 
 def _svg_node_colors(component) -> tuple[str, str]:
-    provider = component_provider(component)
-    if component.type == "gateway":
-        return "#edf4ff", "#2563eb"
-    if component.type == "storage":
-        return "#eefcf4", "#16a34a"
-    if component.type == "datastore":
-        return "#effcf2", "#22c55e"
     if component.type == "cloud":
-        if provider == "aws":
-            return "#fff7ed", "#c2410c"
-        if provider == "gcp":
-            return "#ecfeff", "#0891b2"
-        if provider == "azure":
-            return "#eff6ff", "#1d4ed8"
-        return "#f8fafc", "#64748b"
-    return "#ffffff", "#7aa4bd"
+        fill, stroke = STYLE["cloud_colours"][component_provider(component) or "generic"]
+        return fill, stroke
+    shape = STYLE["shapes"].get(component.type, {})
+    if "fill" not in shape:
+        shape = STYLE["shapes"]["default"]
+    return shape["fill"], shape["stroke"]
 
 
 def _svg_node_markup(component, position: dict[str, int | str]) -> str:
@@ -165,70 +149,73 @@ def _svg_node_markup(component, position: dict[str, int | str]) -> str:
     icon_uri = icon_data_uri(component)
     provider_markup = ""
     if provider and not icon_uri:
-        badge_x = x + width - 52
-        badge_y = y + 10
+        badge = SVG["badge"]
+        badge_x = x + width - badge["right"]
+        badge_y = y + badge["top"]
         provider_markup = (
-            f'<rect x="{badge_x}" y="{badge_y}" width="40" height="18" rx="9" fill="#ffffff" fill-opacity="0.86" stroke="rgba(15,35,45,0.14)"></rect>'
-            f'<text class="provider-badge" x="{badge_x + 20}" y="{badge_y + 13}" text-anchor="middle">{escape(provider)}</text>'
+            f'<rect x="{badge_x}" y="{badge_y}" width="{badge["width"]}" height="{badge["height"]}" rx="{badge["radius"]}" fill="§surface§" fill-opacity="{badge["opacity"]}" stroke="§badge_stroke§"></rect>'
+            f'<text class="provider-badge" x="{badge_x + badge["width"] // 2}" y="{badge_y + badge["text_y"]}" text-anchor="middle">{escape(provider)}</text>'
         )
 
     title = f"<title>{escape(component.id)}</title>"
-    label_y = y + 34
-    icon_markup = ""
+    label_y = y + SVG["label_y"]
+    subtitle_y = y + height - SVG["subtitle_rise"]
+    label_size = subtitle_size = icon_markup = ""
     if icon_uri:
-        icon_size = min(width - 72, 60)
+        icon = SVG["icon"]
+        icon_size = min(width - icon["margin"], icon["size"])
         icon_x = center_x - icon_size / 2
-        icon_y = y + 8
-        halo_cx = center_x
-        halo_cy = y + 38
         icon_markup = (
-            f'<circle cx="{halo_cx}" cy="{halo_cy}" r="34" fill="#ffffff" fill-opacity="0.94" stroke="{stroke}" stroke-opacity="0.18" stroke-width="1.5"></circle>'
-            f'<image href="{icon_uri}" x="{icon_x}" y="{icon_y}" width="{icon_size}" height="{icon_size}" preserveAspectRatio="xMidYMid meet"></image>'
+            f'<circle cx="{center_x}" cy="{y + icon["halo_y"]}" r="{icon["halo_radius"]}" fill="§surface§" fill-opacity="{icon["halo_fill_opacity"]}" stroke="{stroke}" stroke-opacity="{icon["halo_stroke_opacity"]}" stroke-width="{icon["halo_width"]}"></circle>'
+            f'<image href="{icon_uri}" x="{icon_x}" y="{y + icon["top"]}" width="{icon_size}" height="{icon_size}" preserveAspectRatio="xMidYMid meet"></image>'
         )
-        label_y = y + 84
-    subtitle_y = y + height - (10 if icon_uri else 16)
-    label_markup = (
-        f'<text class="node-label" x="{center_x}" y="{label_y}" text-anchor="middle"'
-        + (f' style="font-size:13px;"' if icon_uri else "")
-        + f">{label}</text>"
-    )
-    subtitle_markup = (
-        f'<text class="node-subtitle" x="{center_x}" y="{subtitle_y}" text-anchor="middle"'
-        + (f' style="font-size:10px;"' if icon_uri else "")
-        + f">{subtitle}</text>"
-    )
+        label_y = y + SVG["icon_label_y"]
+        subtitle_y = y + height - SVG["icon_subtitle_rise"]
+        label_size = f' style="font-size:{SVG["font_size"]["icon_label"]}px;"'
+        subtitle_size = f' style="font-size:{SVG["font_size"]["icon_subtitle"]}px;"'
+    label_markup = f'<text class="node-label" x="{center_x}" y="{label_y}" text-anchor="middle"{label_size}>{label}</text>'
+    subtitle_markup = f'<text class="node-subtitle" x="{center_x}" y="{subtitle_y}" text-anchor="middle"{subtitle_size}>{subtitle}</text>'
 
     if icon_uri:
-        hitbox = f'<rect x="{x + 18}" y="{y + 4}" width="{width - 36}" height="{height - 8}" rx="28" fill="transparent" stroke="none"></rect>'
+        hit = SVG["hit"]
+        hitbox = f'<rect x="{x + hit["x"]}" y="{y + hit["y"]}" width="{width - 2 * hit["x"]}" height="{height - 2 * hit["y"]}" rx="{hit["radius"]}" fill="§surface§" stroke="{stroke}" stroke-width="{SVG["node_stroke"]}"></rect>'
         return f"<g>{title}{hitbox}{icon_markup}{provider_markup}{label_markup}{subtitle_markup}</g>"
 
-    if component.type == "cloud":
-        d = (
-            f"M {x + 30} {y + 62} C {x + 18} {y + 62}, {x + 12} {y + 50}, {x + 22} {y + 42} "
-            f"C {x + 22} {y + 26}, {x + 38} {y + 18}, {x + 54} {y + 22} "
-            f"C {x + 62} {y + 10}, {x + 90} {y + 8}, {x + 108} {y + 24} "
-            f"C {x + 126} {y + 18}, {x + 148} {y + 28}, {x + 150} {y + 46} "
-            f"C {x + 162} {y + 50}, {x + 168} {y + 62}, {x + 156} {y + 70} "
-            f"L {x + 32} {y + 70} C {x + 24} {y + 70}, {x + 20} {y + 66}, {x + 30} {y + 62} Z"
-        )
-        shape = f'<path d="{d}" fill="{fill}" stroke="{stroke}" stroke-width="2"></path>'
-    elif component.type == "gateway":
-        points = f"{x + 26},{y} {x + width - 26},{y} {x + width},{y + height // 2} {x + width - 26},{y + height} {x + 26},{y + height} {x},{y + height // 2}"
-        shape = f'<polygon points="{points}" fill="{fill}" stroke="{stroke}" stroke-width="2"></polygon>'
-    elif component.type == "storage":
-        d = (
-            f"M {x + 14} {y + 20} L {x + 58} {y + 20} L {x + 70} {y + 10} "
-            f"L {x + width - 14} {y + 10} L {x + width - 24} {y + height - 12} "
-            f"L {x + 24} {y + height - 12} Z"
-        )
-        shape = f'<path d="{d}" fill="{fill}" stroke="{stroke}" stroke-width="2"></path>'
-    elif component.type == "datastore":
-        rx = (width - 28) / 2
-        shape = (
-            f'<ellipse cx="{center_x}" cy="{y + 18}" rx="{rx}" ry="12" fill="{fill}" stroke="{stroke}" stroke-width="2"></ellipse>'
-            f'<rect x="{x + 14}" y="{y + 18}" width="{width - 28}" height="{height - 34}" fill="{fill}" stroke="{stroke}" stroke-width="2"></rect>'
-            f'<ellipse cx="{center_x}" cy="{y + height - 16}" rx="{rx}" ry="12" fill="{fill}" stroke="{stroke}" stroke-width="2"></ellipse>'
-        )
-    else:
-        shape = f'<rect x="{x}" y="{y}" width="{width}" height="{height}" rx="20" fill="{fill}" stroke="{stroke}" stroke-width="2"></rect>'
+    shape = _svg_shape(component, x, y, width, height, center_x, f'fill="{fill}" stroke="{stroke}" stroke-width="{SVG["node_stroke"]}"')
     return f"<g>{title}{shape}{provider_markup}{label_markup}{subtitle_markup}</g>"
+
+
+def _svg_shape(component, x: int, y: int, width: int, height: int, center_x: int, paint_attributes: str) -> str:
+    if component.type == "cloud":
+        return f'<path d="{_cloud_path(x, y)}" {paint_attributes}></path>'
+    if component.type == "gateway":
+        point = SVG["gateway_point"]
+        points = f"{x + point},{y} {x + width - point},{y} {x + width},{y + height // 2} {x + width - point},{y + height} {x + point},{y + height} {x},{y + height // 2}"
+        return f'<polygon points="{points}" {paint_attributes}></polygon>'
+    if component.type == "storage":
+        box = SVG["storage"]
+        d = (
+            f"M {x + box['left']} {y + box['top']} L {x + box['tab_start']} {y + box['top']} L {x + box['tab_end']} {y + box['tab_top']} "
+            f"L {x + width - box['right']} {y + box['tab_top']} L {x + width - box['bottom_right']} {y + height - box['bottom']} "
+            f"L {x + box['bottom_left']} {y + height - box['bottom']} Z"
+        )
+        return f'<path d="{d}" {paint_attributes}></path>'
+    if component.type == "datastore":
+        can = SVG["datastore"]
+        inset, ry = can["inset"], can["cap_ry"]
+        rx = (width - 2 * inset) / 2
+        return (
+            f'<ellipse cx="{center_x}" cy="{y + can["cap_top"]}" rx="{rx}" ry="{ry}" {paint_attributes}></ellipse>'
+            f'<rect x="{x + inset}" y="{y + can["cap_top"]}" width="{width - 2 * inset}" height="{height - can["cap_top"] - can["cap_bottom"]}" {paint_attributes}></rect>'
+            f'<ellipse cx="{center_x}" cy="{y + height - can["cap_bottom"]}" rx="{rx}" ry="{ry}" {paint_attributes}></ellipse>'
+        )
+    return f'<rect x="{x}" y="{y}" width="{width}" height="{height}" rx="{SVG["radius"]}" {paint_attributes}></rect>'
+
+
+def _cloud_path(x: int, y: int) -> str:
+    """The cloud outline of the settings, moved to (x, y)."""
+    steps = []
+    for command, *numbers in SVG["cloud"]:
+        pairs = ", ".join(f"{x + px} {y + py}" for px, py in zip(numbers[::2], numbers[1::2]))
+        steps.append(f"{command} {pairs}")
+    return " ".join(steps) + " Z"

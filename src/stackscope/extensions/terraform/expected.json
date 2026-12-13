@@ -1,0 +1,9 @@
+{
+  "components": [
+    "aws_sqs_queue_orders",
+    "cloud_aws"
+  ],
+  "relationships": [
+    "aws_sqs_queue_orders hosted_on cloud_aws"
+  ]
+}

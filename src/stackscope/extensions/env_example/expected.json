@@ -1,0 +1,11 @@
+{
+  "components": [
+    "billing",
+    "stripe"
+  ],
+  "relationships": [],
+  "facts": [
+    "env BILLING_URL",
+    "env STRIPE_API_KEY"
+  ]
+}

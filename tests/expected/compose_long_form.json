@@ -1,0 +1,9 @@
+{
+  "project": "tests/fixtures/compose_long_form",
+  "components": {
+    "web": { "type": "service", "technology": "nginx" },
+    "db": { "type": "datastore", "technology": "postgres" },
+    "cache": { "type": "datastore", "technology": "redis" }
+  },
+  "relationships": { "web depends_on db": {}, "web depends_on cache": {} }
+}

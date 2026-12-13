@@ -1,0 +1,14 @@
+{
+  "facts": [
+    "dependency npm:jsforce"
+  ],
+  "components": [
+    "orders",
+    "pkg_jsforce",
+    "tech_salesforce"
+  ],
+  "relationships": [
+    "orders uses tech_salesforce",
+    "orders uses_library pkg_jsforce"
+  ]
+}

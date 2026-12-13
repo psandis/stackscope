@@ -39,6 +39,8 @@ class Blueprint:
     components: dict[str, Component] = field(default_factory=dict)
     relationships: list[Relationship] = field(default_factory=list)
     evidence: list[dict[str, Any]] = field(default_factory=list)
+    # Raw findings used while scanning; not part of the saved blueprint.
+    facts: list[dict[str, str]] = field(default_factory=list)
 
     def add_component(self, component: Component) -> Component:
         existing = self.components.get(component.id)

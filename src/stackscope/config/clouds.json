@@ -1,0 +1,67 @@
+{
+  "providers": [
+    {
+      "id": "aws",
+      "technology_prefixes": ["aws"],
+      "name_prefixes": ["aws"],
+      "cloud_name": "AWS Cloud",
+      "cloud_icon": "aws/cloud.svg",
+      "names": [
+        { "prefix": ["aws_s3_bucket"], "name": "AWS S3 Bucket" },
+        { "prefix": ["aws_db_instance"], "name": "AWS RDS Instance" },
+        { "prefix": ["aws_lambda"], "name": "AWS Lambda" },
+        { "prefix": ["aws_ecs_service"], "name": "AWS ECS Service" },
+        { "prefix": ["aws_eks_cluster"], "name": "AWS EKS Cluster" },
+        { "prefix": ["aws_lb", "aws_alb", "aws_elb"], "name": "AWS Load Balancer" },
+        { "prefix": ["aws_sqs_queue"], "name": "AWS SQS Queue" },
+        { "prefix": ["aws_sns_topic"], "name": "AWS SNS Topic" },
+        { "prefix": ["aws_dynamodb_table"], "name": "AWS DynamoDB Table" },
+        { "prefix": ["aws_elasticache"], "name": "AWS ElastiCache" }
+      ],
+      "icons": [
+        { "prefix": ["aws_s3_bucket"], "icon": "aws/s3.svg" },
+        { "prefix": ["aws_db_instance"], "icon": "aws/rds.svg" },
+        { "prefix": ["aws_elasticache"], "icon": "aws/elasticache.svg" }
+      ]
+    },
+    {
+      "id": "gcp",
+      "technology_prefixes": ["google", "gcp"],
+      "name_prefixes": ["google", "gcp"],
+      "cloud_name": "GCP Cloud",
+      "names": [
+        { "contains": ["storage_bucket"], "name": "GCP Storage Bucket" },
+        { "contains": ["sql_database"], "name": "GCP SQL Database" },
+        { "prefix": ["google_cloud_run_service"], "name": "GCP Cloud Run Service" },
+        { "prefix": ["google_compute_instance"], "name": "GCP Compute Instance" },
+        { "prefix": ["google_pubsub_topic"], "name": "GCP Pub/Sub Topic" },
+        { "prefix": ["google_container_cluster"], "name": "GCP GKE Cluster" }
+      ],
+      "icons": [
+        { "prefix": ["google_storage"], "contains": ["cloud_storage", "storage_bucket"], "icon": "gcp/cloud-storage.svg" },
+        { "prefix": ["google_sql"], "contains": ["cloudsql", "cloud sql"], "icon": "gcp/cloud-sql.svg" },
+        { "prefix": ["google_cloud_run"], "icon": "gcp/cloud-run.svg" },
+        { "prefix": ["google_container_cluster"], "icon": "gcp/gke.svg" }
+      ]
+    },
+    {
+      "id": "azure",
+      "technology_prefixes": ["azurerm", "azure"],
+      "name_prefixes": ["azure"],
+      "cloud_name": "Azure Cloud",
+      "names": [
+        { "contains": ["storage_account"], "name": "Azure Storage Account" },
+        { "prefix": ["azurerm_linux_function_app", "azurerm_function_app"], "name": "Azure Function App" },
+        { "prefix": ["azurerm_kubernetes_cluster"], "name": "Azure AKS Cluster" },
+        { "prefix": ["azurerm_mssql_server"], "name": "Azure SQL Server" },
+        { "prefix": ["azurerm_servicebus"], "name": "Azure Service Bus" }
+      ],
+      "icons": [
+        { "prefix": ["azurerm_storage_account"], "icon": "azure/storage-account.svg" },
+        { "prefix": ["azurerm_function_app", "azurerm_linux_function_app"], "icon": "azure/function-app.svg" },
+        { "prefix": ["azurerm_kubernetes_cluster"], "icon": "azure/kubernetes-services.svg" },
+        { "prefix": ["azurerm_mssql"], "contains": ["azure sql"], "icon": "azure/azure-sql.svg" }
+      ]
+    }
+  ]
+}

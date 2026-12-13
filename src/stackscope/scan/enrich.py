@@ -6,25 +6,29 @@ import posixpath
 from pathlib import Path
 
 from ..config import CONFIG
+from ..extensions import extensions
 from ..model import Blueprint, Component, Relationship
 from ..utils import slugify
 from .declared import apply_declarations
-from .topics import resolve_topics
+from .facts import detect_technologies
 
 
 def enrich(blueprint: Blueprint, declarations: Path | None = None) -> None:
     _merge_built_in_gateways(blueprint)
-    resolve_topics(blueprint)
+    for extension in extensions():
+        if extension.resolve:
+            extension.resolve(blueprint, extension.rules)
     if declarations is not None:
         apply_declarations(blueprint, declarations)
+    detect_technologies(blueprint)
     _link_env_only_services(blueprint)
     _describe_connections(blueprint)
     _apply_addresses(blueprint)
 
 
 def _merge_built_in_gateways(blueprint: Blueprint) -> None:
-    """An nginx config inside a service's build folder is that service, not a second one."""
-    for gateway in [item for item in blueprint.components.values() if item.tags == ["nginx"] and item.type == "gateway"]:
+    """A gateway configuration inside a service's build folder is that service, not a second one."""
+    for gateway in [item for item in blueprint.components.values() if item.type == "gateway" and "docker-compose" not in item.tags]:
         folder = posixpath.dirname(gateway.source_path or "")
         owner = next(
             (item for item in blueprint.components.values() if folder and item.metadata.get("build") == folder),
@@ -32,10 +36,10 @@ def _merge_built_in_gateways(blueprint: Blueprint) -> None:
         )
         if owner is None:
             continue
-        owner_id = owner.id
+        owner_id, technology = owner.id, gateway.technology
         blueprint.merge_components(gateway.id, owner_id)
         merged = blueprint.components[owner_id]
-        merged.type, merged.technology = "gateway", "nginx"
+        merged.type, merged.technology = "gateway", technology
 
 
 def _apply_addresses(blueprint: Blueprint) -> None:
@@ -59,7 +63,7 @@ def _apply_addresses(blueprint: Blueprint) -> None:
                     )
                 ]
                 blueprint.add_relationship(found[0])
-            protocol = address["protocol"] or CONFIG["protocols"].get(target.technology or "")
+            protocol = address["protocol"] or _connection(target)[0]
             for relationship in found:
                 extra = {key: value for key, value in (("protocol", protocol), ("port", address["port"])) if value}
                 relationship.metadata = {**relationship.metadata, **extra}
@@ -98,6 +102,6 @@ def _describe_connections(blueprint: Blueprint) -> None:
 
 def _connection(target: Component) -> tuple[str | None, int | None]:
     technology = target.technology or ""
-    protocol = target.metadata.get("protocol") or CONFIG["protocols"].get(technology)
+    protocol = target.metadata.get("protocol") or target.metadata.get("default_protocol") or CONFIG["protocols"].get(technology)
     ports = target.metadata.get("ports") or []
-    return protocol, ports[0] if ports else CONFIG["default_ports"].get(technology)
+    return protocol, ports[0] if ports else target.metadata.get("default_port", CONFIG["default_ports"].get(technology))

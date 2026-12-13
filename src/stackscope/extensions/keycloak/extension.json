@@ -1,0 +1,26 @@
+{
+  "name": "keycloak",
+  "title": "Keycloak",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "saas",
+  "detect": {
+    "dependency": [
+      "npm:keycloak-js",
+      "npm:keycloak-connect",
+      "maven:org.keycloak*"
+    ],
+    "image": [
+      "keycloak/keycloak",
+      "jboss/keycloak"
+    ],
+    "env": [
+      "KEYCLOAK_"
+    ]
+  },
+  "connection": {
+    "protocol": "HTTPS"
+  }
+}

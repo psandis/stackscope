@@ -1,0 +1,25 @@
+{
+  "name": "azure",
+  "title": "Azure",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "saas",
+  "detect": {
+    "dependency": [
+      "npm:@azure/*",
+      "pypi:azure-*",
+      "nuget:Azure.*",
+      "gomod:github.com/Azure/azure-sdk-for-go*",
+      "maven:com.azure*",
+      "maven:com.microsoft.azure*"
+    ],
+    "env": [
+      "AZURE_"
+    ]
+  },
+  "connection": {
+    "protocol": "HTTPS"
+  }
+}

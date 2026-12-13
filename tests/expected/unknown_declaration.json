@@ -1,0 +1,1 @@
+{ "project": "tests/fixtures/unknown_declaration", "error": "no service called nobody" }

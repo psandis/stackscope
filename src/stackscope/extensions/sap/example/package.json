@@ -1,0 +1,6 @@
+{
+  "name": "orders",
+  "dependencies": {
+    "node-rfc": "1.0.0"
+  }
+}

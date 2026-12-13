@@ -1,0 +1,14 @@
+{
+  "facts": [
+    "dependency npm:cassandra-driver"
+  ],
+  "components": [
+    "orders",
+    "pkg_cassandra_driver",
+    "tech_cassandra"
+  ],
+  "relationships": [
+    "orders uses tech_cassandra",
+    "orders uses_library pkg_cassandra_driver"
+  ]
+}

@@ -1,0 +1,1 @@
+<project><dependencies><dependency><groupId>org.wildfly.bom</groupId><artifactId>wildfly-ee</artifactId></dependency></dependencies></project>

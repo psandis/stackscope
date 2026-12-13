@@ -1,0 +1,10 @@
+{
+  "name": "acmequeue",
+  "title": "Acme Queue",
+  "version": "1.0.0",
+  "publisher": "tests",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "queue",
+  "detect": { "dependency": ["maven:com.acme:client"] }
+}

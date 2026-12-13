@@ -1,0 +1,14 @@
+{
+  "facts": [
+    "dependency npm:ibmmq"
+  ],
+  "components": [
+    "orders",
+    "pkg_ibmmq",
+    "tech_ibm_mq"
+  ],
+  "relationships": [
+    "orders uses tech_ibm_mq",
+    "orders uses_library pkg_ibmmq"
+  ]
+}

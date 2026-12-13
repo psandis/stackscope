@@ -1,0 +1,10 @@
+[project]
+name = "orders"
+keywords = ["billing"]
+dependencies = [
+  "fastapi>=0.115",
+  "psycopg[binary]",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]

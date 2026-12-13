@@ -5,16 +5,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from ..config import STYLE
 from .blueprint import Blueprint, Component, Relationship
-
-
-GROUPS: list[tuple[str, set[str]]] = [
-    ("Delivery", {"pipeline", "automation"}),
-    ("Application", {"application", "service", "gateway"}),
-    ("Data", {"datastore", "storage"}),
-    ("Platform", {"cloud", "infrastructure", "configuration"}),
-    ("Edge", {"integration", "library"}),
-]
 
 
 @dataclass(slots=True)
@@ -119,13 +111,12 @@ def save_view_state(path: str | Path, view_state: ViewState) -> None:
 
 def build_default_view_state(blueprint: Blueprint) -> ViewState:
     nodes: dict[str, ViewNode] = {}
-    margins = {"left": 72, "top": 72}
-    column_width = 272
-    row_gap = 152
+    layout = STYLE["layout"]
+    margins, column_width, row_gap = layout["margins"], layout["column_width"], layout["row_gap"]
     grouped: set[str] = set()
 
     ordered_groups: list[tuple[str, list[Component]]] = []
-    for title, component_types in GROUPS:
+    for title, component_types in STYLE["lanes"]:
         members = [
             component
             for component in sorted(blueprint.components.values(), key=lambda item: item.id)
@@ -141,15 +132,16 @@ def build_default_view_state(blueprint: Blueprint) -> ViewState:
         if component.id not in grouped
     ]
     if ungrouped:
-        ordered_groups.append(("Other", ungrouped))
+        ordered_groups.append((STYLE["fallback_lane"], ungrouped))
 
     for column_index, (title, members) in enumerate(ordered_groups):
         base_x = margins["left"] + column_index * column_width
         for row_index, component in enumerate(members):
+            width, height = STYLE["shapes"].get(component.type, STYLE["shapes"]["default"])["size"]
             nodes[component.id] = ViewNode(
                 id=component.id,
-                x=base_x + _node_width(component) // 2,
-                y=margins["top"] + row_index * row_gap + _node_height(component) // 2,
+                x=base_x + width // 2,
+                y=margins["top"] + row_index * row_gap + height // 2,
                 group=title,
             )
 
@@ -160,26 +152,3 @@ def build_default_view_state(blueprint: Blueprint) -> ViewState:
         metadata={"generated_by": "stackscope"},
     )
 
-
-def _node_width(component: Component) -> int:
-    if component.type == "cloud":
-        return 188
-    if component.type == "gateway":
-        return 188
-    if component.type == "storage":
-        return 184
-    if component.type == "datastore":
-        return 184
-    return 184
-
-
-def _node_height(component: Component) -> int:
-    if component.type == "cloud":
-        return 92
-    if component.type == "gateway":
-        return 88
-    if component.type == "storage":
-        return 82
-    if component.type == "datastore":
-        return 92
-    return 84

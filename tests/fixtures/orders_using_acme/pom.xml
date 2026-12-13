@@ -1,0 +1,8 @@
+<project>
+  <dependencies>
+    <dependency>
+      <groupId>com.acme</groupId>
+      <artifactId>client</artifactId>
+    </dependency>
+  </dependencies>
+</project>

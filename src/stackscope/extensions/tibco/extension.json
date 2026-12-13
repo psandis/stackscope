@@ -1,0 +1,17 @@
+{
+  "name": "tibco",
+  "title": "TIBCO",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "queue",
+  "detect": {
+    "dependency": [
+      "maven:com.tibco*"
+    ],
+    "env": [
+      "TIBCO_"
+    ]
+  }
+}

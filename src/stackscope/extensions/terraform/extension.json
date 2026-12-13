@@ -1,0 +1,54 @@
+{
+  "name": "terraform",
+  "title": "Terraform",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "infrastructure",
+  "order": 40,
+  "files": {
+    "suffixes": [
+      ".tf"
+    ]
+  },
+  "rules": {
+    "provider_names": { "aws": "AWS", "azurerm": "Azure", "google": "Google Cloud" },
+    "patterns": {
+      "provider": "provider\\s+\"([a-z0-9_]+)\"",
+      "resource": "resource\\s+\"([a-z0-9_]+)\"\\s+\"([A-Za-z0-9_-]+)\"",
+      "attribute": "^\\s*{name}\\s*=\\s*\"([^\"$]+)\""
+    },
+    "region_attributes": [
+      "region"
+    ],
+    "name_attributes": [
+      "bucket",
+      "identifier",
+      "name"
+    ],
+    "default_type": "infrastructure",
+    "types": [
+      {
+        "contains": [
+          "db"
+        ],
+        "type": "datastore"
+      },
+      {
+        "contains": [
+          "bucket",
+          "storage"
+        ],
+        "type": "storage"
+      },
+      {
+        "contains": [
+          "lambda",
+          "function"
+        ],
+        "type": "service"
+      }
+    ]
+  }
+}

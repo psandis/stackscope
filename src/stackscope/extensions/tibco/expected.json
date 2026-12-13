@@ -1,0 +1,9 @@
+{
+  "facts": [
+    "env TIBCO_URL"
+  ],
+  "components": [
+    "tibco"
+  ],
+  "relationships": []
+}

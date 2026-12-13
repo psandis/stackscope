@@ -1,0 +1,23 @@
+{
+  "name": "mulesoft",
+  "title": "MuleSoft",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "saas",
+  "detect": {
+    "dependency": [
+      "maven:org.mule*",
+      "maven:com.mulesoft*"
+    ],
+    "env": [
+      "MULE_",
+      "MULESOFT_",
+      "ANYPOINT_"
+    ]
+  },
+  "connection": {
+    "protocol": "HTTPS"
+  }
+}

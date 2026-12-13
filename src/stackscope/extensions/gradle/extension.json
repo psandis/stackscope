@@ -1,0 +1,23 @@
+{
+  "name": "gradle",
+  "title": "Gradle",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "order": 90,
+  "files": {
+    "names": [
+      "build.gradle",
+      "build.gradle.kts"
+    ]
+  },
+  "facts": [
+    {
+      "fact": "dependency",
+      "ecosystem": "maven",
+      "pattern": "^\\s*(?:implementation|api|runtimeOnly|compileOnly)[\\s(]+[\"\\'](?P<group>[^:\"\\']+):(?P<name>[^:\"\\']+)"
+    }
+  ]
+}

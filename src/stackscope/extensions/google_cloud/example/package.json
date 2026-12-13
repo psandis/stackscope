@@ -1,0 +1,6 @@
+{
+  "name": "orders",
+  "dependencies": {
+    "@google-cloud/storage": "1.0.0"
+  }
+}

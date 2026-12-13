@@ -1,0 +1,6 @@
+{
+  "facts": [
+    "dependency maven:org.postgresql:postgresql",
+    "dependency maven:org.springframework.kafka:spring-kafka"
+  ]
+}

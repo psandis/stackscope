@@ -1,6 +1,27 @@
 # Changelog
 
-## 0.2.0 - 2026-12-13 21:02 CET
+## 0.2.1 - 2026-12-13 23:46 CET
+
+### Added
+
+- Manifest-based source readers and technology detection. User extensions can supply dependency, image and environment-name rules, protocol and port defaults, and a custom SVG icon. Multiple extensions can read the same file.
+- Dependency readers for Maven, Gradle, Python requirements, pyproject.toml, Composer, Go modules, Ruby gems and .NET project files.
+- Detection rules for RabbitMQ, JMS, TIBCO, IBM MQ, Oracle Database, IBM Db2, MuleSoft, Apigee, Salesforce, SAP, Apache ActiveMQ, Camel, Pulsar, Cassandra and HTTP Server, WSO2, JBoss / WildFly, Keycloak, 3scale, AWS, Azure and Google Cloud. These rules identify technology use. They do not reconstruct calls or message routes.
+- JSON overrides through `STACKSCOPE_CONFIG_DIR`. System and Flow drawing styles and box dimensions use `diagram.json`. Preview zoom, drag bounds and status timing use `style.json`.
+- Shared icon lookup for SVG, System, Flow and browser preview, with configurable vendor, bundled, custom and extension sources.
+
+### Fixed
+
+- The preview no longer runs markup from a scanned project, and tokens in `package.json` URLs are not written out.
+- A path that is not a directory is an error. A `k8s` folder can be scanned directly.
+- Projects whose names differ only in punctuation, such as `my-app` and `my_app`, no longer overwrite each other. Ids of projects with such characters in their path changed.
+- `mongo-express` and `postgres-backup` are no longer taken for databases. A workflow no longer "builds" a ready-made image.
+- Every Java `topicPattern` is its own topic. Maven `dependencyManagement` is not read as use.
+- SVG and preview lines go around boxes and labels no longer cover them. Flow view labels and key no longer overlap. Each cloud has its own boundary.
+- Registry ports and image tags no longer cause services on the same registry to be identified as the same image.
+- Unrelated folders containing an `extension.json` file remain visible to the scanner.
+
+## 0.2.0 - 2026-12-13 23:38 CET
 
 ### Security
 
@@ -31,17 +52,19 @@
 - The version shown for a container comes from its image, not from `package.json`.
 - A folder with a compose file is one project even without git.
 - Cloud icons and other data files are included in the installed package.
+- `query topics` crashed with `KeyError: 'line'` on a project with declared connections.
+- A description in `stackscope.json` now applies to any topic, not only names starting with `events.`.
 
 ### Changed
 
 - The installed package is now `stackscope` (it was `src`). Code that imported `src.stackscope` must import `stackscope`.
 - Source layout reorganised into `config`, `model`, `scan`, `render`, `templates` and `static`.
-- Scan, diagram and icon rules moved from code to JSON files in `config/`. Each source type has its own parser module.
 - The browser preview is in its own HTML, CSS and JavaScript files.
 - In a scan of several projects, component ids start with the project name, and each component has a `project` field.
 - Mermaid in the exported HTML: 11 to 12.4.1.
 - Build requirement: setuptools 84.2.1 or newer.
 - Sample app updated: express 5.3, pg 8.23, redis 6.4, TypeScript 7.0, PostgreSQL 18, Redis 8, actions/checkout and setup-node v7. Its saved files were regenerated.
+- The evidence kind `kafka_runtime_topic` is now `runtime_topic`.
 
 ### Tests
 

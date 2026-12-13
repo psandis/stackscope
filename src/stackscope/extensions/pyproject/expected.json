@@ -1,0 +1,6 @@
+{
+  "facts": [
+    "dependency pypi:fastapi",
+    "dependency pypi:psycopg"
+  ]
+}

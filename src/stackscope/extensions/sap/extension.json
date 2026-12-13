@@ -1,0 +1,29 @@
+{
+  "name": "sap",
+  "title": "SAP",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "saas",
+  "detect": {
+    "dependency": [
+      "npm:@sap/*",
+      "npm:@sap-cloud-sdk/*",
+      "npm:node-rfc",
+      "npm:hdb",
+      "pypi:pyrfc",
+      "pypi:hdbcli",
+      "gomod:github.com/SAP/*",
+      "nuget:Sap.Data.Hana*",
+      "maven:com.sap*"
+    ],
+    "env": [
+      "SAP_",
+      "HANA_"
+    ]
+  },
+  "connection": {
+    "protocol": "HTTPS"
+  }
+}

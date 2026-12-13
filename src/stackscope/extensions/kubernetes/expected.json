@@ -1,0 +1,9 @@
+{
+  "components": [
+    "orders"
+  ],
+  "relationships": [],
+  "facts": [
+    "image acme/orders:2"
+  ]
+}

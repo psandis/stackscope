@@ -1,0 +1,55 @@
+{
+  "name": "env_example",
+  "title": "Env example files",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "runtime",
+  "order": 70,
+  "files": {
+    "name_contains": [
+      "env"
+    ],
+    "suffixes": [
+      ".example",
+      ".sample",
+      ".template"
+    ]
+  },
+  "rules": {
+    "comment": "#",
+    "default_type": "integration",
+    "variables": [
+      {
+        "contains": "DATABASE",
+        "name": "database"
+      },
+      {
+        "contains": "REDIS",
+        "name": "redis"
+      },
+      {
+        "contains": "STRIPE",
+        "name": "stripe"
+      },
+      {
+        "prefix": "AWS_",
+        "name": "aws",
+        "type": "cloud"
+      },
+      {
+        "suffixes": [
+          "_URL",
+          "_HOST"
+        ]
+      }
+    ]
+  },
+  "facts": [
+    {
+      "fact": "env",
+      "pattern": "^\\s*(?P<name>[A-Z][A-Z0-9_]+)\\s*="
+    }
+  ]
+}

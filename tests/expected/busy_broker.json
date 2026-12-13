@@ -1,0 +1,15 @@
+{
+  "project": "tests/fixtures/busy_broker",
+  "components": {
+    "bus": { "technology": "kafka" }, "db": { "technology": "postgres" },
+    "billing": {}, "orders": {}, "payments": {}, "shipping": {}, "mail": {}, "front": {}
+  },
+  "relationships": {
+    "billing depends_on bus": { "port": 9092 }, "billing depends_on db": { "port": 5432 },
+    "orders depends_on bus": {}, "orders depends_on db": {},
+    "payments depends_on bus": {}, "payments depends_on db": {},
+    "shipping depends_on bus": {}, "shipping depends_on db": {},
+    "mail depends_on bus": {}, "mail depends_on db": {},
+    "front depends_on orders": {}, "front depends_on bus": {}
+  }
+}

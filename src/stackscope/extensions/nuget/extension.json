@@ -1,0 +1,22 @@
+{
+  "name": "nuget",
+  "title": ".NET packages",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "order": 90,
+  "files": {
+    "suffixes": [
+      ".csproj"
+    ]
+  },
+  "facts": [
+    {
+      "fact": "dependency",
+      "ecosystem": "nuget",
+      "pattern": "<PackageReference\\s+Include=\"(?P<name>[^\"]+)\""
+    }
+  ]
+}

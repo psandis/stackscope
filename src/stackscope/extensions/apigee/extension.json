@@ -1,0 +1,22 @@
+{
+  "name": "apigee",
+  "title": "Apigee",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "gateway",
+  "detect": {
+    "dependency": [
+      "npm:apigee-access",
+      "npm:apigeetool",
+      "maven:com.apigee*"
+    ],
+    "env": [
+      "APIGEE_"
+    ]
+  },
+  "connection": {
+    "protocol": "HTTPS"
+  }
+}

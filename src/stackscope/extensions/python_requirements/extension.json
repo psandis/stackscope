@@ -1,0 +1,25 @@
+{
+  "name": "python_requirements",
+  "title": "Python requirements",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "order": 90,
+  "files": {
+    "name_contains": [
+      "requirements"
+    ],
+    "suffixes": [
+      ".txt"
+    ]
+  },
+  "facts": [
+    {
+      "fact": "dependency",
+      "ecosystem": "pypi",
+      "pattern": "^\\s*(?P<name>[A-Za-z][A-Za-z0-9_.-]*)(?=\\s*(?:\\[|==|>=|<=|~=|!=|>|<|;|#|$))"
+    }
+  ]
+}

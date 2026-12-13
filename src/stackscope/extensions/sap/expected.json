@@ -1,0 +1,14 @@
+{
+  "facts": [
+    "dependency npm:node-rfc"
+  ],
+  "components": [
+    "orders",
+    "pkg_node_rfc",
+    "tech_sap"
+  ],
+  "relationships": [
+    "orders uses tech_sap",
+    "orders uses_library pkg_node_rfc"
+  ]
+}

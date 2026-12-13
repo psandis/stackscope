@@ -1,0 +1,6 @@
+{
+  "name": "orders",
+  "dependencies": {
+    "@azure/storage-blob": "1.0.0"
+  }
+}

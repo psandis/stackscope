@@ -1,0 +1,14 @@
+{
+  "facts": [
+    "dependency npm:stompit"
+  ],
+  "components": [
+    "orders",
+    "pkg_stompit",
+    "tech_activemq"
+  ],
+  "relationships": [
+    "orders uses tech_activemq",
+    "orders uses_library pkg_stompit"
+  ]
+}

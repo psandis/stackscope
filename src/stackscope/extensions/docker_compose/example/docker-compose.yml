@@ -1,0 +1,11 @@
+services:
+  web:
+    image: acme/web:1.0
+    environment:
+      DATABASE_URL: postgres://u:p@db:5432/app
+    depends_on:
+      - db
+  db:
+    image: postgres:17
+volumes:
+  data:

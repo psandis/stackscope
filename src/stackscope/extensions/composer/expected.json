@@ -1,0 +1,6 @@
+{
+  "facts": [
+    "dependency composer:php-amqplib/php-amqplib",
+    "dependency composer:predis/predis"
+  ]
+}

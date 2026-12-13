@@ -1,0 +1,26 @@
+{
+  "name": "google_cloud",
+  "title": "Google Cloud",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "saas",
+  "detect": {
+    "dependency": [
+      "npm:@google-cloud/*",
+      "pypi:google-cloud-*",
+      "gem:google-cloud*",
+      "nuget:Google.Cloud.*",
+      "gomod:cloud.google.com/go*",
+      "maven:com.google.cloud*"
+    ],
+    "env": [
+      "GOOGLE_CLOUD_",
+      "GCP_"
+    ]
+  },
+  "connection": {
+    "protocol": "HTTPS"
+  }
+}

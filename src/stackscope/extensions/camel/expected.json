@@ -1,0 +1,9 @@
+{
+  "facts": [
+    "dependency maven:org.apache.camel:camel-core"
+  ],
+  "components": [
+    "tech_camel"
+  ],
+  "relationships": []
+}

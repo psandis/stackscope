@@ -1,8 +1,8 @@
 <g class="bus">
-<rect x="$x" y="$y" width="$width" height="$height" rx="10" fill="#eef8f1" stroke="$colour" stroke-width="2"/>
+<rect x="$x" y="$y" width="$width" height="$height" rx="10" fill="§bus_fill§" stroke="$colour" stroke-width="2"/>
 $icon
 <text x="$left" y="$title_y" font-size="11" font-weight="700" fill="$colour">$title</text>
-<text x="$left" y="$name_y" font-size="19" font-weight="700" fill="#1f2933">$name</text>
-<text x="$right" y="$title_y" font-size="13" fill="#1f2933" text-anchor="end">$summary</text>
-<text x="$right" y="$name_y" font-family="Menlo, Consolas, monospace" font-size="11" fill="#7b8794" text-anchor="end">$source</text>
+<text x="$left" y="$name_y" font-size="19" font-weight="700" fill="§ink§">$name</text>
+<text x="$right" y="$title_y" font-size="13" fill="§ink§" text-anchor="end">$summary</text>
+<text x="$right" y="$name_y" font-family="Menlo, Consolas, monospace" font-size="11" fill="§faint§" text-anchor="end">$source</text>
 </g>

@@ -1,0 +1,32 @@
+{
+  "name": "github_actions",
+  "title": "GitHub Actions",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "delivery",
+  "order": 30,
+  "files": {
+    "path_contains": [
+      ".github/workflows/"
+    ],
+    "suffixes": [
+      ".yml",
+      ".yaml"
+    ]
+  },
+  "rules": {
+    "patterns": {
+      "name": "^name:\\s*(.+?)\\s*$",
+      "uses": "uses:\\s*([A-Za-z0-9_./@-]+)"
+    },
+    "default_name": "GitHub Actions Workflow",
+    "pipeline_technology": "github-actions",
+    "action_technology": "github-action",
+    "builds_types": [
+      "application",
+      "service"
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "project": "tests/fixtures/orders_using_acme",
+  "components": { "orders": { "type": "application" } },
+  "relationships": {}
+}

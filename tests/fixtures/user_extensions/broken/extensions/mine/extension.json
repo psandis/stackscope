@@ -1,0 +1,11 @@
+{
+  "name": "mine",
+  "title": "Mine",
+  "version": "1.0.0",
+  "publisher": "tests",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "queue",
+  "order": 90,
+  "files": { "suffixes": [".mine"] }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "ibm_mq",
+  "title": "IBM MQ",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "queue",
+  "detect": {
+    "dependency": [
+      "npm:ibmmq",
+      "pypi:pymqi",
+      "nuget:IBMMQDotnetClient",
+      "maven:com.ibm.mq*"
+    ],
+    "image": [
+      "ibm-messaging/mq"
+    ],
+    "env": [
+      "IBMMQ_"
+    ]
+  },
+  "connection": {
+    "port": 1414
+  }
+}

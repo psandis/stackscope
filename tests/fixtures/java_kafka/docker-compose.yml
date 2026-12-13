@@ -1,0 +1,7 @@
+services:
+  ingest:
+    build: .
+  engine:
+    build: .
+  store:
+    build: .

@@ -1,0 +1,9 @@
+{
+  "facts": [
+    "dependency maven:org.keycloak:keycloak-admin-client"
+  ],
+  "components": [
+    "tech_keycloak"
+  ],
+  "relationships": []
+}

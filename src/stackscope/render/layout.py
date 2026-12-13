@@ -60,7 +60,7 @@ def place(nodes: list[str], edges: list[tuple[str, str]], last: set[str], first:
             neighbours.setdefault(b, []).append(a)
 
     def item_width(item) -> float:
-        return 40 if isinstance(item, tuple) else width
+        return size["lane_width"] if isinstance(item, tuple) else width
 
     def positions_x() -> dict:
         totals = [sum(map(item_width, row)) + column_gap * (len(row) - 1) for row in rows]
@@ -74,7 +74,7 @@ def place(nodes: list[str], edges: list[tuple[str, str]], last: set[str], first:
         return result
 
     # Order each row by where its neighbours are, to reduce crossings.
-    for _ in range(4):
+    for _ in range(size["order_sweeps"]):
         for row in rows:
             centre = positions_x()
             row.sort(key=lambda item: (item not in first, _average([centre[n] for n in neighbours.get(item, [])], centre[item])))
@@ -120,8 +120,8 @@ def place(nodes: list[str], edges: list[tuple[str, str]], last: set[str], first:
             # Into the bus the line goes straight down from wherever it is.
             end_x = points[-1][0] if b == bus else centre[b]
             gap_top = top_of[gap] + height
-            room = row_gap - 76
-            y = gap_top + 16 + room * (channels[gap].index(channel(chain)) + 1) / (len(channels[gap]) + 1)
+            room = row_gap - size["channel_reserve"]
+            y = gap_top + size["channel_inset"] + room * (channels[gap].index(channel(chain)) + 1) / (len(channels[gap]) + 1)
             start_x = points[-1][0]
             if abs(start_x - end_x) >= 1:
                 points += [(start_x, y), (end_x, y)]

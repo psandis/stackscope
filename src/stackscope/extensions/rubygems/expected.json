@@ -1,0 +1,6 @@
+{
+  "facts": [
+    "dependency gem:bunny",
+    "dependency gem:rails"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "maven",
+  "title": "Maven",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "order": 90,
+  "files": {
+    "names": [
+      "pom.xml"
+    ]
+  },
+  "facts": [
+    {
+      "fact": "dependency",
+      "ecosystem": "maven",
+      "exclude": "<dependencyManagement>.*?</dependencyManagement>",
+      "within": "<dependency>.*?</dependency>",
+      "pattern": "<dependency>\\s*<groupId>(?P<group>[^<$]+)</groupId>\\s*<artifactId>(?P<name>[^<$]+)</artifactId>[\\s\\S]*?</dependency>",
+      "skip": "<scope>\\s*test\\s*</scope>"
+    }
+  ]
+}

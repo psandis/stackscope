@@ -1,0 +1,6 @@
+{
+  "name": "orders",
+  "dependencies": {
+    "amqplib": "1.0.0"
+  }
+}

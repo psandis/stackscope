@@ -1,0 +1,73 @@
+{
+  "name": "java",
+  "title": "Java",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "order": 80,
+  "files": {
+    "suffixes": [
+      ".java"
+    ],
+    "path_excludes": [
+      "src/test/"
+    ]
+  },
+  "rules": {
+    "comments": "(\"(?:\\\\.|[^\"\\\\\\n])*\")|/\\*.*?\\*/|//[^\\n]*",
+    "module_separator": "/src/",
+    "file_suffix": ".java",
+    "technology": "java",
+    "replaces_technology": "container",
+    "frameworks": {
+      "Spring": "\\bimport\\s+org\\.springframework\\.",
+      "Kafka Streams": "\\bStreamsBuilder\\b"
+    },
+    "api": "@RequestMapping\\(\\s*(?:value\\s*=\\s*)?\"(/[^\"]*)\"",
+    "kafka": {
+      "only_files_with": [
+        "(?i:kafka)",
+        "KStream"
+      ],
+      "topic_type": "topic",
+      "topic_technology": "kafka-topic",
+      "constants": [
+        "\\bString\\s+(?P<name>\\w+)\\s*=\\s*\"(?P<value>[^\"]+)\"",
+        "\\bString\\s+(?P<name>\\w+)\\s*=[^;]*\\?[^;]*:\\s*(?P<alias>[A-Z][A-Z0-9_]+)\\s*;"
+      ],
+      "publishes": [
+        {
+          "pattern": "\\b\\w*[Tt]emplate\\.send\\(\\s*([^,()]+(?:\\([^()]*\\))?)"
+        },
+        {
+          "pattern": "new\\s+ProducerRecord<[^>]*>\\(\\s*([^,()]+(?:\\([^()]*\\))?)"
+        },
+        {
+          "pattern": "\\.to\\(\\s*([^,()]+(?:\\([^()]*\\))?)",
+          "only_with": "KStream"
+        }
+      ],
+      "consumes": [
+        {
+          "pattern": "@KafkaListener\\([^)]*?\\btopics\\s*=\\s*\\{?\\s*([^,)}]+)"
+        },
+        {
+          "pattern": "@KafkaListener\\([^)]*?\\btopicPattern\\s*=\\s*(\"[^\"]*\")",
+          "is_pattern": true
+        },
+        {
+          "pattern": "\\b\\w*[Bb]uilder\\.stream\\(\\s*([^,()]+(?:\\([^()]*\\))?)",
+          "only_with": "StreamsBuilder"
+        },
+        {
+          "pattern": "\\.subscribe\\(\\s*(?:List\\.of|Collections\\.singletonList|Arrays\\.asList)\\(\\s*([^,()]+(?:\\([^()]*\\))?)"
+        },
+        {
+          "pattern": "\\b\\w*[Cc]onsumer\\.partitionsFor\\(\\s*([^,()]+(?:\\([^()]*\\))?)"
+        }
+      ]
+    }
+  }
+}

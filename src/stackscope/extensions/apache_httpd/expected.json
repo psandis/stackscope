@@ -1,0 +1,9 @@
+{
+  "facts": [
+    "image httpd:2.4"
+  ],
+  "components": [
+    "web"
+  ],
+  "relationships": []
+}

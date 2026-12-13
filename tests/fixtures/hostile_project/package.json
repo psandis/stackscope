@@ -1,0 +1,6 @@
+{
+  "name": "</script><img src=x onerror=alert(1)>",
+  "dependencies": {
+    "private-lib": "git+https://build:example-token-123@git.example.com/private-lib.git"
+  }
+}

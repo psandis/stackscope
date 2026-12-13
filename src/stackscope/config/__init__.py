@@ -1,3 +1,3 @@
-from .loader import CONFIG, DIAGRAM, ICONS
+from .loader import CLOUDS, CONFIG, DIAGRAM, ICONS, MANIFEST, STYLE
 
-__all__ = ["CONFIG", "DIAGRAM", "ICONS"]
+__all__ = ["CLOUDS", "CONFIG", "DIAGRAM", "ICONS", "MANIFEST", "STYLE"]

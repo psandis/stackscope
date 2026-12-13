@@ -1,0 +1,17 @@
+{
+  "name": "apache_httpd",
+  "title": "Apache HTTP Server",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "gateway",
+  "detect": {
+    "image": [
+      "httpd"
+    ]
+  },
+  "connection": {
+    "protocol": "HTTP"
+  }
+}

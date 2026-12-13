@@ -1,0 +1,19 @@
+{
+  "project": "tests/fixtures/java_kafka",
+  "components": {
+    "ingest": {}, "engine": {}, "store": {},
+    "topic_events_raw": { "type": "topic" }, "topic_events_failed": { "type": "topic" }, "topic_pattern_cc7c49": { "type": "topic" }
+  },
+  "relationships": {
+    "ingest publishes topic_events_raw": { "confidence": "found" },
+    "engine publishes topic_events_failed": {},
+    "topic_pattern_cc7c49 consumes store": {}
+  },
+  "topics": [
+    ["engine", "consumes", "set at runtime: pipeline.getSourceTopic()"],
+    ["engine", "publishes", "events.failed"],
+    ["engine", "publishes", "set at runtime: pipeline.getDestinationTopic()"],
+    ["ingest", "publishes", "events.raw"],
+    ["store", "consumes", "matching .*"]
+  ]
+}

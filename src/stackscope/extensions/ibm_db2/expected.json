@@ -1,0 +1,14 @@
+{
+  "facts": [
+    "dependency npm:ibm_db"
+  ],
+  "components": [
+    "orders",
+    "pkg_ibm_db",
+    "tech_ibm_db2"
+  ],
+  "relationships": [
+    "orders uses tech_ibm_db2",
+    "orders uses_library pkg_ibm_db"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "project": "tests/fixtures/two_repositories",
+  "repositories": ["shop", "game"],
+  "components": {
+    "shop__shop": {}, "shop__db": {}, "shop__github_actions_ci": {},
+    "game__game": {}, "game__db": {}, "game__github_actions_ci": {}
+  },
+  "relationships": {
+    "shop__github_actions_ci builds shop__shop": { "confidence": "inferred" },
+    "game__github_actions_ci builds game__game": { "confidence": "inferred" }
+  }
+}

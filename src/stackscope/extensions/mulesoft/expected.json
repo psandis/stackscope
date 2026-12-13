@@ -1,0 +1,9 @@
+{
+  "facts": [
+    "dependency maven:org.mule.connectors:mule-http-connector"
+  ],
+  "components": [
+    "tech_mulesoft"
+  ],
+  "relationships": []
+}

@@ -1,0 +1,9 @@
+{
+  "facts": [
+    "dependency maven:org.wso2.carbon:org.wso2.carbon.core"
+  ],
+  "components": [
+    "tech_wso2"
+  ],
+  "relationships": []
+}

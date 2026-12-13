@@ -1,0 +1,24 @@
+{
+  "name": "jms",
+  "title": "JMS",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "queue",
+  "detect": {
+    "dependency": [
+      "maven:javax.jms:javax.jms-api",
+      "maven:jakarta.jms:jakarta.jms-api",
+      "maven:org.springframework:spring-jms",
+      "maven:org.springframework.boot:spring-boot-starter-activemq",
+      "maven:org.springframework.boot:spring-boot-starter-artemis"
+    ],
+    "env": [
+      "JMS_"
+    ]
+  },
+  "connection": {
+    "protocol": "JMS"
+  }
+}

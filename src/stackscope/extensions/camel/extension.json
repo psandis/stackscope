@@ -1,0 +1,17 @@
+{
+  "name": "camel",
+  "title": "Apache Camel",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "saas",
+  "detect": {
+    "dependency": [
+      "maven:org.apache.camel*"
+    ],
+    "env": [
+      "CAMEL_"
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "facts": [
+    "dependency nuget:Npgsql",
+    "dependency nuget:RabbitMQ.Client"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "salesforce",
+  "title": "Salesforce",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "saas",
+  "detect": {
+    "dependency": [
+      "npm:jsforce",
+      "pypi:simple-salesforce",
+      "gem:restforce",
+      "maven:com.force.api*"
+    ],
+    "env": [
+      "SALESFORCE_"
+    ]
+  },
+  "connection": {
+    "protocol": "HTTPS"
+  }
+}

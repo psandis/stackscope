@@ -1,0 +1,35 @@
+services:
+  bus:
+    image: confluentinc/cp-kafka:7.7.1
+  db:
+    image: postgres:17
+  billing:
+    image: app
+    environment:
+      EVENTS: bus:9092
+      STORE_URL: postgres://db:5432/app
+  orders:
+    image: app
+    depends_on:
+      - bus
+      - db
+  payments:
+    image: app
+    depends_on:
+      - bus
+      - db
+  shipping:
+    image: app
+    depends_on:
+      - bus
+      - db
+  mail:
+    image: app
+    depends_on:
+      - bus
+      - db
+  front:
+    image: nginx:1
+    depends_on:
+      - orders
+      - bus

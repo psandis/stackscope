@@ -1,0 +1,31 @@
+{
+  "name": "oracle",
+  "title": "Oracle Database",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "database",
+  "detect": {
+    "dependency": [
+      "npm:oracledb",
+      "pypi:oracledb",
+      "pypi:cx_Oracle",
+      "gomod:github.com/godror/godror",
+      "nuget:Oracle.ManagedDataAccess*",
+      "maven:com.oracle.database*"
+    ],
+    "image": [
+      "database/free",
+      "database/enterprise",
+      "gvenzl/oracle-free",
+      "gvenzl/oracle-xe"
+    ],
+    "env": [
+      "ORACLE_"
+    ]
+  },
+  "connection": {
+    "port": 1521
+  }
+}

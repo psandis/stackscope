@@ -1,0 +1,81 @@
+{
+  "project": "examples/sample-app",
+  "components": {
+    "sample_app": {
+      "type": "application",
+      "technology": "node"
+    },
+    "sample_app_service": {
+      "type": "integration"
+    },
+    "nginx_gateway": {
+      "type": "gateway"
+    },
+    "postgres": {
+      "type": "datastore",
+      "image_version": "18",
+      "sources_include": "docker-compose.yml:10"
+    },
+    "redis": {
+      "type": "datastore",
+      "image_version": "8"
+    },
+    "stripe": {
+      "type": "integration"
+    },
+    "cloud_aws": {
+      "type": "cloud",
+      "region": "eu-west-1"
+    },
+    "aws_s3_bucket_artifacts": {
+      "resource_name": "sample-app-artifacts"
+    },
+    "aws_db_instance_primary": {
+      "resource_name": "sample-app-db"
+    },
+    "github_actions_ci": {
+      "type": "pipeline"
+    },
+    "action_actions_checkout_v7": {},
+    "action_actions_setup_node_v7": {},
+    "pkg_express": {
+      "type": "library"
+    },
+    "pkg_pg": {},
+    "pkg_redis": {}
+  },
+  "relationships": {
+    "sample_app depends_on postgres": {
+      "protocol": "PostgreSQL",
+      "port": 5432,
+      "confidence": "found"
+    },
+    "sample_app depends_on redis": {
+      "protocol": "Redis",
+      "port": 6379
+    },
+    "sample_app calls stripe": {
+      "confidence": "inferred"
+    },
+    "nginx_gateway routes_to sample_app": {
+      "port": 5123
+    },
+    "nginx_gateway proxies_to sample_app": {
+      "port": 5123
+    },
+    "sample_app_service exposes sample_app": {},
+    "sample_app uses_library pkg_express": {},
+    "sample_app uses_library pkg_pg": {},
+    "sample_app uses_library pkg_redis": {},
+    "aws_s3_bucket_artifacts hosted_on cloud_aws": {},
+    "aws_db_instance_primary hosted_on cloud_aws": {},
+    "github_actions_ci uses_action action_actions_checkout_v7": {},
+    "github_actions_ci uses_action action_actions_setup_node_v7": {},
+    "github_actions_ci builds sample_app": {
+      "confidence": "inferred"
+    },
+    "sample_app uses cloud_aws": {
+      "confidence": "inferred"
+    }
+  }
+}

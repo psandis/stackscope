@@ -1,0 +1,9 @@
+{
+  "components": [
+    "action_actions_checkout_v4",
+    "github_actions_ci"
+  ],
+  "relationships": [
+    "github_actions_ci uses_action action_actions_checkout_v4"
+  ]
+}

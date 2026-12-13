@@ -1,0 +1,1 @@
+<project><dependencies><dependency><groupId>org.apache.camel</groupId><artifactId>camel-core</artifactId></dependency></dependencies></project>

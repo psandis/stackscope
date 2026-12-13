@@ -1,0 +1,6 @@
+{
+  "project": "tests/fixtures/orders_using_acme",
+  "stackscope_home": "tests/fixtures/user_extensions/detects",
+  "components": { "orders": {}, "tech_acmequeue": { "type": "datastore", "technology": "acmequeue" } },
+  "relationships": { "orders uses tech_acmequeue": { "confidence": "inferred" } }
+}

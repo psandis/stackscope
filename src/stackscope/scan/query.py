@@ -44,10 +44,10 @@ def _topic_rows(blueprint: Blueprint) -> list[dict[str, str]]:
             "service": blueprint.components[service].name,
             "action": rel.type,
             "topic": blueprint.components[topic].name,
-            "source": f"{rel.metadata['source_path']}:{rel.metadata['line']}",
+            "source": ":".join(str(item) for item in (rel.metadata["source_path"], rel.metadata.get("line")) if item),
         })
     for item in blueprint.evidence:
-        if item["kind"] == "kafka_runtime_topic":
+        if item["kind"] == "runtime_topic":
             details = item["details"]
             rows.append({
                 "service": blueprint.components[details["component_id"]].name,

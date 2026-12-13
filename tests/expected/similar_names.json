@@ -1,0 +1,9 @@
+{
+  "project": "tests/fixtures/similar_names",
+  "repositories": ["my-app", "my_app"],
+  "components": {
+    "my_app__api": {},
+    "my_app_431cf0__api": {}
+  },
+  "relationships": {}
+}

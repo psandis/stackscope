@@ -1,0 +1,43 @@
+{
+  "required": [
+    "name",
+    "title",
+    "version",
+    "publisher",
+    "license",
+    "requires",
+    "type"
+  ],
+  "optional": [
+    "order",
+    "files",
+    "rules",
+    "facts",
+    "detect",
+    "connection",
+    "icon"
+  ],
+  "types": [
+    "queue",
+    "database",
+    "gateway",
+    "saas",
+    "language",
+    "runtime",
+    "delivery",
+    "infrastructure"
+  ],
+  "name_pattern": "^[a-z0-9_]+$",
+  "version_pattern": "^\\d+\\.\\d+\\.\\d+$",
+  "requires_pattern": "^>=(\\d+\\.\\d+\\.\\d+)$",
+  "allow_code_variable": "STACKSCOPE_ALLOW_CODE",
+  "component_types": {
+    "database": "datastore",
+    "queue": "datastore",
+    "saas": "integration",
+    "gateway": "gateway"
+  },
+  "kind_titles": {
+    "queue": "Message broker"
+  }
+}

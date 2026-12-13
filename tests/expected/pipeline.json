@@ -1,0 +1,16 @@
+{
+  "project": "tests/fixtures/pipeline",
+  "components": {
+    "kafka": { "type": "datastore", "technology": "kafka" },
+    "db": { "type": "datastore", "technology": "postgres" },
+    "admin": {}, "engine": {},
+    "ui": { "type": "gateway", "technology": "nginx" }
+  },
+  "relationships": {
+    "admin depends_on kafka": { "protocol": "Kafka", "port": 29092 },
+    "admin depends_on db": { "protocol": "PostgreSQL", "port": 5432 },
+    "engine depends_on admin": { "protocol": "HTTP", "port": 8091 },
+    "ui depends_on admin": {},
+    "ui proxies_to admin": { "protocol": "HTTP", "port": 8091 }
+  }
+}

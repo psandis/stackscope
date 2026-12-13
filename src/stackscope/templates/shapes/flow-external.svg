@@ -1,5 +1,5 @@
-<rect x="$x" y="$y" width="$width" height="96" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 5"/>
-<rect x="$glyph_x" y="$glyph_y" width="26" height="20" rx="4" fill="none" stroke="#64748b" stroke-width="2"/>
-<text x="$left" y="$name_y" font-size="16" font-weight="700" fill="#0f172a">$name</text>
-<text x="$left" y="$role_y" font-size="12" fill="#64748b">$role</text>
-<text x="$left" y="$tech_y" font-size="11" font-weight="600" fill="#64748b">Outside</text>
+<rect x="$x" y="$y" width="$width" height="96" rx="14" fill="§external_fill§" stroke="§soft_line§" stroke-width="1.5" stroke-dasharray="6 5"/>
+<rect x="$glyph_x" y="$glyph_y" width="26" height="20" rx="4" fill="none" stroke="§soft§" stroke-width="2"/>
+<text x="$left" y="$name_y" font-size="16" font-weight="700" fill="§title§">$name</text>
+<text x="$left" y="$role_y" font-size="12" fill="§soft§">$role</text>
+<text x="$left" y="$tech_y" font-size="11" font-weight="600" fill="§soft§">Outside</text>

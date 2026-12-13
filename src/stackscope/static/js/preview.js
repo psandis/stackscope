@@ -2,13 +2,10 @@
     const relationships = __relationship_payload__;
     const evidence = __evidence_payload__;
     const initialView = __initial_view_payload__;
-    const groups = [
-      ["Delivery", new Set(["pipeline", "automation"])],
-      ["Application", new Set(["application", "service", "gateway"])],
-      ["Data", new Set(["datastore", "storage"])],
-      ["Platform", new Set(["cloud", "infrastructure", "configuration"])],
-      ["Edge", new Set(["integration", "library"])]
-    ];
+    const style = __style_config__;
+    const colour = style.colours;
+    const groups = style.lanes.map(([title, types]) => [title, new Set(types)]);
+    const shapeOf = (type) => style.shapes[type] || style.shapes.default;
     const diagramInner = document.getElementById("diagram-inner");
     const root = document.getElementById("diagram-root");
     const coordX = document.getElementById("coord-x");
@@ -63,7 +60,7 @@
       if (statusTimer) window.clearTimeout(statusTimer);
       statusTimer = window.setTimeout(() => {
         shareStatus.textContent = "Ready";
-      }, 1600);
+      }, style.preview.status_ms);
     }
 
     function syncUrl() {
@@ -83,7 +80,7 @@
     }
 
     function syncZoom() {
-      const clamped = Math.min(2.5, Math.max(0.4, zoomLevel));
+      const clamped = Math.min(style.preview.zoom.max, Math.max(style.preview.zoom.min, zoomLevel));
       zoomLevel = Math.round(clamped * 100) / 100;
       diagramInner.style.transform = "scale(" + zoomLevel + ")";
       zoomReadout.textContent = Math.round(zoomLevel * 100) + "%";
@@ -112,13 +109,13 @@
         const source = components.find((item) => item.id === relationship.source);
         const target = components.find((item) => item.id === relationship.target);
         inspectorPanel.innerHTML = `
-          <h3 class="inspector-title">${source ? source.name : relationship.source} → ${target ? target.name : relationship.target}</h3>
-          <p class="inspector-subtitle">${relationship.label}</p>
+          <h3 class="inspector-title">${escapeHtml(source ? source.name : relationship.source)} → ${escapeHtml(target ? target.name : relationship.target)}</h3>
+          <p class="inspector-subtitle">${escapeHtml(relationship.label)}</p>
           <dl class="inspector-meta">
-            <div><dt>Source</dt><dd>${relationship.source}</dd></div>
-            <div><dt>Target</dt><dd>${relationship.target}</dd></div>
-            <div><dt>Type</dt><dd>${relationship.type}</dd></div>
-            <div><dt>Evidence</dt><dd>${relationship.metadata && relationship.metadata.source_path ? relationship.metadata.source_path : "Unknown"}</dd></div>
+            <div><dt>Source</dt><dd>${escapeHtml(relationship.source)}</dd></div>
+            <div><dt>Target</dt><dd>${escapeHtml(relationship.target)}</dd></div>
+            <div><dt>Type</dt><dd>${escapeHtml(relationship.type)}</dd></div>
+            <div><dt>Evidence</dt><dd>${escapeHtml(relationship.metadata && relationship.metadata.source_path ? relationship.metadata.source_path : "Unknown")}</dd></div>
           </dl>
         `;
         return;
@@ -136,30 +133,30 @@
         if (!items.length) return '<p class="inspector-empty">None</p>';
         return `<ul class="inspector-list">${items.map((item) => `
           <li>
-            <strong>${direction === "out" ? item.target : item.source}</strong>
-            <span>${item.label}</span>
-            <code>${item.metadata && item.metadata.source_path ? item.metadata.source_path : "Unknown source"}</code>
+            <strong>${escapeHtml(direction === "out" ? item.target : item.source)}</strong>
+            <span>${escapeHtml(item.label)}</span>
+            <code>${escapeHtml(item.metadata && item.metadata.source_path ? item.metadata.source_path : "Unknown source")}</code>
           </li>
         `).join("")}</ul>`;
       };
       const evidenceMarkup = supportingEvidence.length
         ? `<ul class="inspector-list">${supportingEvidence.map((item) => `
             <li>
-              <strong>${item.kind}</strong>
-              <code>${item.source_path}</code>
+              <strong>${escapeHtml(item.kind)}</strong>
+              <code>${escapeHtml(item.source_path)}</code>
             </li>
           `).join("")}</ul>`
         : '<p class="inspector-empty">No direct evidence entries recorded.</p>';
       inspectorPanel.innerHTML = `
-        <h3 class="inspector-title">${component.name}</h3>
-        <p class="inspector-subtitle">${component.type}${component.technology ? ` · ${component.technology}` : ""}</p>
+        <h3 class="inspector-title">${escapeHtml(component.name)}</h3>
+        <p class="inspector-subtitle">${escapeHtml(component.type)}${component.technology ? ` · ${escapeHtml(component.technology)}` : ""}</p>
         <dl class="inspector-meta">
-          <div><dt>Source</dt><dd>${component.source_path || "Unknown"}</dd></div>
-          <div><dt>Tags</dt><dd>${component.tags.length ? component.tags.join(", ") : "None"}</dd></div>
+          <div><dt>Source</dt><dd>${escapeHtml(component.source_path || "Unknown")}</dd></div>
+          <div><dt>Tags</dt><dd>${escapeHtml(component.tags.length ? component.tags.join(", ") : "None")}</dd></div>
           <div><dt>Outgoing</dt><dd>${outgoing.length}</dd></div>
           <div><dt>Incoming</dt><dd>${incoming.length}</dd></div>
           <div><dt>Layout</dt><dd>${layoutPosition ? `x=${layoutPosition.x}, y=${layoutPosition.y}` : "Not captured"}</dd></div>
-          <div><dt>Metadata</dt><dd><pre class="render-error" style="margin:0; background:#f7fbff; color:#29465a; border-color:#bfd0db;">${metadata}</pre></dd></div>
+          <div><dt>Metadata</dt><dd><pre class="render-error" style="margin:0; background:${colour.code_background}; color:${colour.code_text}; border-color:${colour.frame_border};">${escapeHtml(metadata)}</pre></dd></div>
         </dl>
         <section class="inspector-section">
           <h4>Outgoing</h4>
@@ -209,8 +206,8 @@
         const matchesSearch = !searchTerm || `${component.name} ${component.type} ${component.technology} ${component.source_path}`.toLowerCase().includes(searchTerm);
         const matchesType = !activeTypeFilter || component.type === activeTypeFilter;
         const matchesSource = !activeSourceFilter || component.tags.includes(activeSourceFilter);
-        const matchesLibraries = !hideLibrariesToggle.checked || component.type !== "library";
-        const matchesDelivery = !hideDeliveryToggle.checked || !["pipeline", "automation"].includes(component.type);
+        const matchesLibraries = !hideLibrariesToggle.checked || !style.preview_filters.libraries.includes(component.type);
+        const matchesDelivery = !hideDeliveryToggle.checked || !style.preview_filters.delivery.includes(component.type);
         return matchesSearch && matchesType && matchesSource && matchesLibraries && matchesDelivery;
       });
     }
@@ -270,15 +267,7 @@
           classMap.get(className).push(component.id);
         });
       }
-      const classDefs = {
-        "cloud-aws": "fill:#fff7ed,stroke:#c2410c,color:#9a3412,stroke-width:1.5px",
-        "cloud-azure": "fill:#eff6ff,stroke:#1d4ed8,color:#1e3a8a,stroke-width:1.5px",
-        "cloud-gcp": "fill:#ecfeff,stroke:#0891b2,color:#155e75,stroke-width:1.5px",
-        "cloud-generic": "fill:#f8fafc,stroke:#64748b,color:#334155,stroke-width:1.5px",
-        "storage-node": "fill:#effdf5,stroke:#16a34a,color:#14532d,stroke-width:1.5px",
-        "datastore-node": "fill:#f0fdf4,stroke:#22c55e,color:#166534,stroke-width:1.5px",
-        "gateway-node": "fill:#eff6ff,stroke:#2563eb,color:#1d4ed8,stroke-width:1.5px"
-      };
+      const classDefs = style.mermaid_classes;
       Object.entries(classDefs).forEach(([className, definition]) => {
         if (classMap.has(className)) lines.push(`  classDef ${className} ${definition}`);
       });
@@ -324,25 +313,14 @@
     }
 
     function componentClasses(component) {
-      const classes = [];
-      if (component.type === "gateway") classes.push("gateway-node");
-      if (component.type === "storage") classes.push("storage-node");
-      if (component.type === "datastore") classes.push("datastore-node");
-      if (component.type === "cloud") {
-        if (component.provider === "aws") classes.push("cloud-aws");
-        else if (component.provider === "azure") classes.push("cloud-azure");
-        else if (component.provider === "gcp") classes.push("cloud-gcp");
-        else classes.push("cloud-generic");
-      }
-      return classes;
+      if (component.type === "cloud") return [`cloud-${component.provider || "generic"}`];
+      const name = shapeOf(component.type).mermaid_class;
+      return name ? [name] : [];
     }
 
     function nodeDeclaration(component, label) {
-      if (component.type === "cloud") return `${component.id}(["${label}"])`;
-      if (component.type === "storage") return `${component.id}[/"${label}"/]`;
-      if (component.type === "datastore") return `${component.id}[("${label}")]`;
-      if (component.type === "gateway") return `${component.id}{"${label}"}`;
-      return `${component.id}["${label}"]`;
+      const [opening, closing] = shapeOf(component.type).mermaid;
+      return `${component.id}${opening}${label}${closing}`;
     }
 
     function captureLayoutPositions(positions) {
@@ -359,12 +337,12 @@
       const ungrouped = visibleComponents
         .filter((component) => !ordered.some((group) => group.members.some((item) => item.id === component.id)))
         .sort((left, right) => left.id.localeCompare(right.id));
-      if (ungrouped.length) ordered.push({ title: "Other", columnIndex: ordered.length, members: ungrouped });
+      if (ungrouped.length) ordered.push({ title: style.fallback_lane, columnIndex: ordered.length, members: ungrouped });
 
       const positions = new Map();
-      const margins = { left: 72, top: 72, right: 88, bottom: 88 };
-      const columnWidth = 272;
-      const rowGap = 152;
+      const margins = style.layout.margins;
+      const columnWidth = style.layout.column_width;
+      const rowGap = style.layout.row_gap;
 
       ordered.forEach((group, index) => {
         const baseX = margins.left + index * columnWidth;
@@ -391,8 +369,8 @@
       const heights = Array.from(positions.values()).map((item) => item.y + item.height);
       return {
         positions,
-        width: Math.max(960, (widths.length ? Math.max(...widths) : 0) + margins.right),
-        height: Math.max(560, (heights.length ? Math.max(...heights) : 0) + margins.bottom),
+        width: Math.max(style.layout.min_width, (widths.length ? Math.max(...widths) : 0) + margins.right),
+        height: Math.max(style.layout.min_height, (heights.length ? Math.max(...heights) : 0) + margins.bottom),
         groupTitles: ordered.map((group, index) => {
           const x = margins.left + index * columnWidth;
           return { title: group.title, x };
@@ -401,71 +379,107 @@
     }
 
     function nodeSize(component) {
-      if (component.icon_uri) return { width: 184, height: 112 };
-      if (component.type === "cloud") return { width: 188, height: 92 };
-      if (component.type === "gateway") return { width: 188, height: 88 };
-      if (component.type === "storage") return { width: 184, height: 82 };
-      if (component.type === "datastore") return { width: 184, height: 92 };
-      return { width: 184, height: 84 };
+      const [width, height] = component.icon_uri ? style.icon_node_size : shapeOf(component.type).size;
+      return { width, height };
     }
 
-    function edgePath(source, target) {
-      const startX = source.x + source.width;
-      const startY = source.centerY;
-      const endX = target.x;
-      const endY = target.centerY;
-      const horizontalGap = endX - startX;
-      const verticalGap = endY - startY;
-      if (horizontalGap > 120) {
-        const elbowX = startX + Math.min(90, Math.max(42, horizontalGap * 0.28));
-        return [
-          `M ${startX} ${startY}`,
-          `L ${elbowX} ${startY}`,
-          `C ${elbowX + 24} ${startY}, ${endX - 32} ${endY}, ${endX} ${endY}`
-        ].join(" ");
-      }
-      if (Math.abs(verticalGap) > 120) {
-        const midX = startX + 44;
-        const midY = startY + verticalGap / 2;
-        return [
-          `M ${startX} ${startY}`,
-          `C ${midX} ${startY}, ${midX} ${midY}, ${midX} ${midY}`,
-          `S ${endX - 28} ${endY}, ${endX} ${endY}`
-        ].join(" ");
-      }
-      const curve = Math.max(40, Math.abs(endX - startX) * 0.35);
-      return `M ${startX} ${startY} C ${startX + curve} ${startY}, ${endX - curve} ${endY}, ${endX} ${endY}`;
-    }
+    // Lines run sideways only in port stubs and in free bands between rows, up and down only between columns.
+    function routeEdges(boxes, pairs) {
+      const settings = style.svg.routing;
+      // Boxes whose sideways ranges touch form a column. Between two columns nothing stands.
+      const columns = [];
+      let edge = -Infinity;
+      Array.from(boxes.entries()).sort((a, b) => a[1].x - b[1].x).forEach(([id, box]) => {
+        if (box.x > edge) columns.push([]);
+        columns[columns.length - 1].push(id);
+        edge = Math.max(edge, box.x + box.width);
+      });
+      const minX = (column) => Math.min(...column.map((id) => boxes.get(id).x));
+      const columnOf = new Map(columns.flatMap((column, index) => column.map((id) => [id, index])));
+      const left = columns.map(minX);
+      const right = columns.map((column) => Math.max(...column.map((id) => boxes.get(id).x + boxes.get(id).width)));
 
-    function edgeLabelPosition(source, target) {
-      const startX = source.x + source.width;
-      const endX = target.x;
-      const horizontalGap = endX - startX;
-      const centerY = Math.round((source.centerY + target.centerY) / 2);
-      return {
-        x: horizontalGap > 120
-          ? Math.round(startX + Math.min(70, Math.max(32, horizontalGap * 0.22)))
-          : Math.round((source.x + source.width + target.x) / 2),
-        y: centerY - (Math.abs(source.centerY - target.centerY) > 120 ? 16 : 12),
+      const bands = [];
+      Array.from(boxes.values()).map((box) => [box.y, box.y + box.height]).sort((a, b) => a[0] - b[0]).forEach(([low, high]) => {
+        const last = bands[bands.length - 1];
+        if (last && low <= last[1]) last[1] = Math.max(last[1], high);
+        else bands.push([low, high]);
+      });
+
+      const spread = (end, other) => {
+        const sides = new Map();
+        pairs.forEach((pair) => {
+          if (!sides.has(pair[end])) sides.set(pair[end], []);
+          sides.get(pair[end]).push(pair);
+        });
+        const ports = new Map();
+        sides.forEach((users, id) => {
+          const box = boxes.get(id);
+          users.sort((a, b) => boxes.get(a[other]).y - boxes.get(b[other]).y);
+          users.forEach((pair, position) => ports.set(pair, Math.round(box.y + box.height * (position + 1) / (users.length + 1))));
+        });
+        return ports;
       };
+      const outPort = spread(0, 1);
+      const inPort = spread(1, 0);
+
+      const gutters = new Map();
+      const channels = new Map();
+      const add = (map, key, value) => (map.has(key) ? map.get(key).push(value) : map.set(key, [value]));
+      const plans = pairs.map((pair) => {
+        const leave = columnOf.get(pair[0]) + 1;
+        const enter = columnOf.get(pair[1]);
+        const plan = { pair, leave, enter, channel: null };
+        add(gutters, leave, { plan, side: "outX" });
+        if (leave !== enter) {
+          add(gutters, enter, { plan, side: "inX" });
+          const upper = Math.min(boxes.get(pair[0]).y, boxes.get(pair[1]).y);
+          plan.channel = bands.findIndex(([low, high]) => low <= upper && upper <= high);
+          add(channels, plan.channel, plan);
+        }
+        return plan;
+      });
+
+      gutters.forEach((users, index) => {
+        const start = index ? right[index - 1] : 0;
+        const end = index < columns.length ? left[index] : start + settings.end_gutter;
+        const width = Math.max(end - settings.label_zone - start, settings.min_track_zone);
+        users.sort((a, b) => inPort.get(a.plan.pair) - inPort.get(b.plan.pair) || outPort.get(a.plan.pair) - outPort.get(b.plan.pair));
+        users.forEach((user, position) => { user.plan[user.side] = start + width * (position + 1) / (users.length + 1); });
+      });
+      channels.forEach((users, index) => {
+        const top = bands[index][1];
+        const bottom = index + 1 < bands.length ? bands[index + 1][0] : top + settings.last_channel;
+        users.forEach((plan, position) => { plan.lane = top + (bottom - top) * (position + 1) / (users.length + 1); });
+      });
+
+      return new Map(plans.map((plan) => {
+        const [source, target] = plan.pair.map((id) => boxes.get(id));
+        const start = [source.x + source.width, outPort.get(plan.pair)];
+        const end = [target.x, inPort.get(plan.pair)];
+        const points = plan.channel === null
+          ? [start, [plan.outX, start[1]], [plan.outX, end[1]], end]
+          : [start, [plan.outX, start[1]], [plan.outX, plan.lane], [plan.inX, plan.lane], [plan.inX, end[1]], end];
+        return [JSON.stringify(plan.pair), points];
+      }));
     }
 
     function nodeMarkup(component, position) {
       const hasOfficialIcon = Boolean(component.icon_uri);
       const providerBadge = component.provider
         && !hasOfficialIcon
-        ? `<g class="provider-badge"><rect x="${position.x + position.width - 52}" y="${position.y + 10}" width="40" height="18" rx="9" fill="#ffffff" fill-opacity="0.86" stroke="rgba(15,35,45,0.14)"></rect><text x="${position.x + position.width - 32}" y="${position.y + 23}" text-anchor="middle" font-size="10" font-weight="700" fill="#355468">${escapeHtml(component.provider.toUpperCase())}</text></g>`
+        ? `<g class="provider-badge"><rect x="${position.x + position.width - 52}" y="${position.y + 10}" width="40" height="18" rx="9" fill="${colour.surface}" fill-opacity="0.86" stroke="${colour.badge_stroke}"></rect><text x="${position.x + position.width - 32}" y="${position.y + 23}" text-anchor="middle" font-size="10" font-weight="700" fill="${colour.provider_badge}">${escapeHtml(component.provider.toUpperCase())}</text></g>`
         : "";
       const title = `<title>${escapeHtml(component.id)}</title>`;
       const subtitleY = hasOfficialIcon ? position.y + position.height - 10 : position.y + position.height - 16;
-      const subtitle = `<text x="${position.centerX}" y="${subtitleY}" text-anchor="middle" font-size="${hasOfficialIcon ? 10 : 11}" fill="#4f6775">${escapeHtml(component.type)}</text>`;
+      const subtitle = `<text x="${position.centerX}" y="${subtitleY}" text-anchor="middle" font-size="${hasOfficialIcon ? 10 : 11}" fill="${colour.muted}">${escapeHtml(component.type)}</text>`;
       const iconMarkup = hasOfficialIcon
-        ? `<circle cx="${position.centerX}" cy="${position.y + 38}" r="34" fill="#ffffff" fill-opacity="0.94" stroke="rgba(15,35,45,0.18)" stroke-width="1.5"></circle><image href="${component.icon_uri}" x="${position.centerX - 30}" y="${position.y + 8}" width="60" height="60" preserveAspectRatio="xMidYMid meet"></image>`
+        ? `<circle cx="${position.centerX}" cy="${position.y + 38}" r="34" fill="${colour.surface}" fill-opacity="0.94" stroke="${colour.icon_stroke}" stroke-width="1.5"></circle><image href="${component.icon_uri}" x="${position.centerX - 30}" y="${position.y + 8}" width="60" height="60" preserveAspectRatio="xMidYMid meet"></image>`
         : "";
       const labelY = hasOfficialIcon ? position.y + 84 : position.y + 34;
-      const label = `<text x="${position.centerX}" y="${labelY}" text-anchor="middle" font-size="${hasOfficialIcon ? 13 : 14}" font-weight="700" fill="#10212b">${escapeHtml(component.display_name)}</text>`;
+      const label = `<text x="${position.centerX}" y="${labelY}" text-anchor="middle" font-size="${hasOfficialIcon ? 13 : 14}" font-weight="700" fill="${colour.node_label}">${escapeHtml(component.display_name)}</text>`;
       if (hasOfficialIcon) {
-        return `<g class="node node-icon" data-component-id="${escapeHtml(component.id)}">${title}<rect x="${position.x + 18}" y="${position.y + 4}" width="${position.width - 36}" height="${position.height - 8}" rx="28" fill="transparent" stroke="none"></rect>${iconMarkup}${label}${subtitle}</g>`;
+        return `<g class="node node-icon" data-component-id="${escapeHtml(component.id)}">${title}<rect x="${position.x}" y="${position.y}" width="${position.width}" height="${position.height}" rx="${style.svg.hit.radius}" fill="${colour.surface}" stroke="${shapeOf(component.type).stroke || style.shapes.default.stroke}" stroke-width="${style.svg.node_stroke}"></rect>${iconMarkup}${label}${subtitle}</g>`;
       }
       if (component.type === "cloud") {
         const d = `M ${position.x + 30} ${position.y + 62} C ${position.x + 18} ${position.y + 62}, ${position.x + 12} ${position.y + 50}, ${position.x + 22} ${position.y + 42} C ${position.x + 22} ${position.y + 26}, ${position.x + 38} ${position.y + 18}, ${position.x + 54} ${position.y + 22} C ${position.x + 62} ${position.y + 10}, ${position.x + 90} ${position.y + 8}, ${position.x + 108} ${position.y + 24} C ${position.x + 126} ${position.y + 18}, ${position.x + 148} ${position.y + 28}, ${position.x + 150} ${position.y + 46} C ${position.x + 162} ${position.y + 50}, ${position.x + 168} ${position.y + 62}, ${position.x + 156} ${position.y + 70} L ${position.x + 32} ${position.y + 70} C ${position.x + 24} ${position.y + 70}, ${position.x + 20} ${position.y + 66}, ${position.x + 30} ${position.y + 62} Z`;
@@ -548,8 +562,8 @@
     function handleDragMove(event) {
       if (!dragState) return;
       const pointer = pointerToSvg(event);
-      const nextX = Math.max(80, pointer.x - dragState.offsetX);
-      const nextY = Math.max(60, pointer.y - dragState.offsetY);
+      const nextX = Math.max(style.preview.drag_min.x, pointer.x - dragState.offsetX);
+      const nextY = Math.max(style.preview.drag_min.y, pointer.y - dragState.offsetY);
       dragState.moved = true;
       updateSeedPosition(dragState.componentId, nextX, nextY);
       layoutPositions.set(dragState.componentId, { x: Math.round(nextX), y: Math.round(nextY) });
@@ -578,19 +592,19 @@
         "<head>",
         "  <meta charset=\"utf-8\">",
         "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
-        "  <title>Stackscope Export: " + blueprintName + "</title>",
+        "  <title>Stackscope Export: " + escapeHtml(blueprintName) + "</title>",
         "  <style>",
-        "    body { margin: 0; font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; background: #f5fbff; color: #10212b; }",
+        "    body { margin: 0; font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; background: " + colour.page_background + "; color: " + colour.node_label + "; }",
         "    main { max-width: 1400px; margin: 0 auto; padding: 24px; }",
         "    h1 { margin: 0 0 8px; font-size: 2.4rem; letter-spacing: -0.04em; }",
-        "    p { margin: 0 0 16px; color: #4f6775; }",
-        "    .frame { border: 1px solid #bfd0db; border-radius: 18px; padding: 16px; background: white; overflow: auto; }",
+        "    p { margin: 0 0 16px; color: " + colour.muted + "; }",
+        "    .frame { border: 1px solid " + colour.frame_border + "; border-radius: 18px; padding: 16px; background: white; overflow: auto; }",
         "  </style>",
         "</head>",
         "<body>",
         "  <main>",
-        "    <h1>" + blueprintName + "</h1>",
-        "    <p>Exported current Stackscope view from " + blueprintRootPath + "</p>",
+        "    <h1>" + escapeHtml(blueprintName) + "</h1>",
+        "    <p>Exported current Stackscope view from " + escapeHtml(blueprintRootPath) + "</p>",
         "    <div class=\"frame\">",
         "      <div class=\"mermaid\">" + escapedMermaid + "</div>",
         "    </div>",
@@ -693,21 +707,18 @@
 
       const svgParts = [
         `<svg width="${layoutData.width}" height="${layoutData.height}" viewBox="0 0 ${layoutData.width} ${layoutData.height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="architecture-diagram">`,
-        `<defs><marker id="arrowhead" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#47667b"></path></marker></defs>`,
+        `<defs><marker id="arrowhead" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="${colour.edge}"></path></marker></defs>`,
         `<style>
-          .group-title { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; fill: #4f6775; font-weight: 700; }
-          .group-band { fill: rgba(255,255,255,0.38); stroke: rgba(148,163,184,0.24); stroke-dasharray: 6 8; }
-          .node { cursor: pointer; --node-fill: #ffffff; --node-stroke: #7aa4bd; }
-          .node-standard { --node-fill: #ffffff; --node-stroke: #7aa4bd; }
-          .node-gateway { --node-fill: #edf4ff; --node-stroke: #2563eb; }
-          .node-storage { --node-fill: #eefcf4; --node-stroke: #16a34a; }
-          .node-datastore { --node-fill: #effcf2; --node-stroke: #22c55e; }
-          .node-cloud[data-provider="aws"] { --node-fill: #fff7ed; --node-stroke: #c2410c; }
-          .node-cloud[data-provider="gcp"] { --node-fill: #ecfeff; --node-stroke: #0891b2; }
-          .node-cloud[data-provider="azure"] { --node-fill: #eff6ff; --node-stroke: #1d4ed8; }
-          .node-cloud { --node-fill: #f8fafc; --node-stroke: #64748b; }
-          .edgePath path { fill: none; stroke: #47667b; stroke-width: 1.8; marker-end: url(#arrowhead); }
-          .edgeLabel text { font-size: 11px; fill: #3f5563; }
+          .group-title { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; fill: ${colour.muted}; font-weight: 700; }
+          .group-band { fill: ${colour.band_fill}; stroke: ${colour.band_stroke}; stroke-dasharray: 6 8; }
+          .node { cursor: pointer; --node-fill: ${style.shapes.default.fill}; --node-stroke: ${style.shapes.default.stroke}; }
+          .node-standard { --node-fill: ${style.shapes.default.fill}; --node-stroke: ${style.shapes.default.stroke}; }
+          .node-gateway { --node-fill: ${style.shapes.gateway.fill}; --node-stroke: ${style.shapes.gateway.stroke}; }
+          .node-storage { --node-fill: ${style.shapes.storage.fill}; --node-stroke: ${style.shapes.storage.stroke}; }
+          .node-datastore { --node-fill: ${style.shapes.datastore.fill}; --node-stroke: ${style.shapes.datastore.stroke}; }
+${Object.entries(style.cloud_colours).filter(([name]) => name !== "generic").map(([name, pair]) => `          .node-cloud[data-provider="${name}"] { --node-fill: ${pair[0]}; --node-stroke: ${pair[1]}; }\n`).join("")}          .node-cloud { --node-fill: ${style.cloud_colours.generic[0]}; --node-stroke: ${style.cloud_colours.generic[1]}; }
+          .edgePath path { fill: none; stroke-linejoin: round; stroke: ${colour.edge}; stroke-width: 1.8; marker-end: url(#arrowhead); }
+          .edgeLabel text { font-size: 11px; fill: ${colour.edge_label}; }
         </style>`
       ];
 
@@ -716,13 +727,21 @@
         svgParts.push(`<rect class="group-band" x="${group.x - 16}" y="40" width="224" height="${layoutData.height - 88}" rx="24"></rect>`);
       });
 
-      visibleRelationshipsList.forEach((relationship) => {
-        const source = layoutData.positions.get(relationship.source);
-        const target = layoutData.positions.get(relationship.target);
-        if (!source || !target) return;
-        const labelPosition = edgeLabelPosition(source, target);
-        svgParts.push(`<g class="edgePath" data-relationship-key="${escapeHtml(relationship.key)}" data-source="${escapeHtml(relationship.source)}" data-target="${escapeHtml(relationship.target)}"><title>${escapeHtml(relationship.key)}</title><path d="${edgePath(source, target)}"></path></g>`);
-        svgParts.push(`<g class="edgeLabel" data-relationship-key="${escapeHtml(relationship.key)}" data-source="${escapeHtml(relationship.source)}" data-target="${escapeHtml(relationship.target)}"><text x="${labelPosition.x}" y="${labelPosition.y}" text-anchor="middle">${escapeHtml(relationship.label)}</text></g>`);
+      // Relationships between the same two boxes share one line and are named one above the other.
+      const drawn = visibleRelationshipsList.filter((item) => layoutData.positions.has(item.source) && layoutData.positions.has(item.target));
+      const pairs = Array.from(new Set(drawn.map((item) => JSON.stringify([item.source, item.target])))).map((key) => JSON.parse(key));
+      const routes = routeEdges(layoutData.positions, pairs);
+      const named = new Map();
+      drawn.forEach((relationship) => {
+        const key = JSON.stringify([relationship.source, relationship.target]);
+        const points = routes.get(key);
+        const above = named.get(key) || 0;
+        named.set(key, above + 1);
+        const [endX, endY] = points[points.length - 1];
+        const attributes = `data-relationship-key="${escapeHtml(relationship.key)}" data-source="${escapeHtml(relationship.source)}" data-target="${escapeHtml(relationship.target)}"`;
+        const d = "M " + points.map(([x, y]) => `${Math.round(x)} ${Math.round(y)}`).join(" L ");
+        svgParts.push(`<g class="edgePath" ${attributes}><title>${escapeHtml(relationship.key)}</title><path d="${d}"></path></g>`);
+        svgParts.push(`<g class="edgeLabel" ${attributes}><text x="${endX - style.svg.label_inset}" y="${endY - style.svg.label_rise - above * style.svg.label_line}" text-anchor="end">${escapeHtml(relationship.label)}</text></g>`);
       });
 
       visibleComponents.forEach((component) => {
@@ -834,12 +853,12 @@
       setStatus("JSON exported");
     });
     zoomOutButton.addEventListener("click", () => {
-      zoomLevel -= 0.1;
+      zoomLevel -= style.preview.zoom.step;
       syncZoom();
       syncUrl();
     });
     zoomInButton.addEventListener("click", () => {
-      zoomLevel += 0.1;
+      zoomLevel += style.preview.zoom.step;
       syncZoom();
       syncUrl();
     });

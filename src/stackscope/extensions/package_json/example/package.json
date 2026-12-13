@@ -1,0 +1,5 @@
+{
+  "name": "orders",
+  "dependencies": { "express": "^5.0.0" },
+  "devDependencies": { "typescript": "^5" }
+}

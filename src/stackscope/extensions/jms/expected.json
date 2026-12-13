@@ -1,0 +1,9 @@
+{
+  "facts": [
+    "dependency maven:org.springframework:spring-jms"
+  ],
+  "components": [
+    "tech_jms"
+  ],
+  "relationships": []
+}

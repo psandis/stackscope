@@ -1,0 +1,31 @@
+{
+  "name": "rabbitmq",
+  "title": "RabbitMQ",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "queue",
+  "detect": {
+    "dependency": [
+      "npm:amqplib",
+      "pypi:pika",
+      "gem:bunny",
+      "nuget:RabbitMQ.Client",
+      "gomod:github.com/rabbitmq/amqp091-go",
+      "maven:com.rabbitmq:amqp-client",
+      "maven:org.springframework.amqp:spring-rabbit",
+      "maven:org.springframework.boot:spring-boot-starter-amqp"
+    ],
+    "image": [
+      "rabbitmq"
+    ],
+    "env": [
+      "RABBITMQ_"
+    ]
+  },
+  "connection": {
+    "protocol": "AMQP",
+    "port": 5672
+  }
+}

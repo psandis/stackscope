@@ -1,0 +1,14 @@
+{
+  "facts": [
+    "dependency npm:@aws-sdk/client-s3"
+  ],
+  "components": [
+    "orders",
+    "pkg_aws_sdk_client_s3",
+    "tech_aws"
+  ],
+  "relationships": [
+    "orders uses tech_aws",
+    "orders uses_library pkg_aws_sdk_client_s3"
+  ]
+}

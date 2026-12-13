@@ -1,0 +1,21 @@
+{
+  "project": "examples/event-flow",
+  "components": {
+    "kafka": {}, "db": {}, "event_store_db": {},
+    "event_ingest": {}, "event_engine": {}, "event_admin": {}, "event_store": {}, "event_search": {},
+    "event_mapper_ui": { "type": "gateway" },
+    "topic_events_raw": {}, "topic_events_failed": {}, "topic_pattern_cc7c49": {}
+  },
+  "relationships": {
+    "event_ingest depends_on kafka": { "port": 29092 },
+    "event_engine depends_on kafka": {}, "event_engine depends_on event_admin": { "protocol": "HTTP", "port": 8091 },
+    "event_admin depends_on db": {},
+    "event_store depends_on kafka": {}, "event_store depends_on event_store_db": {},
+    "event_search depends_on event_store_db": {},
+    "event_mapper_ui depends_on event_admin": {}, "event_mapper_ui proxies_to event_admin": {},
+    "event_ingest publishes topic_events_raw": { "confidence": "found" },
+    "topic_events_raw consumes event_engine": { "confidence": "declared" },
+    "event_engine publishes topic_events_failed": {},
+    "topic_pattern_cc7c49 consumes event_store": {}
+  }
+}

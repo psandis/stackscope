@@ -1,0 +1,6 @@
+{
+  "name": "orders",
+  "dependencies": {
+    "ibmmq": "1.0.0"
+  }
+}

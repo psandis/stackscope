@@ -76,9 +76,9 @@ That means Stackscope does not draw directly from raw YAML or raw JSON. It scans
 │   ├── cli.py
 │   ├── utils.py
 │   ├── config/        scan, diagram and icon rules (JSON) and loader
+│   ├── extensions/    source readers and technology manifests
 │   ├── model/         blueprint and saved files
 │   ├── scan/          file discovery, project boundaries, queries
-│   │   └── parsers/   one module per source type
 │   ├── render/        one module per output format
 │   ├── templates/     browser preview page and SVG shapes
 │   └── static/        css, js, icons
@@ -95,13 +95,13 @@ Relevant docs:
 - `docs/v1-scope.md`
 - `docs/blueprint-model.md`
 - `docs/blueprint.schema.json`
+- `docs/extensions.md`
 
 ## Requirements
 
 - Python 3.10 or newer
 - Git, to download the repository
 - No other packages at runtime
-- Optional: Google Chrome or Chromium, only for the browser test
 
 ## Installation
 
@@ -185,7 +185,38 @@ stackscope export bundle.json --format view
 
 ## Configuration
 
-Scan rules are in `src/stackscope/config/scan.json`: ignored folders, which files each parser reads, project markers, technology and type mappings, and env variable rules.
+| File | Holds |
+| --- | --- |
+| `config/scan.json` | ignored folders, project markers, protocols and default ports |
+| `config/style.json`, `config/diagram.json` | colours, lanes, shapes, layout and texts of the views |
+| `config/clouds.json` | cloud provider names and icons |
+| `config/icons.json` | brand icons and vendor icon packs |
+
+The paths are under `src/stackscope/`. The stylesheet of the browser preview is `static/css/preview.css`.
+Set `STACKSCOPE_CONFIG_DIR` to a directory with JSON overrides. Nested objects
+merge with the defaults and arrays replace the default arrays. The System and
+Flow views read box dimensions and styles from `diagram.json`. Preview zoom
+limits and step, drag bounds, and status timing are set in `style.json`.
+
+## Extensions
+
+Built-in source readers and technology definitions live under
+`src/stackscope/extensions/`. Add your own by placing a folder with
+`extension.json` in `~/.stackscope/extensions/` or
+`$STACKSCOPE_HOME/extensions/`. A user extension with Python code requires
+`STACKSCOPE_ALLOW_CODE=1`. Multiple extensions can read the same source file.
+See [docs/extensions.md](docs/extensions.md).
+
+Technologies recognised from dependencies, images and env variable names:
+
+| Kind | Technologies |
+| --- | --- |
+| Messaging | RabbitMQ, JMS, TIBCO, IBM MQ, Apache ActiveMQ, Apache Pulsar |
+| Databases | Oracle Database, IBM Db2, Apache Cassandra |
+| Integration and gateways | MuleSoft, Apigee, Salesforce, SAP, Apache Camel, Apache HTTP Server, WSO2, JBoss / WildFly, Keycloak, 3scale |
+| Cloud SDKs | AWS, Azure, Google Cloud |
+
+This shows that a technology is used. It does not show which queues, topics or services are called.
 
 ## Storage
 
@@ -204,7 +235,17 @@ stackscope icons fetch aws
 stackscope icons fetch aws --accept-terms
 ```
 
-The first command shows the vendor's terms. Which technology gets which icon is set in `src/stackscope/config/icons.json`.
+The first command shows the vendor's terms. All drawing formats use the same
+icon lookup. By default it tries downloaded vendor assets, bundled assets,
+custom mappings, then the technology extension's icon. Missing files fall
+through to the next source.
+
+To supply a custom SVG for a technology, put it under `$STACKSCOPE_HOME/icons`
+(by default `~/.stackscope/icons`). In the directory named by
+`STACKSCOPE_CONFIG_DIR`, set a mapping in `icons.json`, for example
+`{"custom":{"my_queue":"custom/my-queue.svg"}}`. An extension can also ship
+an `icon.svg`, or set `"icon"` in its manifest to a relative SVG path.
+The `precedence` array in `icons.json` controls lookup order.
 
 ## Saved Artifact Types
 
@@ -382,7 +423,11 @@ That keeps scan-derived architecture facts separate from human layout choices.
 
 ## Cloud Visuals
 
-Common AWS, Azure and Google Cloud resources are drawn with vendor icons. The preview and SVG export use the icons shipped with Stackscope. The system view prefers the vendor packs when they have been fetched, see [Icons](#icons). Other resources are drawn as plain diagram nodes.
+Common AWS, Azure and Google Cloud resources can use downloaded vendor icons
+or bundled fallbacks. Components with no matching icon are drawn as plain
+diagram nodes. The System view gives each detected provider its own boundary
+and uses the blueprint's hosting relationships to place resources.
+See [Icons](#icons).
 
 ## Coverage
 
@@ -431,13 +476,13 @@ python -m unittest discover -s tests
 
 ## Roadmap
 
-- Spring configuration, `pom.xml` and Gradle support
+- Deeper Spring, Maven and Gradle analysis beyond dependency detection
 - richer query language
 - deeper GitHub workflow modeling
 - broader cloud resource mapping coverage
 - draw.io export
 - YAML support for blueprint and view files
-- plugin scanner system
+- Extension management commands
 
 ## License
 

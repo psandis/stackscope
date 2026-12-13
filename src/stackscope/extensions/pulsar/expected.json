@@ -1,0 +1,14 @@
+{
+  "facts": [
+    "dependency npm:pulsar-client"
+  ],
+  "components": [
+    "orders",
+    "pkg_pulsar_client",
+    "tech_pulsar"
+  ],
+  "relationships": [
+    "orders uses tech_pulsar",
+    "orders uses_library pkg_pulsar_client"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "orders",
+  "dependencies": {
+    "pulsar-client": "1.0.0"
+  }
+}

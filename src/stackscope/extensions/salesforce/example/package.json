@@ -1,0 +1,6 @@
+{
+  "name": "orders",
+  "dependencies": {
+    "jsforce": "1.0.0"
+  }
+}

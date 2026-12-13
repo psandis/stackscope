@@ -1,0 +1,5 @@
+{
+  "project": "tests/fixtures/quiet_broker",
+  "components": { "bus": {}, "app": {} },
+  "relationships": { "app depends_on bus": {} }
+}

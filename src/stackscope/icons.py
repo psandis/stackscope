@@ -10,6 +10,7 @@ from pathlib import Path, PurePosixPath
 from urllib.request import Request, urlopen
 
 from .config import ICONS
+from .extensions import extensions
 
 
 BUNDLED = Path(__file__).with_name("static") / "icons"
@@ -33,8 +34,7 @@ def fetch_pack(name: str, accept_terms: bool) -> int:
     return saved
 
 
-def find_icon(technology: str) -> Path | None:
-    """A fetched vendor icon for a cloud resource, else a bundled brand mark."""
+def _vendor_icon(technology: str) -> Path | None:
     for rule in ICONS["resources"]:
         if not technology.startswith(tuple(rule["prefixes"])):
             continue
@@ -42,8 +42,43 @@ def find_icon(technology: str) -> Path | None:
         match = next(iter(sorted(directory.rglob(rule["file"]))), None) if directory.is_dir() else None
         if match:
             return match
-    name = ICONS["bundled"]["technologies"].get(technology)
-    return BUNDLED / name if name else None
+    return None
+
+
+def _svg_asset(root: Path, name: str | None) -> Path | None:
+    if not name:
+        return None
+    relative = Path(name)
+    if relative.is_absolute() or ".." in relative.parts or relative.suffix.lower() != ".svg":
+        return None
+    path = root / relative
+    return path if path.is_file() and path.resolve().is_relative_to(root.resolve()) else None
+
+
+def _extension_icon(technology: str) -> Path | None:
+    extension = next((item for item in extensions() if item.name == technology), None)
+    if extension is None:
+        return None
+    return _svg_asset(extension.folder, extension.icon or ICONS["extension_filename"])
+
+
+def find_icon(technology: str, bundled_fallback: str | None = None) -> Path | None:
+    """Resolve icons in the configured order, skipping missing assets."""
+    for source in ICONS["precedence"]:
+        if source == "vendor":
+            path = _vendor_icon(technology)
+        elif source == "bundled":
+            path = _svg_asset(BUNDLED, ICONS["bundled"]["technologies"].get(technology))
+            path = path or _svg_asset(BUNDLED, bundled_fallback)
+        elif source == "custom":
+            path = _svg_asset(user_icon_directory(), ICONS["custom"].get(technology))
+        elif source == "extension":
+            path = _extension_icon(technology)
+        else:
+            raise ValueError(f"Unknown icon source in icons.json: {source}")
+        if path:
+            return path
+    return None
 
 
 def data_uri(path: Path) -> str:

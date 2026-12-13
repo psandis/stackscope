@@ -1,0 +1,6 @@
+plugins { id 'java' }
+dependencies {
+    implementation 'org.springframework.kafka:spring-kafka:3.2.0'
+    runtimeOnly("org.postgresql:postgresql")
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.0'
+}

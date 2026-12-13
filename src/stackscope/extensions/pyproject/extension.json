@@ -1,0 +1,23 @@
+{
+  "name": "pyproject",
+  "title": "pyproject.toml",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "order": 90,
+  "files": {
+    "names": [
+      "pyproject.toml"
+    ]
+  },
+  "facts": [
+    {
+      "fact": "dependency",
+      "ecosystem": "pypi",
+      "within": "^dependencies\\s*=\\s*\\[[\\s\\S]*?^\\]",
+      "pattern": "[\"\\'](?P<name>[A-Za-z][A-Za-z0-9_.-]*)"
+    }
+  ]
+}

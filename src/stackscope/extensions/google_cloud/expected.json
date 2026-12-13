@@ -1,0 +1,14 @@
+{
+  "facts": [
+    "dependency npm:@google-cloud/storage"
+  ],
+  "components": [
+    "orders",
+    "pkg_google_cloud_storage",
+    "tech_google_cloud"
+  ],
+  "relationships": [
+    "orders uses tech_google_cloud",
+    "orders uses_library pkg_google_cloud_storage"
+  ]
+}

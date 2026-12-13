@@ -1,0 +1,27 @@
+{
+  "name": "cassandra",
+  "title": "Apache Cassandra",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "database",
+  "detect": {
+    "dependency": [
+      "npm:cassandra-driver",
+      "pypi:cassandra-driver",
+      "maven:org.apache.cassandra*",
+      "maven:com.datastax*",
+      "gomod:github.com/gocql/gocql"
+    ],
+    "image": [
+      "cassandra"
+    ],
+    "env": [
+      "CASSANDRA_"
+    ]
+  },
+  "connection": {
+    "port": 9042
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "activemq",
+  "title": "Apache ActiveMQ",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "queue",
+  "detect": {
+    "dependency": [
+      "maven:org.apache.activemq*",
+      "npm:stompit"
+    ],
+    "image": [
+      "activemq-classic",
+      "activemq-artemis",
+      "rmohr/activemq"
+    ],
+    "env": [
+      "ACTIVEMQ_",
+      "ARTEMIS_"
+    ]
+  },
+  "connection": {
+    "port": 61616
+  }
+}

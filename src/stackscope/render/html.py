@@ -4,29 +4,27 @@ from __future__ import annotations
 
 from html import escape
 from pathlib import PurePath
-import json
 from ..model import Blueprint
 from ..model.persistence import ViewState
 from ..model.persistence import build_default_view_state
-from .mermaid import render_mermaid
+from ..config import STYLE
 from .style import component_display_name
 from .style import component_provider
 from .style import icon_data_uri
-from .template import fill_preview
+from .template import fill_fragment, fill_preview, script_json
 
 
 def render_html(blueprint: Blueprint, view_state: ViewState | None = None) -> str:
-    mermaid = render_mermaid(blueprint)
     title = escape(f"Stackscope Architecture: {blueprint.name}")
     summary = escape(
         f"{len(blueprint.components)} components, {len(blueprint.relationships)} relationships"
     )
-    blueprint_name_json = json.dumps(blueprint.name)
-    blueprint_root_json = json.dumps(blueprint.root_path)
+    blueprint_name_json = script_json(blueprint.name)
+    blueprint_root_json = script_json(blueprint.root_path)
     blueprint_root_display = escape(_display_root_path(blueprint.root_path))
     resolved_view = view_state or build_default_view_state(blueprint)
-    initial_view_payload = json.dumps(resolved_view.to_dict())
-    component_payload = json.dumps(
+    initial_view_payload = script_json(resolved_view.to_dict())
+    component_payload = script_json(
         [
             {
                 "id": component.id,
@@ -43,7 +41,7 @@ def render_html(blueprint: Blueprint, view_state: ViewState | None = None) -> st
             for component in sorted(blueprint.components.values(), key=lambda item: (item.type, item.name))
         ]
     )
-    relationship_payload = json.dumps(
+    relationship_payload = script_json(
         [
             {
                 "key": f"{relationship.source}|{relationship.type}|{relationship.target}",
@@ -56,7 +54,7 @@ def render_html(blueprint: Blueprint, view_state: ViewState | None = None) -> st
             for relationship in blueprint.relationships
         ]
     )
-    evidence_payload = json.dumps(blueprint.evidence)
+    evidence_payload = script_json(blueprint.evidence)
     component_type_counts: dict[str, int] = {}
     source_tag_counts: dict[str, int] = {}
     for component in blueprint.components.values():
@@ -64,33 +62,31 @@ def render_html(blueprint: Blueprint, view_state: ViewState | None = None) -> st
         for tag in component.tags:
             source_tag_counts[tag] = source_tag_counts.get(tag, 0) + 1
     type_pills = "".join(
-        f'<li><button class="type-filter" type="button" data-component-type="{escape(component_type)}"><span>{escape(component_type)}</span><strong>{count}</strong></button></li>'
+        fill_fragment("type-pill.html", label=component_type, count=count)
         for component_type, count in sorted(component_type_counts.items())
     )
     source_pills = "".join(
-        f'<li><button class="source-filter" type="button" data-source-tag="{escape(source_tag)}"><span>{escape(source_tag)}</span><strong>{count}</strong></button></li>'
+        fill_fragment("source-pill.html", label=source_tag, count=count)
         for source_tag, count in sorted(source_tag_counts.items())
     )
     component_items = "".join(
-        (
-            f'<li><button class="component-item" type="button" data-component-id="{escape(component.id)}">'
-            f"<strong>{escape(component.name)}</strong>"
-            f"<span>{escape(component.type)}"
-            + (f" · {escape(component.technology)}" if component.technology else "")
-            + "</span>"
-            "</button></li>"
+        fill_fragment(
+            "component-item.html",
+            id=component.id,
+            name=component.name,
+            subtitle=" · ".join(filter(None, (component.type, component.technology))),
         )
         for component in sorted(blueprint.components.values(), key=lambda item: (item.type, item.name))
     )
     relationship_items = "".join(
-        (
-            f'<li><button class="relationship-item" type="button" data-relationship-key="{escape(f"{relationship.source}|{relationship.type}|{relationship.target}")}">'
-            f"<strong>{escape(relationship.source)}</strong>"
-            f"<span>{escape(relationship.label or relationship.type)}</span>"
-            f"<strong>{escape(relationship.target)}</strong>"
-            "</button></li>"
+        fill_fragment(
+            "relationship-item.html",
+            key=f"{relationship.source}|{relationship.type}|{relationship.target}",
+            source=relationship.source,
+            label=relationship.label or relationship.type,
+            target=relationship.target,
         )
-        for relationship in blueprint.relationships[:12]
+        for relationship in blueprint.relationships[:STYLE["preview"]["relationship_limit"]]
     )
     return fill_preview(
         {

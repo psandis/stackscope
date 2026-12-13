@@ -1,0 +1,23 @@
+{
+  "name": "gomod",
+  "title": "Go modules",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "order": 90,
+  "files": {
+    "names": [
+      "go.mod"
+    ]
+  },
+  "facts": [
+    {
+      "fact": "dependency",
+      "ecosystem": "gomod",
+      "pattern": "^\\s*(?:require\\s+)?(?P<name>[a-z0-9.-]+\\.[a-z]{2,}/[^\\s]+)\\s+v[0-9][^\\n]*",
+      "skip": "//\\s*indirect"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "facts": [
+    "dependency npm:oracledb"
+  ],
+  "components": [
+    "orders",
+    "pkg_oracledb",
+    "tech_oracle"
+  ],
+  "relationships": [
+    "orders uses tech_oracle",
+    "orders uses_library pkg_oracledb"
+  ]
+}

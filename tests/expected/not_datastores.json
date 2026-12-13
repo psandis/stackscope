@@ -1,0 +1,19 @@
+{
+  "project": "tests/fixtures/similar_to_datastore",
+  "components": {
+    "mongo_express": {
+      "technology": "container",
+      "type": "service"
+    },
+    "postgres_backup": {
+      "technology": "container",
+      "type": "service"
+    },
+    "queue": {},
+    "api": {},
+    "github_actions_ci": {}
+  },
+  "relationships": {
+    "github_actions_ci builds api": {}
+  }
+}

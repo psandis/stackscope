@@ -1,0 +1,14 @@
+{
+  "facts": [
+    "dependency npm:amqplib"
+  ],
+  "components": [
+    "orders",
+    "pkg_amqplib",
+    "tech_rabbitmq"
+  ],
+  "relationships": [
+    "orders uses tech_rabbitmq",
+    "orders uses_library pkg_amqplib"
+  ]
+}

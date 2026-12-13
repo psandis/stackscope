@@ -1,0 +1,9 @@
+{
+  "facts": [
+    "env THREESCALE_PORTAL"
+  ],
+  "components": [
+    "tech_three_scale"
+  ],
+  "relationships": []
+}

@@ -1,0 +1,14 @@
+{
+  "facts": [
+    "dependency npm:apigeetool"
+  ],
+  "components": [
+    "orders",
+    "pkg_apigeetool",
+    "tech_apigee"
+  ],
+  "relationships": [
+    "orders uses tech_apigee",
+    "orders uses_library pkg_apigeetool"
+  ]
+}

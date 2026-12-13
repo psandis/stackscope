@@ -1,0 +1,9 @@
+{
+  "components": [
+    "orders",
+    "topic_orders_created"
+  ],
+  "relationships": [
+    "orders publishes topic_orders_created"
+  ]
+}

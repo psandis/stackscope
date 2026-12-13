@@ -1,0 +1,14 @@
+{
+  "components": [
+    "db",
+    "web"
+  ],
+  "relationships": [
+    "web depends_on db"
+  ],
+  "facts": [
+    "env DATABASE_URL",
+    "image acme/web:1.0",
+    "image postgres:17"
+  ]
+}

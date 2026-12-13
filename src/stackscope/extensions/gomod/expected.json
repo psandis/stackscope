@@ -1,0 +1,6 @@
+{
+  "facts": [
+    "dependency gomod:github.com/jackc/pgx/v5",
+    "dependency gomod:github.com/redis/go-redis/v9"
+  ]
+}

@@ -1,0 +1,9 @@
+services:
+  mongo-express:
+    image: mongo-express
+  postgres-backup:
+    image: acme/backup
+  queue:
+    image: acme/tool
+  api:
+    build: .

@@ -1,0 +1,40 @@
+{
+  "name": "package_json",
+  "title": "package.json",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "order": 20,
+  "files": {
+    "names": [
+      "package.json"
+    ]
+  },
+  "rules": {
+    "patterns": {
+      "major_version": "\\d+",
+      "url_credentials": "(?<=://)[^/\\s]+@"
+    },
+    "technology": "node",
+    "library_technology": "npm",
+    "default_name": "application",
+    "frameworks": {
+      "express": "Express",
+      "fastify": "Fastify",
+      "@nestjs/core": "NestJS",
+      "next": "Next.js",
+      "react": "React",
+      "vue": "Vue"
+    }
+  },
+  "facts": [
+    {
+      "fact": "dependency",
+      "ecosystem": "npm",
+      "within": "\"dependencies\"\\s*:\\s*\\{[^}]*\\}",
+      "pattern": "\"(?P<name>(?:@[a-z0-9_.-]+/)?[a-z0-9_.-]+)\"\\s*:\\s*\""
+    }
+  ]
+}

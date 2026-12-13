@@ -1,0 +1,10 @@
+{
+  "components": [
+    "api",
+    "nginx_gateway"
+  ],
+  "relationships": [
+    "nginx_gateway proxies_to api",
+    "nginx_gateway routes_to api"
+  ]
+}

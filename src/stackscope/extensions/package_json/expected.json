@@ -1,0 +1,12 @@
+{
+  "components": [
+    "orders",
+    "pkg_express"
+  ],
+  "relationships": [
+    "orders uses_library pkg_express"
+  ],
+  "facts": [
+    "dependency npm:express"
+  ]
+}

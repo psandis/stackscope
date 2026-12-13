@@ -1,0 +1,22 @@
+{
+  "name": "rubygems",
+  "title": "Ruby gems",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "order": 90,
+  "files": {
+    "names": [
+      "gemfile"
+    ]
+  },
+  "facts": [
+    {
+      "fact": "dependency",
+      "ecosystem": "gem",
+      "pattern": "^\\s*gem\\s+[\"\\'](?P<name>[A-Za-z0-9_.-]+)[\"\\']"
+    }
+  ]
+}

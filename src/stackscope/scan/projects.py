@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+from collections.abc import Iterable
 from pathlib import Path
 
 from ..config import CONFIG
@@ -9,7 +11,7 @@ from ..model import Blueprint, Relationship
 from ..utils import slugify
 
 
-def group_by_project(root_path: Path, files: list[Path]) -> dict[Path, list[Path]]:
+def group_by_project(root_path: Path, files: Iterable[Path]) -> dict[Path, list[Path]]:
     cache: dict[Path, Path] = {}
     groups: dict[Path, list[Path]] = {}
     for path in files:
@@ -36,12 +38,26 @@ def _has_any(directory: Path, names: list[str]) -> bool:
     return any((directory / name).exists() for name in names)
 
 
+def _project_id(key: str) -> str:
+    """The folder path as an id. If making it an id changes it, a hash of the path keeps it unique.
+
+    The id depends only on the project's own path, so adding other projects never renames it.
+    """
+    path = key.replace("\\", "/")
+    name = slugify(path)
+    if name == path:
+        return name
+    return f"{name}_{hashlib.sha1(path.encode('utf-8')).hexdigest()[:CONFIG['project_id_hash_length']]}"
+
+
 def add_project(blueprint: Blueprint, project: Blueprint, key: str) -> None:
     """Copy one project's findings into the combined blueprint under its own ids."""
-    prefix = f"{slugify(key)}__"
+    prefix = f"{_project_id(key)}__"
 
     for component in project.components.values():
         component.id = prefix + component.id
+        if component.id in blueprint.components:
+            raise ValueError(f"two projects give the same id {component.id}; rename the folder {key}")
         component.metadata = {**component.metadata, "project": key}
         blueprint.components[component.id] = component
 

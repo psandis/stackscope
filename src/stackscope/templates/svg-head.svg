@@ -1,0 +1,12 @@
+<defs>
+<marker id="arrowhead" markerWidth="$marker_size" markerHeight="$marker_size" refX="$ref_x" refY="$ref_y" orient="auto"><path d="M 0 0 L $marker_size $marker_half L 0 $marker_size z" fill="§edge§"></path></marker>
+</defs>
+<style>
+.group-title { font: $bold ${group_title}px $font; letter-spacing: $tracking; text-transform: uppercase; fill: §muted§; }
+.group-band { fill: §band_fill§; stroke: §band_stroke§; stroke-dasharray: $band_dash; }
+.edge-path { fill: none; stroke-linejoin: round; stroke: §edge§; stroke-width: $edge_width; marker-end: url(#arrowhead); }
+.edge-label { font: ${edge_label}px $font; fill: §edge_label§; }
+.node-label { font: $bold ${node_label}px $font; fill: §node_label§; }
+.node-subtitle { font: ${subtitle}px $font; fill: §muted§; }
+.provider-badge { font: $bold ${badge}px $font; fill: §provider_badge§; }
+</style>

@@ -1,0 +1,7 @@
+{
+  "project": "tests/fixtures/k8s_direct/k8s",
+  "components": {
+    "web": {}
+  },
+  "relationships": {}
+}

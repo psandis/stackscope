@@ -1,0 +1,26 @@
+{
+  "name": "ibm_db2",
+  "title": "IBM Db2",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "database",
+  "detect": {
+    "dependency": [
+      "npm:ibm_db",
+      "pypi:ibm_db",
+      "maven:com.ibm.db2*"
+    ],
+    "image": [
+      "db2_community/db2",
+      "ibmcom/db2"
+    ],
+    "env": [
+      "DB2_"
+    ]
+  },
+  "connection": {
+    "port": 50000
+  }
+}

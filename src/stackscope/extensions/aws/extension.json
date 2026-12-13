@@ -1,0 +1,27 @@
+{
+  "name": "aws",
+  "title": "AWS",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "saas",
+  "detect": {
+    "dependency": [
+      "npm:aws-sdk",
+      "npm:@aws-sdk/*",
+      "pypi:boto3",
+      "gem:aws-sdk*",
+      "nuget:AWSSDK.*",
+      "gomod:github.com/aws/aws-sdk-go*",
+      "maven:software.amazon.awssdk*",
+      "maven:com.amazonaws*"
+    ],
+    "env": [
+      "AWS_"
+    ]
+  },
+  "connection": {
+    "protocol": "HTTPS"
+  }
+}

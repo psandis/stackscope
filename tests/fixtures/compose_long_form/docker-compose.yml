@@ -1,0 +1,16 @@
+services:
+  web:
+    image: nginx
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_started
+  db:
+    image: postgres:17
+  cache:
+    image: redis:8
+volumes:
+  pgdata:
+networks:
+  backend:

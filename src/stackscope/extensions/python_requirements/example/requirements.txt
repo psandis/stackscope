@@ -1,0 +1,6 @@
+# web
+fastapi==0.115.0
+redis>=5
+psycopg[binary]~=3.2
+-r other.txt
+--index-url https://example.invalid/simple

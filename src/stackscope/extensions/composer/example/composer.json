@@ -1,0 +1,5 @@
+{
+  "name": "acme/orders",
+  "require": { "php": ">=8.2", "php-amqplib/php-amqplib": "^3.7", "predis/predis": "^2.2" },
+  "require-dev": { "phpunit/phpunit": "^11" }
+}

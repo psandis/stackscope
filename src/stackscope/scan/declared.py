@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from ..config import CONFIG
 from ..model import Blueprint, Component, Relationship
 from ..utils import slugify
 
@@ -19,12 +20,15 @@ def apply_declarations(blueprint: Blueprint, path: Path) -> None:
             service = blueprint.components.get(slugify(item["service"]))
             if service is None:
                 raise ValueError(f"{path.name}: no service called {item['service']}")
+            topic_id = f"topic_{slugify(item['topic'])}"
+            existing = blueprint.components.get(topic_id)
             topic = blueprint.add_component(
                 Component(
-                    id=f"topic_{slugify(item['topic'])}",
+                    id=topic_id,
                     name=item["topic"],
-                    type="topic",
-                    technology="kafka-topic",
+                    type=CONFIG["declared_topic"]["type"],
+                    technology=item.get("technology") or (existing.technology if existing else None)
+                    or CONFIG["declared_topic"]["technology"],
                     source_path=path.name,
                     tags=["declared"],
                 )
@@ -37,7 +41,7 @@ def apply_declarations(blueprint: Blueprint, path: Path) -> None:
 
     for name, description in declared.get("descriptions", {}).items():
         component = blueprint.components.get(slugify(name))
-        if component is None and name.startswith("events."):
+        if component is None:
             component = blueprint.components.get(f"topic_{slugify(name)}")
         if component is not None:
             component.metadata["description"] = description

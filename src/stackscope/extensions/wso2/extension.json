@@ -1,0 +1,25 @@
+{
+  "name": "wso2",
+  "title": "WSO2",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "gateway",
+  "detect": {
+    "dependency": [
+      "maven:org.wso2*"
+    ],
+    "image": [
+      "wso2am",
+      "wso2mi",
+      "wso2is"
+    ],
+    "env": [
+      "WSO2_"
+    ]
+  },
+  "connection": {
+    "protocol": "HTTPS"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "facts": [
+    "dependency npm:@azure/storage-blob"
+  ],
+  "components": [
+    "orders",
+    "pkg_azure_storage_blob",
+    "tech_azure"
+  ],
+  "relationships": [
+    "orders uses tech_azure",
+    "orders uses_library pkg_azure_storage_blob"
+  ]
+}

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stackscope"
-version = "0.2.0"
+version = "0.2.1"
 description = "Lightweight architecture discovery and blueprinting CLI"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -22,4 +22,4 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-"stackscope" = ["config/*.json", "templates/*.html", "templates/shapes/*.svg", "static/css/*", "static/js/*", "static/icons/*/*.svg", "static/icons/brands/LICENSE.md"]
+"stackscope" = ["config/*.json", "extensions/*/*.json", "extensions/**/*.svg", "templates/*.html", "templates/*.svg", "templates/shapes/*.svg", "static/css/*", "static/js/*", "static/icons/*/*.svg", "static/icons/brands/LICENSE.md"]

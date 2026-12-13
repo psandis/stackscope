@@ -1,0 +1,9 @@
+{
+  "facts": [
+    "dependency maven:org.wildfly.bom:wildfly-ee"
+  ],
+  "components": [
+    "tech_jboss"
+  ],
+  "relationships": []
+}

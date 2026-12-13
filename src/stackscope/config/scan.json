@@ -10,76 +10,7 @@
     "vendor",
     "venv"
   ],
-  "sources": [
-    {
-      "parser": "docker_compose",
-      "names": [
-        "docker-compose.yml",
-        "docker-compose.yaml",
-        "compose.yml",
-        "compose.yaml"
-      ]
-    },
-    {
-      "parser": "package_json",
-      "names": [
-        "package.json"
-      ]
-    },
-    {
-      "parser": "github_actions",
-      "path_contains": [
-        ".github/workflows/"
-      ],
-      "suffixes": [
-        ".yml",
-        ".yaml"
-      ]
-    },
-    {
-      "parser": "terraform",
-      "suffixes": [
-        ".tf"
-      ]
-    },
-    {
-      "parser": "nginx",
-      "names": [
-        "nginx.conf"
-      ]
-    },
-    {
-      "parser": "kubernetes",
-      "path_contains": [
-        "k8s",
-        "kubernetes"
-      ],
-      "suffixes": [
-        ".yml",
-        ".yaml"
-      ]
-    },
-    {
-      "parser": "env_example",
-      "name_contains": [
-        "env"
-      ],
-      "suffixes": [
-        ".example",
-        ".sample",
-        ".template"
-      ]
-    },
-    {
-      "parser": "java",
-      "suffixes": [
-        ".java"
-      ],
-      "path_excludes": [
-        "src/test/"
-      ]
-    }
-  ],
+  "project_id_hash_length": 6,
   "project_markers": {
     "repository": [
       ".git"
@@ -96,12 +27,6 @@
       "compose.yaml"
     ]
   },
-  "service_technologies": {
-    "postgres": "postgres",
-    "redis": "redis",
-    "mysql": "mysql",
-    "mongo": "mongodb"
-  },
   "datastore_technologies": [
     "postgres",
     "redis",
@@ -110,61 +35,6 @@
     "kafka",
     "rabbitmq",
     "elasticsearch"
-  ],
-  "kubernetes_kinds": {
-    "Deployment": "service",
-    "StatefulSet": "service",
-    "Service": "integration",
-    "Ingress": "gateway",
-    "ConfigMap": "configuration",
-    "Secret": "configuration"
-  },
-  "terraform_types": [
-    {
-      "contains": [
-        "db"
-      ],
-      "type": "datastore"
-    },
-    {
-      "contains": [
-        "bucket",
-        "storage"
-      ],
-      "type": "storage"
-    },
-    {
-      "contains": [
-        "lambda",
-        "function"
-      ],
-      "type": "service"
-    }
-  ],
-  "env_rules": [
-    {
-      "contains": "DATABASE",
-      "name": "database"
-    },
-    {
-      "contains": "REDIS",
-      "name": "redis"
-    },
-    {
-      "contains": "STRIPE",
-      "name": "stripe"
-    },
-    {
-      "prefix": "AWS_",
-      "name": "aws",
-      "type": "cloud"
-    },
-    {
-      "suffixes": [
-        "_URL",
-        "_HOST"
-      ]
-    }
   ],
   "source_priority": {
     "terraform": 50,
@@ -211,76 +81,9 @@
     "rabbitmq": "AMQP",
     "elasticsearch": "HTTP"
   },
-  "frameworks": {
-    "express": "Express",
-    "fastify": "Fastify",
-    "@nestjs/core": "NestJS",
-    "next": "Next.js",
-    "react": "React",
-    "vue": "Vue"
-  },
-  "terraform_name_attributes": [
-    "bucket",
-    "identifier",
-    "name"
-  ],
-  "image_technologies": {
-    "postgres": "postgres",
-    "postgis": "postgres",
-    "redis": "redis",
-    "valkey": "redis",
-    "mysql": "mysql",
-    "mariadb": "mysql",
-    "mongo": "mongodb",
-    "kafka": "kafka",
-    "cp-kafka": "kafka",
-    "nginx": "nginx",
-    "rabbitmq": "rabbitmq",
-    "elasticsearch": "elasticsearch"
-  },
-  "java_kafka": {
-    "constants": [
-      "\\bString\\s+(?P<name>\\w+)\\s*=\\s*\\\"(?P<value>[^\\\"]+)\\\"",
-      "\\bString\\s+(?P<name>\\w+)\\s*=[^;]*\\?[^;]*:\\s*(?P<alias>[A-Z][A-Z0-9_]+)\\s*;"
-    ],
-    "publishes": [
-      {
-        "pattern": "\\b\\w*[Tt]emplate\\.send\\(\\s*([^,()]+(?:\\([^()]*\\))?)"
-      },
-      {
-        "pattern": "new\\s+ProducerRecord<[^>]*>\\(\\s*([^,()]+(?:\\([^()]*\\))?)"
-      },
-      {
-        "pattern": "\\.to\\(\\s*([^,()]+(?:\\([^()]*\\))?)",
-        "only_with": "KStream"
-      }
-    ],
-    "consumes": [
-      {
-        "pattern": "@KafkaListener\\([^)]*?\\btopics\\s*=\\s*\\{?\\s*([^,)}]+)"
-      },
-      {
-        "pattern": "@KafkaListener\\([^)]*?\\btopicPattern\\s*=\\s*(\\\"[^\\\"]*\\\")",
-        "is_pattern": true
-      },
-      {
-        "pattern": "\\b\\w*[Bb]uilder\\.stream\\(\\s*([^,()]+(?:\\([^()]*\\))?)",
-        "only_with": "StreamsBuilder"
-      },
-      {
-        "pattern": "\\.subscribe\\(\\s*(?:List\\.of|Collections\\.singletonList|Arrays\\.asList)\\(\\s*([^,()]+(?:\\([^()]*\\))?)"
-      },
-      {
-        "pattern": "\\b\\w*[Cc]onsumer\\.partitionsFor\\(\\s*([^,()]+(?:\\([^()]*\\))?)"
-      }
-    ]
-  },
-  "java_stack": {
-    "frameworks": {
-      "Spring": "\\bimport\\s+org\\.springframework\\.",
-      "Kafka Streams": "\\bStreamsBuilder\\b"
-    },
-    "api": "@RequestMapping\\(\\s*(?:value\\s*=\\s*)?\\\"(/[^\\\"]*)\\\""
-  },
-  "declarations_file": "stackscope.json"
+  "declarations_file": "stackscope.json",
+  "declared_topic": {
+    "type": "topic",
+    "technology": null
+  }
 }

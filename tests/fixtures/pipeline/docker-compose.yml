@@ -1,0 +1,28 @@
+services:
+  kafka:
+    image: confluentinc/cp-kafka:7.7.1
+    ports:
+      - "9492:9492"
+  db:
+    image: postgres:17
+  admin:
+    build:
+      context: .
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/app
+    depends_on:
+      - kafka
+      - db
+  engine:
+    build: .
+    environment:
+      - ADMIN_URL=http://admin:8091
+    depends_on:
+      - admin
+  ui:
+    build: ./ui
+    ports:
+      - "3070:3070"
+    depends_on:
+      - admin

@@ -64,7 +64,10 @@ def main() -> int:
         count = fetch_pack(args.pack, args.accept_terms)
         print(f"Saved {count} icons to {user_icon_directory() / args.pack}")
         return 0
-    blueprint = _load_source(args.source, getattr(args, "declare", None))
+    try:
+        blueprint = _load_source(args.source, getattr(args, "declare", None))
+    except ValueError as error:
+        raise SystemExit(f"stackscope: {error}") from error
     view_state = _load_view_state_arg(args.source, getattr(args, "view", None), blueprint)
 
     if args.command == "scan":

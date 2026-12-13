@@ -1,0 +1,69 @@
+{
+  "name": "docker_compose",
+  "title": "Docker Compose",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "runtime",
+  "order": 10,
+  "files": {
+    "names": [
+      "docker-compose.yml",
+      "docker-compose.yaml",
+      "compose.yml",
+      "compose.yaml"
+    ]
+  },
+  "rules": {
+    "keys": {
+      "services": "services:",
+      "depends_on": "depends_on:",
+      "ports": "ports:",
+      "build_context": "context:"
+    },
+    "patterns": {
+      "service": "^  ([A-Za-z0-9_-]+):\\s*$",
+      "image": "^image:\\s*[\"']?([^\"'\\s]+)",
+      "image_tag": ":v?(\\d+(?:\\.\\d+)*)",
+      "build": "^build:\\s*(\\S*)$",
+      "port": "^-\\s*[\"']?(?:[\\d.]+:)*?(\\d+)(?:/\\w+)?[\"']?$",
+      "dependency": "^(?:-\\s*([A-Za-z0-9_-]+)|([A-Za-z0-9_-]+):)\\s*$",
+      "environment": "^(?:-\\s*)?[A-Z][A-Z0-9_]*(?:\\s*:\\s*|=)[\"']?([^\"'\\s]+)",
+      "url": "^(?:jdbc:)?([a-z][a-z0-9+]*)://(?:[^@/]*@)?([A-Za-z0-9_.-]+)(?::(\\d+))?",
+      "host_port": "^([A-Za-z][A-Za-z0-9_.-]*):(\\d+)(?:,|$)"
+    },
+    "default_technology": "container",
+    "name_endings": ["-db", "_db"],
+    "technologies_by_name": {
+      "postgres": "postgres",
+      "redis": "redis",
+      "mysql": "mysql",
+      "mongo": "mongodb"
+    },
+    "technologies_by_image": {
+      "postgres": "postgres",
+      "postgis": "postgres",
+      "redis": "redis",
+      "valkey": "redis",
+      "mysql": "mysql",
+      "mariadb": "mysql",
+      "mongo": "mongodb",
+      "kafka": "kafka",
+      "cp-kafka": "kafka",
+      "nginx": "nginx",
+      "rabbitmq": "rabbitmq",
+      "elasticsearch": "elasticsearch"
+    }
+  },
+  "facts": [
+    {
+      "fact": "image",
+      "pattern": "^\\s*(?:-\\s*)?image:\\s*[\"\\']?(?P<name>[^\"\\'\\s#{$]+)"
+    },
+    {
+      "fact": "env",
+      "pattern": "^\\s*(?:-\\s*)?(?P<name>[A-Z][A-Z0-9]*_[A-Z0-9_]+)\\s*[:=]"
+    }
+  ]
+}

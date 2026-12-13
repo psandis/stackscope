@@ -1,4 +1,8 @@
 {
+  "precedence": ["vendor", "bundled", "custom", "extension"],
+  "custom": {},
+  "frameworks": {"Spring": "spring"},
+  "extension_filename": "icon.svg",
   "bundled": {
     "source": "Simple Icons 16.41.0, https://simpleicons.org, CC0-1.0. Brand marks belong to their owners.",
     "technologies": {
@@ -11,10 +15,10 @@
       "container": "brands/docker.svg",
       "stripe": "brands/stripe.svg",
       "kafka": "brands/apachekafka.svg",
+      "kafka-topic": "brands/apachekafka.svg",
       "spring": "brands/spring.svg",
       "java": "brands/openjdk.svg",
-      "github-actions": "brands/githubactions.svg",
-      "zookeeper": "brands/apachekafka.svg"
+      "github-actions": "brands/githubactions.svg"
     }
   },
   "packs": {
