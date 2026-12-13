@@ -1,8 +1,10 @@
 # Stackscope
 
-Stackscope is a lightweight architecture discovery and blueprinting CLI for existing engineering environments. It scans common engineering artifacts, infers components and relationships, builds a normalized blueprint model, and renders a big-picture architecture view from that model.
-
-It is built for solution and enterprise architects who need to understand an unfamiliar setup quickly without starting in a manual diagramming tool.
+Stackscope is a Python CLI for discovering the architecture of an existing
+repository. It scans project files, builds a blueprint of components,
+relationships and evidence, and renders diagrams and reports from that
+blueprint. You can adjust the browser layout and save it separately from the
+scan results.
 
 <p align="center">
   <img src="assets/screenshot.png" alt="Stackscope flow view: how an event travels through services, Kafka topics and databases" width="800">
@@ -10,83 +12,47 @@ It is built for solution and enterprise architects who need to understand an unf
 
 The picture is produced from the bundled example with `stackscope draw examples/event-flow --format flow`.
 
-## Problem
+Use the System view for an inventory of one project, the Flow view to trace
+events, and the browser preview to filter, inspect and adjust the layout.
+The [38 built-in extensions](#extensions) cover file readers and technology
+recognition. Findings come from repository evidence or explicit declarations.
+Stackscope does not observe a running system.
 
-Architects and technical leads often inherit repos and environments with incomplete or stale documentation. The useful signals already exist in source repos and delivery configuration, but they are distributed across many files and formats.
-
-## Mission
-
-Stackscope is built around one flow:
-
-- scan engineering artifacts
-- infer a normalized architecture blueprint
-- preview and adjust the resulting view
-- export documentation and diagram artifacts from the same model
-
-It is not a manual diagramming canvas first. It is a scan-first discovery and blueprinting tool.
-
-## Non-Goals
-
-- manual diagram authoring
-- full CMDB replacement
-- runtime observability or RPA orchestration
-
-## Inputs, Model, Outputs
-
-Stackscope keeps a strict boundary between scan sources, normalized model, and rendered outputs.
-
-- Inputs: `docker-compose.yml`, `package.json`, GitHub Actions workflows, Kubernetes YAML, Terraform, `nginx.conf`, example env files, and Java source for Kafka producers and consumers
-- Internal model: a normalized blueprint containing `components`, `relationships`, and `evidence`
-- Saved view state: editable node layout data with `x` and `y` positions
-- Outputs: system view (SVG), browser preview, SVG, Mermaid, Markdown, blueprint JSON, view JSON, and bundle JSON
-
-That means Stackscope does not draw directly from raw YAML or raw JSON. It scans those files, builds the blueprint, and draws from the blueprint plus optional view state.
-
-## What It Does
-
-- scans a repo for common architecture-relevant artifacts
-- normalizes findings into components, relationships, cloud usage, pipelines, and integrations
-- draws a system view of one project with sources, ports, protocols and a key
-- lists which service writes and reads which Kafka topic
-- supports simple model queries
-- serves a browser preview with filtering, inspection, shareable URL state, and drag-to-move layout editing
-- exports Mermaid, SVG, HTML, Markdown, blueprint JSON, view JSON, and bundle JSON
-- ships with a sample app and checked-in saved artifacts for round-trip testing
-
-## Stack
-
-- Python 3.10+, stdlib only, zero runtime dependencies
-- CLI via `argparse`
-- `unittest` for tests
-- SVG system view and flow view, built from shape templates
-- Mermaid for diagram output
-- Inline SVG runtime for browser preview
-- Rules for scanning, styling and icons in JSON files
+[Installation](#installation) · [Quick start](#quick-start) · [Extensions](#extensions) · [Commands](#commands) · [Configuration](#configuration) · [Changelog](CHANGELOG.md)
 
 ## Repo Structure
 
+The tree lists tracked paths at the repository root and expands `examples/`
+and `src/stackscope/`.
+
 ```text
 .
+├── .codex/
+├── .gitignore
+├── CHANGELOG.md
+├── LICENSE
+├── README.md
+├── assets/
 ├── docs/
 ├── examples/
 │   ├── event-flow/    Kafka services for the flow view
 │   └── sample-app/    mixed stack for the other views
-├── src/stackscope/
-│   ├── __main__.py
-│   ├── cli.py
-│   ├── utils.py
-│   ├── config/        scan, diagram and icon rules (JSON) and loader
-│   ├── extensions/    source readers and technology manifests
-│   ├── model/         blueprint and saved files
-│   ├── scan/          file discovery, project boundaries, queries
-│   ├── render/        one module per output format
-│   ├── templates/     browser preview page and SVG shapes
-│   └── static/        css, js, icons
-├── tests/
-├── CHANGELOG.md
-├── LICENSE
-├── README.md
-└── pyproject.toml
+├── pyproject.toml
+├── src/
+│   └── stackscope/
+│       ├── __init__.py
+│       ├── __main__.py
+│       ├── cli.py
+│       ├── config/        scan, diagram and icon configuration
+│       ├── extensions/    source readers and technology manifests
+│       ├── icons.py
+│       ├── model/         blueprint and saved files
+│       ├── render/        output renderers
+│       ├── scan/          file discovery, project boundaries and queries
+│       ├── static/        CSS, JavaScript and icons
+│       ├── templates/     preview HTML and SVG shapes
+│       └── utils.py
+└── tests/
 ```
 
 Relevant docs:
@@ -100,40 +66,38 @@ Relevant docs:
 ## Requirements
 
 - Python 3.10 or newer
-- Git, to download the repository
-- No other packages at runtime
+- Git for the clone instructions below
+- A browser for the interactive preview
+- No third-party Python packages at runtime. Building from source uses the
+  build backend specified in [pyproject.toml](pyproject.toml).
 
 ## Installation
 
-Download the repository and install it into its own virtual environment.
+These commands install the 0.2.1 code from the `extensions` branch into a
+virtual environment.
 
 macOS and Linux:
 
 ```bash
-git clone https://github.com/psandis/stackscope.git
+git clone --branch extensions https://github.com/psandis/stackscope.git
 cd stackscope
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e .
+python -m pip install -e .
 ```
 
 Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/psandis/stackscope.git
+git clone --branch extensions https://github.com/psandis/stackscope.git
 cd stackscope
 py -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -e .
+python -m pip install -e .
 ```
 
-Check that it works:
-
-```bash
-stackscope draw examples/event-flow --format flow --out flow.svg
-```
-
-Open `flow.svg` in a browser. In a new terminal, activate the environment again before using `stackscope`.
+In a new terminal, activate the virtual environment before running the
+commands below. `python -m stackscope` also works as the CLI entry point.
 
 ## Quick Start
 
@@ -160,17 +124,12 @@ stackscope scan examples/sample-app \
   --bundle-out bundle.json
 ```
 
-Preview directly from source:
+Start the preview using the bundle, then open
+`http://127.0.0.1:5123` in your browser. The preview runs in the foreground.
+Press Ctrl+C to stop it before running another command in the same terminal.
 
 ```bash
-stackscope preview examples/sample-app --port 5123
-```
-
-Preview from saved files:
-
-```bash
-stackscope preview blueprint.json --view view.json --port 5123
-stackscope preview examples/sample-app/bundle.json --port 5123
+stackscope preview bundle.json
 ```
 
 Draw and export:
@@ -200,43 +159,107 @@ limits and step, drag bounds, and status timing are set in `style.json`.
 
 ## Extensions
 
-Built-in source readers and technology definitions live under
-`src/stackscope/extensions/`. Add your own by placing a folder with
-`extension.json` in `~/.stackscope/extensions/` or
-`$STACKSCOPE_HOME/extensions/`. A user extension with Python code requires
-`STACKSCOPE_ALLOW_CODE=1`. Multiple extensions can read the same source file.
-See [docs/extensions.md](docs/extensions.md).
+The [extension catalog](src/stackscope/extensions) contains **38 built-ins**:
+16 source readers and 22 technology detectors. Multiple extensions can read
+the same file.
 
-Technologies recognised from dependencies, images and env variable names:
+### Source readers
 
-| Kind | Technologies |
+| Input | What Stackscope reads |
 | --- | --- |
-| Messaging | RabbitMQ, JMS, TIBCO, IBM MQ, Apache ActiveMQ, Apache Pulsar |
-| Databases | Oracle Database, IBM Db2, Apache Cassandra |
-| Integration and gateways | MuleSoft, Apigee, Salesforce, SAP, Apache Camel, Apache HTTP Server, WSO2, JBoss / WildFly, Keycloak, 3scale |
-| Cloud SDKs | AWS, Azure, Google Cloud |
+| Docker Compose | Services, images, published ports and `depends_on` |
+| GitHub Actions | Workflows and references to actions |
+| Kubernetes | Basic resource and workload detection for YAML in paths matching `k8s` or `kubernetes` |
+| Terraform | Providers and resources declared in `.tf` files |
+| nginx | Upstream targets and proxy routes in `nginx.conf` |
+| Example env files | Integration clues from filenames containing `env` and ending in `.example`, `.sample` or `.template` |
+| Java | Kafka producers and consumers, common topic expressions, and selected Spring and Kafka Streams signals |
+| npm | Application metadata and runtime dependencies from `package.json` |
+| Maven and Gradle | Dependency declarations in `pom.xml`, `build.gradle` and `build.gradle.kts` |
+| Python | Dependencies from requirements text files and `pyproject.toml` |
+| PHP, Go, Ruby and .NET | Dependency declarations in `composer.json`, `go.mod`, `Gemfile` and `.csproj` files |
 
-This shows that a technology is used. It does not show which queues, topics or services are called.
+These readers extract selected signals. They do not execute builds or resolve
+transitive dependencies. Kafka recognition is part of the Java and Compose
+readers, so it is not counted as a separate detector.
+
+### Technology detectors
+
+| Area | Built-in detectors |
+| --- | --- |
+| Messaging | Apache ActiveMQ, Apache Pulsar, IBM MQ, JMS, RabbitMQ, TIBCO |
+| Databases | Apache Cassandra, IBM Db2, Oracle Database |
+| Integration and gateways | Apache Camel, Apache HTTP Server, Apigee, MuleSoft, Red Hat 3scale, WSO2 |
+| Applications and identity | Keycloak, Red Hat JBoss / WildFly, Salesforce, SAP |
+| Cloud | AWS, Azure, Google Cloud |
+
+Detectors match selected dependency names, container images or environment
+variable names. A match is evidence of technology use. Detailed calls,
+publishers and consumers require a source reader that supports those
+relationships or an explicit declaration. Each detector's exact signals
+are in its `extension.json` in the [catalog](src/stackscope/extensions).
+
+### Add your own extension
+
+Create a folder such as `acme_queue` under `~/.stackscope/extensions/`
+(or under `$STACKSCOPE_HOME/extensions/` if set). Save this example as
+`acme_queue/extension.json`, then replace the example dependency with the
+one you want to detect.
+
+```json
+{
+  "name": "acme_queue",
+  "title": "Acme Queue",
+  "version": "1.0.0",
+  "publisher": "Your organization",
+  "license": "MIT",
+  "requires": ">=0.2.1",
+  "type": "queue",
+  "detect": {
+    "dependency": ["npm:acme-client"]
+  }
+}
+```
+
+Run `stackscope query ./my-repo components` against a project that declares
+the dependency and look for `tech_acme_queue`. The folder name and manifest
+`name` must match. A valid user extension with the same name as a built-in
+replaces it. A detector like the one above needs only JSON. An extension
+that includes `parser.py` requires `STACKSCOPE_ALLOW_CODE=1`, which you
+should set only for code you trust. Extension installation is file-based
+in 0.2.1. See the [extension design notes](docs/extensions.md) for the
+planned management commands.
 
 ## Storage
 
-Stackscope reads the folder you point it at and writes only the files you name with `--out` and the `--*-out` options. `preview` uses a temporary folder that is removed when it stops. The only other place it writes is the icon folder, `~/.stackscope/icons` or `STACKSCOPE_HOME`, and only when you run `icons fetch`.
+CLI exports write to the paths you specify with `--out` or
+`--*-out`. Existing files at those paths are overwritten. Preview serves
+an HTML file from a temporary directory, and its export buttons download
+files through your browser. `icons fetch` saves assets under
+`$STACKSCOPE_HOME/icons`, which defaults to `~/.stackscope/icons`.
 
 ## Scanning Several Projects
 
-A project is the nearest folder with `.git`. Without git, it is the outermost folder with a manifest such as `package.json` or `pom.xml`. Components of different projects are never merged or connected.
+A project is the nearest folder marked by `.git` within the scan root.
+Without that marker, Stackscope uses the outermost directory with a
+configured project manifest, or falls back to the scan root. Components
+and relationships stay scoped by project. Scan a single project when
+using the System or Flow view.
 
 ## Icons
 
-Brand icons (Simple Icons, CC0) are included. Cloud vendor packs are downloaded from the vendor to `~/.stackscope/icons` (or `STACKSCOPE_HOME`):
+Brand icons from Simple Icons are included. The CLI can also download the
+`aws`, `azure` and `google` icon packs. Vendor downloads require network
+access and accepting the terms for the selected pack.
 
 ```bash
 stackscope icons fetch aws
 stackscope icons fetch aws --accept-terms
 ```
 
-The first command shows the vendor's terms. All drawing formats use the same
-icon lookup. By default it tries downloaded vendor assets, bundled assets,
+The first command prints the pack's terms information and download page
+without downloading. SVG, System, Flow and the browser preview use the
+same icon lookup. By default it tries downloaded vendor assets, bundled assets,
 custom mappings, then the technology extension's icon. Missing files fall
 through to the next source.
 
@@ -280,12 +303,18 @@ stackscope scan ./my-repo \
 
 ### `draw`
 
-Renders the architecture from either a live scan or a saved blueprint/bundle.
+Renders the architecture from a local directory, a saved blueprint or a
+bundle. The default format is `mermaid`. Without `--out`, the result goes
+to standard output. Use `--view` to apply saved node positions to SVG or
+HTML. System and Flow compute their own layouts.
+
+When scanning a single project, `--declare FILE` selects a declarations
+file in place of the project's `stackscope.json`.
 
 Supported formats:
 
 - `system` (SVG system view of one project)
-- `flow` (SVG event flow through Kafka topics; `--declare` names another declarations file)
+- `flow` (SVG event flow through detected or declared publish/consume relationships)
 - `mermaid`
 - `markdown`
 - `html`
@@ -307,12 +336,12 @@ Serves the browser architecture preview. By default it binds to `127.0.0.1:5123`
 
 ```bash
 stackscope preview ./my-repo
-stackscope preview ./my-repo --host 0.0.0.0 --port 5123
 stackscope preview blueprint.json --view view.json --port 5123
 stackscope preview bundle.json --port 5123
 ```
 
-The preview uses an explicit SVG runtime graph, not Mermaid.
+The interactive graph is rendered as SVG. Use `--port` if the default
+port is in use, or `--host` to change the bind address.
 
 Current preview features:
 
@@ -324,11 +353,13 @@ Current preview features:
 - hide/show tools
 - zoom
 - drag-to-move node layout
-- `Export View` for updated `view.json`
+- Export View for updated `view.json`, and Export JSON for the blueprint
+  and current layout together
+- Export Mermaid and Export HTML for the displayed diagram
 
 ### `query`
 
-Runs a simple query against the inferred blueprint.
+Returns JSON for a query against a local directory, blueprint or bundle.
 
 Supported query values:
 
@@ -337,7 +368,7 @@ Supported query values:
 - `cloud`
 - `pipelines`
 - `topics` (who writes and reads each Kafka topic)
-- `find:<term>`
+- `find:<term>` (matches component names and IDs)
 - `type:<component-type>`
 
 Examples:
@@ -352,7 +383,8 @@ stackscope query bundle.json find:postgres
 
 ### `export`
 
-Prints a chosen artifact format to stdout or writes it to a file with `--out`.
+Exports a local directory, blueprint or bundle. The default format is
+`json`. Without `--out`, the result goes to standard output.
 
 Supported formats:
 
@@ -378,7 +410,10 @@ stackscope export blueprint.json --format html --view view.json --out architectu
 
 ## Flow View
 
-How an event travels: from the caller through services and Kafka topics into storage, with numbered steps and the failure path. It needs a Java project whose Kafka producers and consumers can be read.
+The Flow view shows event routes inferred from publish and consume
+relationships, including numbered steps and any detected failure path.
+The bundled example uses Java and Kafka. A project with only dependency
+or image matches does not have enough evidence for a Flow diagram.
 
 ```bash
 stackscope draw examples/event-flow --format flow --out flow.svg
@@ -398,7 +433,11 @@ Some facts are not in any file, such as a source topic chosen at runtime. State 
 
 ## System View
 
-One project, drawn for showing to others: services, data stores, external services and cloud resources. A solid line was found in configuration, a dashed line was inferred. Each element names the file and line it came from. A message broker used by three or more services is drawn as a bus.
+The System view shows services, data stores, external services and cloud
+resources for one project. Its legend distinguishes found and inferred
+connections. Source locations, ports and protocols are displayed where
+available. A broker can be drawn as a bus when it meets the configured
+client threshold and fits the layout.
 
 ```bash
 stackscope draw ./my-repo --format system --out system.svg
@@ -406,7 +445,12 @@ stackscope draw ./my-repo --format system --out system.svg
 
 ## Privacy and Secrets
 
-Only example env files (`*.example`, `*.sample`, `*.template`) are read. A real `.env` is never opened. Environment values are not stored, only host, protocol and port. Installed and built folders such as `node_modules` are skipped.
+The built-in env reader selects example files matching its manifest. It
+does not scan `.env` or `.env.local`. Built-in connection readers extract
+details such as host, protocol and port instead of storing raw environment
+values. Blueprints still contain source paths, internal names, and
+architecture details, so review an export before sharing it. The ignored
+directories list is configurable in `scan.json`.
 
 ## Preview and Editing Workflow
 
@@ -428,17 +472,6 @@ or bundled fallbacks. Components with no matching icon are drawn as plain
 diagram nodes. The System view gives each detected provider its own boundary
 and uses the blueprint's hosting relationships to place resources.
 See [Icons](#icons).
-
-## Coverage
-
-- Docker Compose services and `depends_on`
-- `package.json` app metadata and library dependencies
-- GitHub Actions workflows and reused actions
-- Kubernetes manifests with basic workload and service detection
-- Terraform providers and resources with cloud inference
-- nginx upstream and proxy relationships
-- env example files with integration-oriented variables
-- Java: Kafka producers and consumers, constant topic names, Kafka Streams
 
 ## Example Output
 
@@ -466,13 +499,17 @@ stackscope draw examples/sample-app/blueprint.json --format svg --view examples/
 
 ## Development
 
-Run tests:
-
-With the environment from [Installation](#installation) active:
+Run the test suite from the repository root with the environment from
+[Installation](#installation) active:
 
 ```bash
 python -m unittest discover -s tests
 ```
+
+The suite includes extension manifests and fixtures, expected scan results,
+cloud boundaries, drawing checks, output redaction, and CLI examples from
+this README. The README command test skips vendor downloads and the
+long-running preview server.
 
 ## Roadmap
 
