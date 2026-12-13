@@ -50,6 +50,7 @@
 
 ### Documentation
 
+- The screenshot moved to `assets/screenshot.png`, where the portfolio site reads it (2026-12-13).
 - README: requirements, installation for macOS, Linux and Windows, storage, flow view, system view, secrets handling, and a new screenshot.
 - `docs/v1-scope.md` and `docs/blueprint-model.md` updated.
 

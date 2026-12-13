@@ -5,7 +5,7 @@ Stackscope is a lightweight architecture discovery and blueprinting CLI for exis
 It is built for solution and enterprise architects who need to understand an unfamiliar setup quickly without starting in a manual diagramming tool.
 
 <p align="center">
-  <img src="screenshot.png" alt="Stackscope flow view: how an event travels through services, Kafka topics and databases" width="800">
+  <img src="assets/screenshot.png" alt="Stackscope flow view: how an event travels through services, Kafka topics and databases" width="800">
 </p>
 
 The picture is produced from the bundled example with `stackscope draw examples/event-flow --format flow`.
