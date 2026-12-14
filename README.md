@@ -98,6 +98,16 @@ python -m pip install -e .
 In a new terminal, activate the virtual environment before running the
 commands below. `python -m stackscope` also works as the CLI entry point.
 
+To have the `stackscope` command available without activating an environment,
+install it with [pipx](https://pipx.pypa.io) from the repository folder:
+
+```text
+pipx install --editable .
+```
+
+The command then runs the code in the folder. `pipx uninstall stackscope`
+removes it.
+
 ## Quick Start
 
 Run these in the repository folder with the environment active.
@@ -145,10 +155,10 @@ stackscope export bundle.json --format view
 
 | File | Holds |
 | --- | --- |
-| `config/scan.json` | ignored folders, project markers, protocols and default ports |
+| `config/scan.json` | ignored folders, project markers, protocols, default ports and the preview port |
 | `config/style.json`, `config/diagram.json` | colours, lanes, shapes, layout and texts of the views |
 | `config/clouds.json` | cloud provider names and icons |
-| `config/icons.json` | brand icons and vendor icon packs |
+| `config/icons.json` | brand icons, vendor icon packs and the download timeout |
 
 The paths are under `src/stackscope/`. The stylesheet of the browser preview is `static/css/preview.css`.
 Set `STACKSCOPE_CONFIG_DIR` to a directory with JSON overrides. Nested objects
@@ -244,6 +254,14 @@ Without that marker, Stackscope uses the outermost directory with a
 configured project manifest, or falls back to the scan root. Components
 and relationships stay scoped by project. Scan a single project when
 using the System or Flow view.
+
+In a scan of several projects, component ids start with the project's folder
+path, for example `shop__db`. If the path has characters that an id cannot
+hold, such as `-` or `/`, a short hash of the path is added (`my-app` becomes
+`my_app_431cf0`), so that two projects never share an id.
+
+A source path that is not a directory or a saved blueprint stops the run with
+an error.
 
 ## Icons
 
@@ -351,7 +369,7 @@ Current preview features:
 - shareable URL state
 - hide/show tools
 - zoom
-- drag-to-move node layout
+- drag-to-move node layout; lines go around the boxes you move
 - Export View for updated `view.json`, and Export JSON for the blueprint
   and current layout together
 - Export Mermaid and Export HTML for the displayed diagram
@@ -447,7 +465,8 @@ stackscope draw ./my-repo --format system --out system.svg
 The built-in env reader selects example files matching its manifest. It
 does not scan `.env` or `.env.local`. Built-in connection readers extract
 details such as host, protocol and port instead of storing raw environment
-values. Blueprints still contain source paths, internal names, and
+values. Credentials in dependency URLs of `package.json` are removed, and
+names from the scanned project are escaped in the browser preview. Blueprints still contain source paths, internal names, and
 architecture details, so review an export before sharing it. The ignored
 directories list is configurable in `scan.json`.
 
@@ -522,4 +541,4 @@ long-running preview server.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

@@ -11,6 +11,7 @@
 - The box measures of the System view and of the browser preview are read from `diagram.json` and `style.json`. Drawings look the same.
 - The preview port and the icon download timeout are settings.
 - The version is written in one place, `src/stackscope/__init__.py`, and the package reads it from there.
+- The README describes installation with pipx, project ids, input errors and the new settings.
 
 ## 0.2.1 - 2026-12-13 23:46 CET
 
@@ -33,7 +34,7 @@
 - Registry ports and image tags no longer cause services on the same registry to be identified as the same image.
 - Unrelated folders containing an `extension.json` file remain visible to the scanner.
 
-## 0.2.0 - 2026-12-13 23:38 CET
+## 0.2.0 - 2026-12-13 21:02 CET
 
 ### Security
 
