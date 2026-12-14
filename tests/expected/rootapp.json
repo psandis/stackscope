@@ -1,0 +1,15 @@
+{
+  "project": "tests/fixtures/rootapp",
+  "components": {
+    "rootapp": {},
+    "mysql": {}
+  },
+  "relationships": {
+    "rootapp uses mysql": {
+      "port": 3306
+    }
+  },
+  "repositories": [
+    "."
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "project": "tests/fixtures/calls",
+  "components": {
+    "front": {},
+    "cart": {},
+    "billing": {}
+  },
+  "relationships": {
+    "front uses cart": {
+      "confidence": "found",
+      "port": 7070,
+      "call": "front/main.go:3 grpc.Dial"
+    },
+    "billing uses cart": {
+      "confidence": "inferred"
+    }
+  },
+  "repositories": [
+    "."
+  ]
+}

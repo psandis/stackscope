@@ -1,0 +1,64 @@
+{
+  "about": "The rules of the model. A thing is recognised by its keys and is there once. Each thing is the project's own or outside it, belongs to something, and is related to others by what passes between them.",
+  "merged_folders": [
+    "src",
+    "lib"
+  ],
+  "link_types": [
+    "uses",
+    "depends_on",
+    "proxies_to",
+    "routes_to",
+    "calls"
+  ],
+  "definition_suffixes": [
+    ".yml",
+    ".yaml"
+  ],
+  "run_patterns": [
+    "(?<![\\w./-])(?P<program>(?:[a-z_]\\w*\\.){2,}[A-Z]\\w*)(?![\\w.])"
+  ],
+  "outside_the_project": {
+    "always": [
+      "technology",
+      "broker"
+    ],
+    "without_code": [
+      "service"
+    ]
+  },
+  "whole_project_kind": "application",
+  "startup_order": {
+    "type": "depends_on",
+    "label": "depends_on",
+    "shown_by": [
+      "address",
+      "call"
+    ]
+  },
+  "never_belong_to_a_folder": [
+    "topic",
+    "technology",
+    "broker"
+  ],
+  "one_thing_suffixes": [
+    [
+      ".c",
+      ".h"
+    ],
+    [
+      ".cpp",
+      ".hpp",
+      ".h"
+    ],
+    [
+      ".m",
+      ".h"
+    ]
+  ],
+  "overview_boxes": 28,
+  "dominant_share": 0.5,
+  "only_named_tags": [
+    "env"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "project": "tests/fixtures/built",
+  "components": {
+    "currencyservice": {},
+    "front": {},
+    "web": {},
+    "worker": {},
+    "unclear": {},
+    "shared_code": {},
+    "one_code": {}
+  },
+  "relationships": {
+    "front uses currencyservice": {
+      "confidence": "found",
+      "port": 7000
+    }
+  },
+  "repositories": [
+    "."
+  ]
+}

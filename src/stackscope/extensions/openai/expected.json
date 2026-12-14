@@ -1,0 +1,9 @@
+{
+  "facts": [
+    "text api.openai.com"
+  ],
+  "components": [
+    "tech_openai"
+  ],
+  "relationships": []
+}

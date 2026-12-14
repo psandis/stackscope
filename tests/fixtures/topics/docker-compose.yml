@@ -1,0 +1,13 @@
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7
+  broker:
+    image: confluentinc/cp-enterprise-kafka:7
+    environment:
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+  setup:
+    image: confluentinc/cp-kafka:7
+    command: kafka-topics --create --topic audit-log --bootstrap-server broker:9092
+  sender:
+    image: example/shop:1
+    command: java -cp shop.jar example.shop.OrderSender broker:9092

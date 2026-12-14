@@ -1,0 +1,15 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: front
+spec:
+  template:
+    spec:
+      containers:
+      - name: server
+        image: front
+        env:
+        - name: CART_ADDR
+          value: "cart:7070"
+        - name: LOG
+          value: "unknown-host:99"

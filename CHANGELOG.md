@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.3 - 2026-12-14 23:02 CET
+
+### Added
+
+- Project map (`draw --format map`, also in `export`): the parts of any project, what they use and what passes between them, as one SVG. Folders open into their files, a click shows one part's lines, and every line has the file and line it was read from.
+- One model behind the map: every thing once, with what it belongs to and whether it is the project's own or outside it. The model is checked before it is drawn.
+- Kafka topics with their writers and readers, read from code and commands.
+- `inventory` counts and reads every file, with a timer, and lists which folders refer to which. `supported` lists file types, package files and technologies.
+- References between files in Python, JavaScript, TypeScript, Java, Kotlin, Scala, C#, Swift, Go, Rust, PHP, Ruby, C, C++, shell and Terraform, including import shorthands of `tsconfig.json` and `composer.json`.
+- A part that names another by address is linked to it, and so is code that passes a configured address to a call.
+- Java applications without their own reader are found from `pom.xml` and Gradle files.
+- Detection of the Anthropic API, the OpenAI API and SQLite, also from text in code.
+
+### Changed
+
+- A service and the package in the folder its image is built from are one component, when the files show which folder that is.
+- Dependencies on a repository's own npm packages are links between its applications.
+- Text signals and links are not read from comment lines, or from test, documentation and example folders.
+
 ## 0.2.2 - 2026-12-14 07:30 CET
 
 ### Fixed

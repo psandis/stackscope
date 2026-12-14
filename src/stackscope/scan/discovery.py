@@ -10,9 +10,11 @@ from ..config import CONFIG
 from ..extensions import extensions
 from ..model import Blueprint
 from .enrich import enrich
-from .facts import read_facts
+from .facts import read_facts, read_signals
+from .file_types import is_left_out, kind_of
 from .projects import add_project, group_by_project
 from .reconcile import reconcile_components
+from .relations import RULES as RELATIONS, add_applications, link_parts
 
 
 def scan_path(root: str | Path, declarations: str | Path | None = None) -> Blueprint:
@@ -23,25 +25,36 @@ def scan_path(root: str | Path, declarations: str | Path | None = None) -> Bluep
     files = {}
     for path in _project_files(root_path):
         matches = _matching_extensions(path, root_path)
-        if matches:
+        if matches or _has_signals(path, root_path) or path.name in RELATIONS["build_files"]:
             files[path] = matches
     groups = group_by_project(root_path, files)
 
     if len(groups) <= 1:
         _scan_files(blueprint, root_path, files)
+        relative = _relative(root_path, files)
+        add_applications(blueprint, relative)
         reconcile_components(blueprint)
         directory = next(iter(groups), root_path)
         enrich(blueprint, Path(declarations) if declarations else directory / CONFIG["declarations_file"])
+        link_parts(blueprint, root_path, relative)
         return blueprint
 
     for directory, project_files in sorted(groups.items()):
         key = str(directory.relative_to(root_path)) if directory != root_path else root_path.name
         project = Blueprint(name=directory.name, root_path=str(directory))
         _scan_files(project, root_path, {path: files[path] for path in project_files})
+        relative = _relative(root_path, project_files)
+        add_applications(project, relative)
         reconcile_components(project)
         enrich(project, directory / CONFIG["declarations_file"])
+        link_parts(project, root_path, relative)
         add_project(blueprint, project, key)
     return blueprint
+
+
+def _relative(root_path: Path, paths) -> list[str]:
+    """Scan root relative names, without the test and documentation folders."""
+    return [name for name in (path.relative_to(root_path).as_posix() for path in paths) if not is_left_out(name)]
 
 
 def _project_files(root_path: Path) -> list[Path]:
@@ -69,6 +82,18 @@ def _scan_files(blueprint: Blueprint, root_path: Path, files: dict) -> None:
                 read_facts(blueprint, relative, text, extension.facts)
             except Exception as error:
                 print(f"stackscope: extension {extension.name} failed on {relative}: {error}", file=sys.stderr)
+    for path in files:
+        if _has_signals(path, root_path):
+            text = _read_text(path)
+            if text is not None:
+                read_signals(blueprint, str(path.relative_to(root_path)), text)
+
+
+def _has_signals(path: Path, root_path: Path) -> bool:
+    """Whether the file is source or configuration that text signals are looked for in."""
+    rule = CONFIG["signal_files"]
+    return (kind_of(path.name) in rule["kinds"] and not is_left_out(path.relative_to(root_path).as_posix())
+            and path.stat().st_size <= rule["max_bytes"])
 
 
 def _matching_extensions(path: Path, root_path: Path) -> set[str]:

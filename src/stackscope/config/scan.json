@@ -11,6 +11,11 @@
     "venv"
   ],
   "project_id_hash_length": 6,
+  "signal_files": {
+    "kinds": ["code", "config"],
+    "skip_directories": ["test", "tests", "__tests__", "docs", "example", "examples", "fixtures"],
+    "source_roots": ["src/main"], "max_bytes": 500000
+  },
   "preview_port": 5123,
   "project_markers": {
     "repository": [

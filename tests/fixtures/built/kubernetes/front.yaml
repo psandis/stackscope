@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: front
+spec:
+  template:
+    spec:
+      containers:
+      - name: server
+        image: front
+        env:
+        - name: CURRENCY_ADDR
+          value: "currencyservice:7000"

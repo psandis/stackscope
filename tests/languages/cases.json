@@ -1,0 +1,274 @@
+{
+  "python": {
+    "files": {
+      "app/main.py": "from app.store import save\n",
+      "app/store.py": "def save(): pass\n"
+    },
+    "links": [
+      [
+        "app/main.py",
+        "app/store.py"
+      ]
+    ]
+  },
+  "python relative": {
+    "files": {
+      "app/main.py": "from .store import save\n",
+      "app/store.py": "x = 1\n"
+    },
+    "links": [
+      [
+        "app/main.py",
+        "app/store.py"
+      ]
+    ]
+  },
+  "typescript": {
+    "files": {
+      "src/main.ts": "import { a } from './store';\n",
+      "src/store.ts": "export const a = 1\n"
+    },
+    "links": [
+      [
+        "src/main.ts",
+        "src/store.ts"
+      ]
+    ]
+  },
+  "javascript": {
+    "files": {
+      "src/main.js": "const a = require('./store');\n",
+      "src/store.js": "module.exports = 1\n"
+    },
+    "links": [
+      [
+        "src/main.js",
+        "src/store.js"
+      ]
+    ]
+  },
+  "java": {
+    "files": {
+      "p/Main.java": "class Main { Store s; // Other\n  String t = \"Other\"; }\n",
+      "p/Store.java": "class Store {}\n",
+      "p/Other.java": "class Other {}\n"
+    },
+    "links": [
+      [
+        "p/Main.java",
+        "p/Store.java"
+      ]
+    ]
+  },
+  "kotlin": {
+    "files": {
+      "p/Main.kt": "class Main { val s = Store() }\n",
+      "p/Store.kt": "class Store\n"
+    },
+    "links": [
+      [
+        "p/Main.kt",
+        "p/Store.kt"
+      ]
+    ]
+  },
+  "scala": {
+    "files": {
+      "p/Main.scala": "object Main { val s = new Store }\n",
+      "p/Store.scala": "class Store\n"
+    },
+    "links": [
+      [
+        "p/Main.scala",
+        "p/Store.scala"
+      ]
+    ]
+  },
+  "csharp": {
+    "files": {
+      "App/Main.cs": "class Main { Store s; }\n",
+      "App/Data/Store.cs": "namespace App.Data; class Store {}\n"
+    },
+    "links": [
+      [
+        "App/Main.cs",
+        "App/Data/Store.cs"
+      ]
+    ]
+  },
+  "swift": {
+    "files": {
+      "S/Main.swift": "let s = Store()\n",
+      "S/Store.swift": "struct Store {}\n"
+    },
+    "links": [
+      [
+        "S/Main.swift",
+        "S/Store.swift"
+      ]
+    ]
+  },
+  "go imports": {
+    "files": {
+      "go.mod": "module example.com/app\n",
+      "main.go": "package main\nimport (\n\t\"example.com/app/store\"\n)\nfunc main() {}\n",
+      "store/store.go": "package store\n"
+    },
+    "links": [
+      [
+        "main.go",
+        "store"
+      ]
+    ]
+  },
+  "go same package": {
+    "files": {
+      "go.mod": "module example.com/app\n",
+      "main.go": "package main\nfunc main() { Save() }\n",
+      "save.go": "package main\nfunc Save() {}\n"
+    },
+    "links": [
+      [
+        "main.go",
+        "save.go"
+      ]
+    ]
+  },
+  "rust mod": {
+    "files": {
+      "src/main.rs": "mod store;\nfn main() {}\n",
+      "src/store.rs": "pub fn a() {}\n"
+    },
+    "links": [
+      [
+        "src/main.rs",
+        "src/store.rs"
+      ]
+    ]
+  },
+  "rust use": {
+    "files": {
+      "Cargo.toml": "[package]\nname = \"app\"\n",
+      "src/main.rs": "use crate::store::Item;\n",
+      "src/store.rs": "pub struct Item;\n"
+    },
+    "links": [
+      [
+        "src/main.rs",
+        "src/store.rs"
+      ]
+    ]
+  },
+  "php use": {
+    "files": {
+      "composer.json": "{\"autoload\":{\"psr-4\":{\"App\\\\\":\"src/\"}}}\n",
+      "src/Main.php": "<?php\nuse App\\Data\\Store;\n",
+      "src/Data/Store.php": "<?php\nnamespace App\\Data;\nclass Store {}\n"
+    },
+    "links": [
+      [
+        "src/Main.php",
+        "src/Data/Store.php"
+      ]
+    ]
+  },
+  "php require": {
+    "files": {
+      "main.php": "<?php\nrequire __DIR__ . '/store.php';\n",
+      "store.php": "<?php\n"
+    },
+    "links": [
+      [
+        "main.php",
+        "store.php"
+      ]
+    ]
+  },
+  "ruby relative": {
+    "files": {
+      "lib/main.rb": "require_relative 'store'\n",
+      "lib/store.rb": "class Store; end\n"
+    },
+    "links": [
+      [
+        "lib/main.rb",
+        "lib/store.rb"
+      ]
+    ]
+  },
+  "ruby require": {
+    "files": {
+      "Gemfile": "\n",
+      "bin/run.rb": "require 'app/store'\n",
+      "lib/app/store.rb": "class Store; end\n"
+    },
+    "links": [
+      [
+        "bin/run.rb",
+        "lib/app/store.rb"
+      ]
+    ]
+  },
+  "c": {
+    "files": {
+      "src/main.c": "#include \"store.h\"\nint main() { a(); }\n",
+      "src/store.c": "#include \"store.h\"\nvoid a() {}\n",
+      "src/store.h": "void a();\n"
+    },
+    "links": [
+      [
+        "src/main.c",
+        "src/store.h"
+      ],
+      [
+        "src/store.c",
+        "src/store.h"
+      ]
+    ],
+    "boxes": [
+      "main",
+      "store"
+    ]
+  },
+  "shell": {
+    "files": {
+      "main.sh": "source ./lib.sh\n",
+      "lib.sh": "a() { :; }\n"
+    },
+    "links": [
+      [
+        "main.sh",
+        "lib.sh"
+      ]
+    ]
+  },
+  "one name two things": {
+    "files": {
+      "web/app.html": "<script src=\"./app.js\"></script>\n",
+      "web/app.js": "let a = 1\n"
+    },
+    "links": [
+      [
+        "web/app.html",
+        "web/app.js"
+      ]
+    ],
+    "boxes": [
+      "app.html",
+      "app.js"
+    ]
+  },
+  "ruby autoload": {
+    "files": {
+      "app/models/user.rb": "class User\nend\n",
+      "app/models/story.rb": "class Story\n  def owner\n    User.first # Comment about Invite\n  end\nend\n",
+      "app/models/invite.rb": "class Invite\nend\n"
+    },
+    "links": [
+      [
+        "app/models/story.rb",
+        "app/models/user.rb"
+      ]
+    ]
+  }
+}

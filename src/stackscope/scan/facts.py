@@ -13,6 +13,7 @@ from ..config import MANIFEST
 from ..extensions import extensions
 from ..model import Blueprint, Component, Relationship
 from ..utils import slugify
+from .file_types import without_comments
 
 
 def read_facts(blueprint: Blueprint, source_path: str, text: str, rules: dict) -> None:
@@ -31,6 +32,15 @@ def read_facts(blueprint: Blueprint, source_path: str, text: str, rules: dict) -
             blueprint.facts.append({"fact": rule["fact"], "value": value, "source": source_path})
 
 
+def read_signals(blueprint: Blueprint, source_path: str, text: str) -> None:
+    """Look for every text signal of every extension. This works for any language."""
+    text = without_comments(source_path, text)
+    for extension in extensions():
+        for signal in extension.detect.get("text", []):
+            if signal in text:
+                blueprint.facts.append({"fact": "text", "value": signal, "source": source_path})
+
+
 def detect_technologies(blueprint: Blueprint) -> None:
     for extension in extensions():
         if not extension.detect:
@@ -42,6 +52,8 @@ def detect_technologies(blueprint: Blueprint) -> None:
 
 def _matches(wanted: list[str], fact: dict) -> bool:
     value = fact["value"]
+    if fact["fact"] == "text":
+        return value in wanted
     if fact["fact"] == "env":
         return value.startswith(tuple(wanted)) if wanted else False
     if fact["fact"] == "image":

@@ -35,6 +35,8 @@ def scan(blueprint: Blueprint, source_path: str, text: str, rules: dict) -> None
                 "version": payload.get("version"),
                 "frameworks": frameworks,
                 **located(source_path, line_of(text, max(name_at, 0))),
+                # The root of a workspace only holds its packages together.
+                **({"workspace_root": True} if "workspaces" in payload or (payload.get("private") and not dependencies) else {}),
             },
         )
     )
@@ -62,6 +64,32 @@ def scan(blueprint: Blueprint, source_path: str, text: str, rules: dict) -> None
                 metadata={"source_path": source_path, "confidence": "found"},
             )
         )
+
+
+def resolve(blueprint: Blueprint, rules: dict) -> None:
+    """A dependency on a package of the same project is a link between two applications, not a library."""
+    packages = {
+        item.name: item for item in blueprint.components.values()
+        if item.type == "application" and "package-manifest" in item.tags
+    }
+    own = {
+        item.id: packages[item.name].id for item in blueprint.components.values()
+        if item.type == "library" and item.name in packages
+    }
+    links = [item for item in blueprint.relationships if item.target in own]
+    blueprint.relationships = [item for item in blueprint.relationships if item.target not in own]
+    for key in own:
+        del blueprint.components[key]
+    for link in links:
+        blueprint.add_relationship(
+            Relationship(source=link.source, target=own[link.target], type="uses", label="uses", metadata=link.metadata)
+        )
+
+    for item in list(packages.values()):
+        linked = any(item.id in (r.source, r.target) for r in blueprint.relationships if r.type in ("uses", "uses_library"))
+        if item.metadata.get("workspace_root") and len(packages) > 1 and not linked:
+            del blueprint.components[item.id]
+            blueprint.relationships = [r for r in blueprint.relationships if item.id not in (r.source, r.target)]
 
 
 def _major(requirement: object, rules: dict) -> str:

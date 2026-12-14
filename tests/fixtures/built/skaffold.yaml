@@ -1,0 +1,12 @@
+build:
+  artifacts:
+  - image: currencyservice
+    context: src/currencyservice
+  - image: front
+    context: src/front
+  - image: shared
+    context: src/shared
+  - image: twice
+    context: src/one
+  - image: twice
+    context: src/two

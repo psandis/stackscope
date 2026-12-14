@@ -168,7 +168,7 @@ No file outside the folder changes. If one has to, the core is missing a connect
 
 ## Today
 
-In version 0.2.2:
+In version 0.2.3:
 
 - Folders with `extension.json` and `parser.py` exist for Java, Compose, package.json, GitHub Actions, Terraform, nginx, Kubernetes and env examples, and are found automatically. Outputs are unchanged.
 - Kafka is still part of the Java extension.

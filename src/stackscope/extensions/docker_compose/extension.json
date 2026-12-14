@@ -51,6 +51,10 @@
       "mongo": "mongodb",
       "kafka": "kafka",
       "cp-kafka": "kafka",
+      "cp-enterprise-kafka": "kafka",
+      "cp-server": "kafka",
+      "confluent-local": "kafka",
+      "kafka-native": "kafka",
       "nginx": "nginx",
       "rabbitmq": "rabbitmq",
       "elasticsearch": "elasticsearch"

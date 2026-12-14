@@ -1,0 +1,7 @@
+{
+  "name": "shop-cli",
+  "dependencies": {
+    "shop-core": "workspace:*",
+    "shop-web": "workspace:*"
+  }
+}

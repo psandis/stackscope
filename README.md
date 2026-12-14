@@ -12,13 +12,14 @@ scan results.
 
 The picture is produced from the bundled example with `stackscope draw examples/event-flow --format flow`.
 
-Use the System view for an inventory of one project, the Flow view to trace
-events, and the browser preview to filter, inspect and adjust the layout.
-The [38 built-in extensions](#extensions) cover file readers and technology
+Use the Project map to see how any project is put together, the System view
+for the services of one project, the Flow view to trace events, and the
+browser preview to filter, inspect and adjust the layout.
+The [41 built-in extensions](#extensions) cover file readers and technology
 recognition. Findings come from repository evidence or explicit declarations.
 Stackscope does not observe a running system.
 
-[Installation](#installation) · [Quick start](#quick-start) · [Extensions](#extensions) · [Commands](#commands) · [Configuration](#configuration) · [Changelog](CHANGELOG.md)
+[Installation](#installation) · [Quick start](#quick-start) · [Project map](#project-map) · [Extensions](#extensions) · [Commands](#commands) · [Configuration](#configuration) · [Changelog](CHANGELOG.md)
 
 ## Repo Structure
 
@@ -112,6 +113,12 @@ removes it.
 
 Run these in the repository folder with the environment active.
 
+Draw a map of your own project and open `map.svg` in a browser:
+
+```bash
+stackscope draw ./my-repo --format map --out map.svg
+```
+
 Draw how an event travels through the bundled Kafka example, and open `flow.svg` in a browser:
 
 ```bash
@@ -157,6 +164,11 @@ stackscope export bundle.json --format view
 | --- | --- |
 | `config/scan.json` | ignored folders, project markers, protocols, default ports and the preview port |
 | `config/style.json`, `config/diagram.json` | colours, lanes, shapes, layout and texts of the views |
+| `config/graph.json` | rules of the project map: what is the project's own, what is shown first |
+| `config/inventory.json` | how one file is seen to name another in each language, and secret files |
+| `config/relations.json`, `config/messaging.json` | how addresses and Kafka topics are recognised |
+| `config/files.json`, `config/comments.json` | file types and their comment marks |
+| `config/map.json` | sizes, colours and texts of the project map |
 | `config/clouds.json` | cloud provider names and icons |
 | `config/icons.json` | brand icons, vendor icon packs and the download timeout |
 
@@ -168,8 +180,8 @@ limits and step, drag bounds, and status timing are set in `style.json`.
 
 ## Extensions
 
-The [extension catalog](src/stackscope/extensions) contains **38 built-ins**:
-16 source readers and 22 technology detectors. Multiple extensions can read
+The [extension catalog](src/stackscope/extensions) contains **41 built-ins**:
+16 source readers and 25 technology detectors. Multiple extensions can read
 the same file.
 
 ### Source readers
@@ -190,20 +202,21 @@ the same file.
 
 These readers extract selected signals. They do not execute builds or resolve
 transitive dependencies. Kafka recognition is part of the Java and Compose
-readers, so it is not counted as a separate detector.
+readers and of the project map, so it is not counted as a separate detector.
 
 ### Technology detectors
 
 | Area | Built-in detectors |
 | --- | --- |
 | Messaging | Apache ActiveMQ, Apache Pulsar, IBM MQ, JMS, RabbitMQ, TIBCO |
-| Databases | Apache Cassandra, IBM Db2, Oracle Database |
+| Databases | Apache Cassandra, IBM Db2, Oracle Database, SQLite |
+| AI services | Anthropic API, OpenAI API |
 | Integration and gateways | Apache Camel, Apache HTTP Server, Apigee, MuleSoft, Red Hat 3scale, WSO2 |
 | Applications and identity | Keycloak, Red Hat JBoss / WildFly, Salesforce, SAP |
 | Cloud | AWS, Azure, Google Cloud |
 
-Detectors match selected dependency names, container images or environment
-variable names. A match is evidence of technology use. Detailed calls,
+Detectors match selected dependency names, container images, environment
+variable names or text in code and settings files. A match is evidence of technology use. Detailed calls,
 publishers and consumers require a source reader that supports those
 relationships or an explicit declaration. Each detector's exact signals
 are in its `extension.json` in the [catalog](src/stackscope/extensions).
@@ -236,7 +249,7 @@ the dependency and look for `tech_acme_queue`. The folder name and manifest
 replaces it. A detector like the one above needs only JSON. An extension
 that includes `parser.py` requires `STACKSCOPE_ALLOW_CODE=1`, which you
 should set only for code you trust. Extension installation is file-based
-in 0.2.2. See the [extension design notes](docs/extensions.md) for the
+in 0.2.3. See the [extension design notes](docs/extensions.md) for the
 planned management commands.
 
 ## Storage
@@ -330,6 +343,7 @@ file in place of the project's `stackscope.json`.
 
 Supported formats:
 
+- `map` (SVG [project map](#project-map) of any project)
 - `system` (SVG system view of one project)
 - `flow` (SVG event flow through detected or declared publish/consume relationships)
 - `mermaid`
@@ -374,6 +388,25 @@ Current preview features:
   and current layout together
 - Export Mermaid and Export HTML for the displayed diagram
 
+### `inventory`
+
+Counts every file, reads it and lists which folders refer to which, with the
+first file and line of each link. A timer and an estimate are written to the
+error stream. Secret files such as `.env` are listed but not opened.
+
+```bash
+stackscope inventory examples/sample-app
+```
+
+### `supported`
+
+Lists the file types, package files and technologies, collected from the
+settings and extensions.
+
+```bash
+stackscope supported
+```
+
 ### `query`
 
 Returns JSON for a query against a local directory, blueprint or bundle.
@@ -405,6 +438,7 @@ Exports a local directory, blueprint or bundle. The default format is
 
 Supported formats:
 
+- `map`
 - `system`
 - `flow`
 - `json`
@@ -424,6 +458,49 @@ stackscope export ./my-repo --format bundle
 stackscope export ./my-repo --format svg --out architecture.svg
 stackscope export blueprint.json --format html --view view.json --out architecture.html
 ```
+
+## Project Map
+
+The map shows how a project is put together: its parts, what they use and
+what passes between them. It works from the files only.
+
+```bash
+stackscope draw ./my-repo --format map --out map.svg
+```
+
+Open the file in a browser:
+
+- The frame is the project. What is outside it, such as a database or an
+  external API, is below the frame.
+- **open ▸** on a folder shows its folders and files and what they are related
+  to outside it. **◂ back** returns.
+- A click on a box leaves only its own lines. Hovering a line shows the file
+  and line it was read from.
+- With Kafka, the broker and its topics are in the middle. Writers and
+  readers of each topic are beside them.
+- A dashed line means only that one is started before the other.
+- An image viewer shows the first view. Opening and clicking need a browser.
+
+Every thing is in the model once. A service and the code its image is built
+from are one thing, and so is a container and the class its command runs.
+
+File references are read in Python, JavaScript, TypeScript, Java, Kotlin,
+Scala, C#, Swift, Go, Rust, PHP, Ruby, C, C++, shell and Terraform. Kafka
+topics have been tried on a Java project, and on small samples in Python and
+JavaScript. The rules for Go and C# topics have not been tried.
+
+Limits:
+
+- A name built at run time, such as a topic held in a variable that no file
+  gives a value, is reported or left out.
+- Where a name is used without an import line, as inside a Java package, a
+  local variable with the same name as another file's function can make a
+  wrong line.
+- A large project gives many lines. Its folders and the click help, but a
+  dense view is still hard to follow.
+- A name found only in an example env file is listed under the map and not
+  drawn.
+- The browser preview does not show the map.
 
 ## Flow View
 
@@ -463,7 +540,8 @@ stackscope draw ./my-repo --format system --out system.svg
 ## Privacy and Secrets
 
 The built-in env reader selects example files matching its manifest. It
-does not scan `.env` or `.env.local`. Built-in connection readers extract
+does not scan `.env` or `.env.local`. `inventory` and the project map list
+secret files such as `.env` and key files without opening them. Built-in connection readers extract
 details such as host, protocol and port instead of storing raw environment
 values. Credentials in dependency URLs of `package.json` are removed, and
 names from the scanned project are escaped in the browser preview. Blueprints still contain source paths, internal names, and
@@ -527,7 +605,8 @@ python -m unittest discover -s tests
 The suite includes extension manifests and fixtures, expected scan results,
 cloud boundaries, drawing checks, output redaction, and CLI examples from
 this README. The README command test skips vendor downloads and the
-long-running preview server.
+long-running preview server. Links between files are checked for each
+language with the cases in `tests/languages/cases.json`.
 
 ## Roadmap
 

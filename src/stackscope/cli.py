@@ -10,8 +10,11 @@ from pathlib import Path
 from .config import CONFIG, ICONS
 from .icons import fetch_pack, user_icon_directory
 from .model.persistence import build_default_view_state, load_blueprint, load_view_state, save_blueprint, save_view_state
-from .render import render_flow, render_html, render_json, render_markdown, render_mermaid, render_svg, render_system
+from .render import render_flow, render_html, render_json, render_map, render_markdown, render_mermaid, render_svg, render_system
 from .scan import query_blueprint, scan_path
+from .scan.inventory import take_inventory
+from .scan.supported import supported_text
+from .scan.inventory_report import Progress, summary as inventory_summary
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -28,14 +31,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     draw_parser = subparsers.add_parser("draw", help="Draw the inferred architecture")
     draw_parser.add_argument("source", help="Directory to scan or saved blueprint/bundle JSON to load")
-    draw_parser.add_argument("--format", choices=["mermaid", "markdown", "html", "svg", "system", "flow"], default="mermaid")
+    draw_parser.add_argument("--format", choices=["mermaid", "markdown", "html", "svg", "system", "flow", "map"], default="mermaid")
     draw_parser.add_argument("--view", help="Optional view-state JSON to load")
     draw_parser.add_argument("--out", help="Write the rendered output to a file")
     draw_parser.add_argument("--declare", help="Declarations file, instead of stackscope.json in the project")
 
     export_parser = subparsers.add_parser("export", help="Export a rendered blueprint")
     export_parser.add_argument("source", help="Directory to scan or saved blueprint/bundle JSON to load")
-    export_parser.add_argument("--format", choices=["json", "view", "bundle", "markdown", "mermaid", "html", "svg", "system", "flow"], default="json")
+    export_parser.add_argument("--format", choices=["json", "view", "bundle", "markdown", "mermaid", "html", "svg", "system", "flow", "map"], default="json")
     export_parser.add_argument("--view", help="Optional view-state JSON to load")
     export_parser.add_argument("--out", help="Write the exported output to a file")
 
@@ -54,12 +57,30 @@ def build_parser() -> argparse.ArgumentParser:
     icons_parser.add_argument("pack", choices=sorted(ICONS["packs"]))
     icons_parser.add_argument("--accept-terms", action="store_true", help="Accept the vendor's icon terms")
 
+    inventory_parser = subparsers.add_parser("inventory", help="Count and read every file, and show what refers to what")
+    inventory_parser.add_argument("source", help="Directory to read")
+    inventory_parser.add_argument("--out", help="Write every file and reference as JSON")
+
+    subparsers.add_parser("supported", help="List the supported file types, package files and technologies")
+
     return parser
 
 
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
+    if args.command == "supported":
+        print(supported_text())
+        return 0
+    if args.command == "inventory":
+        try:
+            found = take_inventory(args.source, Progress())
+        except ValueError as error:
+            raise SystemExit(f"stackscope: {error}") from error
+        if args.out:
+            _write_output(Path(args.out), json.dumps(found, indent=2))
+        print(inventory_summary(found))
+        return 0
     if args.command == "icons":
         count = fetch_pack(args.pack, args.accept_terms)
         print(f"Saved {count} icons to {user_icon_directory() / args.pack}")
@@ -131,6 +152,8 @@ def _render_output(blueprint, output_format: str, view_state=None) -> str:
         return render_markdown(blueprint)
     if output_format == "html":
         return render_html(blueprint, view_state)
+    if output_format == "map":
+        return render_map(blueprint)
     if output_format in ("system", "flow"):
         try:
             return render_flow(blueprint) if output_format == "flow" else render_system(blueprint)

@@ -1,0 +1,15 @@
+{
+  "project": "tests/fixtures/topics",
+  "components": {
+    "broker": {},
+    "zookeeper": {},
+    "setup": {},
+    "sender": {}
+  },
+  "relationships": {
+    "broker depends_on zookeeper": {}
+  },
+  "repositories": [
+    "."
+  ]
+}

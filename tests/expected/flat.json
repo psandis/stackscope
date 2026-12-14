@@ -1,0 +1,10 @@
+{
+  "project": "tests/fixtures/flat",
+  "components": {
+    "flat": {}
+  },
+  "relationships": {},
+  "repositories": [
+    "."
+  ]
+}

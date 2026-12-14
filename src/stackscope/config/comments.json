@@ -1,0 +1,15 @@
+[
+  {
+    "suffixes": [".yml", ".yaml", ".toml", ".properties", ".conf", ".py", ".sh", ".rb", ".ps1", ".tf", ".php"],
+    "names": ["Dockerfile", "Makefile", "Gemfile"],
+    "line": ["#"],
+    "keep": ["#["]
+  },
+  {
+    "suffixes": [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".java", ".kt", ".scala", ".go", ".rs", ".cs", ".swift", ".c", ".h", ".cpp", ".hpp", ".m", ".php", ".tf", ".css", ".sql"],
+    "line": ["//"],
+    "block": [["/*", "*/"]]
+  },
+  { "suffixes": [".sql"], "line": ["--"] },
+  { "suffixes": [".xml", ".html", ".svg", ".csproj"], "block": [["<!--", "-->"]] }
+]

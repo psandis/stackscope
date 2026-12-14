@@ -1,0 +1,38 @@
+{
+  "project": "tests/fixtures/inventory_mix",
+  "not_opened": [
+    "deploy/server.pem"
+  ],
+  "references": [
+    [
+      "deploy/run.sh",
+      "py/shop/main.py",
+      1
+    ],
+    [
+      "go/cmd/main.go",
+      "go/internal/ledger",
+      1
+    ],
+    [
+      "java/src/com/shop/App.java",
+      "java/src/com/shop/store/Orders.java",
+      1
+    ],
+    [
+      "py/shop/main.py",
+      "py/shop/orders.py",
+      1
+    ],
+    [
+      "web/src/app.ts",
+      "api",
+      2
+    ],
+    [
+      "web/src/app.ts",
+      "web/src/cart.ts",
+      1
+    ]
+  ]
+}

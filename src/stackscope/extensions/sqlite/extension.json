@@ -1,0 +1,18 @@
+{
+  "name": "sqlite",
+  "title": "SQLite",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.3",
+  "type": "database",
+  "detect": {
+    "dependency": [
+      "npm:better-sqlite3",
+      "npm:sqlite3"
+    ],
+    "text": [
+      "sqlite://"
+    ]
+  }
+}

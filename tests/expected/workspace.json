@@ -1,0 +1,13 @@
+{
+  "project": "tests/fixtures/workspace",
+  "components": {
+    "shop_cli": {},
+    "shop_core": {},
+    "shop_web": {}
+  },
+  "relationships": {
+    "shop_cli uses shop_core": {},
+    "shop_cli uses shop_web": {},
+    "shop_web uses shop_core": {}
+  }
+}

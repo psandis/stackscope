@@ -1,0 +1,9 @@
+{
+  "facts": [
+    "text api.anthropic.com"
+  ],
+  "components": [
+    "tech_anthropic"
+  ],
+  "relationships": []
+}

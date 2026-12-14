@@ -65,6 +65,7 @@ def _apply_addresses(blueprint: Blueprint) -> None:
                 blueprint.add_relationship(found[0])
             protocol = address["protocol"] or _connection(target)[0]
             for relationship in found:
+                relationship.metadata["address"] = True
                 extra = {key: value for key, value in (("protocol", protocol), ("port", address["port"])) if value}
                 relationship.metadata = {**relationship.metadata, **extra}
 

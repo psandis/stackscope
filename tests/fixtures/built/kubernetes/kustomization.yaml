@@ -1,0 +1,4 @@
+resources:
+- front.yaml
+# components:
+# - ../options/extra/kustomization.yaml

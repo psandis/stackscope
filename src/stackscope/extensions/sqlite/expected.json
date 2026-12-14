@@ -1,0 +1,9 @@
+{
+  "facts": [
+    "text sqlite://"
+  ],
+  "components": [
+    "tech_sqlite"
+  ],
+  "relationships": []
+}

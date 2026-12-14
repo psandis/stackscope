@@ -1,0 +1,202 @@
+{
+  "secret_files": [
+    ".env",
+    ".env.*",
+    "*.pem",
+    "*.key",
+    "*.pk",
+    "*.p12",
+    "*.pfx",
+    "id_rsa*",
+    "id_ed25519*"
+  ],
+  "secret_exceptions": [
+    "*.example",
+    "*.sample",
+    "*.template",
+    "*.pub"
+  ],
+  "binary_probe_bytes": 8192,
+  "max_text_bytes": 2000000,
+  "supported_texts": {
+    "file_types": "File types (config/files.json):",
+    "signals": "Text signals are searched in: {list}",
+    "package_files": "Package files: {list}",
+    "extensions": "Extensions ({count}):",
+    "reads": "reads {list}"
+  },
+  "read_labels": {
+    "text": "text",
+    "binary": "binary",
+    "secret": "secret, not opened",
+    "large": "too large"
+  },
+  "texts": {
+    "counted": "Stage 1: {files} files, {size}. Reading content.",
+    "progress": "[{bar}] {number}/{count}  {elapsed} elapsed, {left}   ",
+    "bar_full": "#",
+    "bar_empty": ".",
+    "total": "total about {time}",
+    "estimating": "estimating",
+    "header": "{files} files, {size}, {lines} lines, read in {time}",
+    "types": "Types: {list}",
+    "read": "Read: {list}",
+    "not_entered": "Folders not entered: {list}",
+    "references": "References between files: {count}. Files with none: {none}",
+    "folders": "Folders that refer to other folders:",
+    "link": "  {start} -> {end}  ({count})  first: {file}:{line} {match}",
+    "no_links": "  none found",
+    "more": "  and {count} more, see --out",
+    "seconds_short": "{value:.2f} s",
+    "seconds": "{value:.0f} s",
+    "minutes": "{minutes} min {seconds} s",
+    "megabytes": "{value:.1f} MB",
+    "kilobytes": "{value:.0f} kB"
+  },
+  "entry_names": [
+    "index",
+    "__init__",
+    "mod"
+  ],
+  "reference_patterns": [
+    {
+      "pattern": "^\\s*(?:from|import|use|using|require|include)\\s+(?:static\\s+)?([\\w@.:/\\\\-]+)",
+      "modules": true
+    },
+    {
+      "pattern": "[\"'`]([^\"'`\\s<>(){}]{2,200})[\"'`]",
+      "modules": false
+    },
+    {
+      "pattern": "(?<![\\w./@-])((?:\\.{1,2}/)?[A-Za-z_@][\\w@-]*(?:(?:/|\\.|::)[\\w@-]+)+)",
+      "modules": false
+    }
+  ],
+  "label_patterns": [
+    "_NAME[\"']?\\s*\\n\\s*value:\\s*[\"']?[^\"'\\s#]+[\"']?",
+    "_NAME\\s*[=:][ \\t]*[\"']?[^\"'\\s#]+[\"']?"
+  ],
+  "package_name_pattern": "(?:\"name\"\\s*:\\s*\"|^name\\s*=\\s*\"|^module\\s+|<artifactId>)([@A-Za-z0-9_./-]+)",
+  "estimate_after_files": 25,
+  "progress_seconds": 0.1,
+  "progress_width": 24,
+  "shown_folder_links": 40,
+  "about_aliases": "Shorthands a project declares for its own folders.",
+  "aliases": [
+    {
+      "files": [
+        "tsconfig.json",
+        "jsconfig.json"
+      ],
+      "pattern": "\"(?P<alias>[^\"*]*)\\*\"\\s*:\\s*\\[\\s*\"(?P<target>[^\"*]*)\\*\""
+    },
+    {
+      "files": [
+        "composer.json"
+      ],
+      "pattern": "\"(?P<alias>(?:\\w+\\\\\\\\)+)\"\\s*:\\s*\"(?P<target>[^\"]*)\""
+    }
+  ],
+  "about_paths": "Ways of naming a file that a language has of its own. Bases are tried in order: . is the file's folder, {stem} a folder named like the file, {root} the nearest folder with a root marker.",
+  "root_markers": [
+    "Cargo.toml",
+    "Gemfile"
+  ],
+  "paths": [
+    {
+      "suffixes": [
+        ".rs"
+      ],
+      "pattern": "^\\s*(?:pub(?:\\([^)]*\\))?\\s+)?mod\\s+(\\w+)\\s*;",
+      "bases": [
+        ".",
+        "{stem}"
+      ]
+    },
+    {
+      "suffixes": [
+        ".rs"
+      ],
+      "pattern": "^\\s*(?:pub(?:\\([^)]*\\))?\\s+)?use\\s+crate::([\\w:]+)",
+      "bases": [
+        "{root}/src"
+      ],
+      "drop_trailing": true
+    },
+    {
+      "suffixes": [
+        ".rb"
+      ],
+      "pattern": "\\brequire_relative\\s*\\(?\\s*['\"]([^'\"]+)['\"]",
+      "bases": [
+        "."
+      ]
+    },
+    {
+      "suffixes": [
+        ".rb"
+      ],
+      "pattern": "^\\s*require\\s*\\(?\\s*['\"]([^'\"]+)['\"]",
+      "bases": [
+        "{root}/lib",
+        "{root}"
+      ]
+    }
+  ],
+  "about_declarations": "Languages where a name is used without saying which file it is in. A name declared once in its scope, written as a word outside comments and strings, refers to that file.",
+  "declarations": [
+    {
+      "suffixes": [
+        ".java"
+      ],
+      "scope": "folder",
+      "pattern": "\\b(?:class|interface|enum|record|@interface)\\s+([A-Z]\\w{2,})"
+    },
+    {
+      "suffixes": [
+        ".kt"
+      ],
+      "scope": "folder",
+      "pattern": "\\b(?:class|interface|object|typealias)\\s+([A-Z]\\w{2,})|^fun\\s+(?:<[^>]*>\\s*)?(\\w{3,})\\s*\\("
+    },
+    {
+      "suffixes": [
+        ".scala"
+      ],
+      "scope": "folder",
+      "pattern": "\\b(?:class|trait|object)\\s+([A-Z]\\w{2,})"
+    },
+    {
+      "suffixes": [
+        ".cs",
+        ".swift"
+      ],
+      "scope": "project",
+      "pattern": "\\b(?:class|interface|struct|record|enum|protocol)\\s+([A-Z]\\w{2,})"
+    },
+    {
+      "suffixes": [
+        ".go"
+      ],
+      "scope": "folder",
+      "pattern": "^func\\s+(\\w{3,})\\s*[\\(\\[]|^type\\s+(\\w{3,})"
+    },
+    {
+      "suffixes": [
+        ".rb"
+      ],
+      "scope": "project",
+      "pattern": "^\\s*(?:class|module)\\s+(?:[A-Z]\\w*::)*([A-Z]\\w{2,})"
+    }
+  ],
+  "ignored_names": [
+    "main",
+    "init"
+  ],
+  "not_code_pattern": "\"\"\"[\\s\\S]*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])*'|`[^`]*`|//[^\\n]*|/\\*[\\s\\S]*?\\*/|^\\s*(?:package|import|namespace|using)\\b[^\\n;{]*",
+  "use_pattern": "(?<![\\w.])\\w{3,}\\b",
+  "about_end_comments": "Comments that can follow code on a line, per suffix. Strings are emptied first.",
+  "end_comments": {
+    ".rb": "#[^\\n]*"
+  }
+}
