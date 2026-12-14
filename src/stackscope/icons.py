@@ -29,7 +29,7 @@ def fetch_pack(name: str, accept_terms: bool) -> int:
     saved = 0
     for url in pack["urls"]:
         request = Request(url, headers={"User-Agent": "stackscope"})
-        with urlopen(request, timeout=120) as response:
+        with urlopen(request, timeout=ICONS["download_timeout"]) as response:
             saved += _extract_svg(response.read(), target)
     return saved
 

@@ -343,32 +343,34 @@ def _actor(blueprint: Blueprint, cards: dict[str, Card], links: list[Link]) -> C
 
 
 def _draw_card(out: list[str], card: Card) -> None:
+    at = BOX["card"]
     colour = VIEW["categories"][card.category]["colour"]
-    x, y, left = card.x, card.y, card.x + 20
-    icon = f'<image x="{x + CARD_WIDTH - 56:.0f}" y="{y + 16:.0f}" width="40" height="40" href="{card.icon}"/>' if card.icon else ""
+    x, y, left = card.x, card.y, card.x + at["text_x"]
+    icon = f'<image x="{x + CARD_WIDTH - at["icon_right"]:.0f}" y="{y + at["icon_y"]:.0f}" width="{at["icon"]}" height="{at["icon"]}" href="{card.icon}"/>' if card.icon else ""
     notes = "".join(
-        f'<text x="{left:.0f}" y="{y + 112 + index * 17:.0f}" font-size="12" fill="{MUTED}">{escape(_clip(note, 46))}</text>'
-        for index, note in enumerate(card.notes[:2])
+        f'<text x="{left:.0f}" y="{y + at["notes_y"] + index * at["note_line"]:.0f}" font-size="{at["note_size"]}" fill="{MUTED}">{escape(_clip(note, at["note_chars"]))}</text>'
+        for index, note in enumerate(card.notes[:at["max_notes"]])
     )
     out.append(_shape(
         "card", x=x, y=y, width=CARD_WIDTH, height=CARD_HEIGHT, border=FAINT if card.inferred else colour,
-        dash="6 5" if card.inferred else "none", colour=colour, bar_y=y + 12, bar_height=CARD_HEIGHT - 24,
-        icon=icon, left=left, title=escape(card.title.upper()), title_y=y + 24,
-        name=escape(_clip(card.name, 26)), name_y=y + 48,
-        technology=escape(_clip(card.technology, 42)), technology_y=y + 68,
-        description=escape(_clip(card.description, 42)), description_y=y + 92,
-        notes=notes, source=escape(_clip(card.source, 42)), source_y=y + CARD_HEIGHT - 12,
+        dash=BOX["line"]["dash"] if card.inferred else "none", colour=colour, bar_y=y + at["bar_y"], bar_height=CARD_HEIGHT - at["bar_trim"],
+        icon=icon, left=left, title=escape(card.title.upper()), title_y=y + at["title_y"],
+        name=escape(_clip(card.name, at["name_chars"])), name_y=y + at["name_y"],
+        technology=escape(_clip(card.technology, at["text_chars"])), technology_y=y + at["technology_y"],
+        description=escape(_clip(card.description, at["text_chars"])), description_y=y + at["description_y"],
+        notes=notes, source=escape(_clip(card.source, at["text_chars"])), source_y=y + CARD_HEIGHT - at["source_rise"],
     ))
 
 
 def _draw_bus(out: list[str], card: Card, links: list[Link]) -> None:
+    at = BOX["bus"]
     colour = VIEW["categories"][card.category]["colour"]
-    icon = f'<image x="{card.x + 18:.0f}" y="{card.y + 16:.0f}" width="40" height="40" href="{card.icon}"/>' if card.icon else ""
+    icon = f'<image x="{card.x + at["icon_x"]:.0f}" y="{card.y + at["icon_y"]:.0f}" width="{at["icon"]}" height="{at["icon"]}" href="{card.icon}"/>' if card.icon else ""
     details = " / ".join(dict.fromkeys(link.detail for link in links if link.detail))
     out.append(_shape(
         "bus", x=card.x, y=card.y, width=card.width, height=card.height, colour=colour, icon=icon,
-        left=card.x + 72, right=card.x + card.width - 18, title=escape(card.title.upper()), title_y=card.y + 28,
-        name=escape(f"{card.name}  ·  {card.technology}"), name_y=card.y + 52,
+        left=card.x + at["text_x"], right=card.x + card.width - at["right"], title=escape(card.title.upper()), title_y=card.y + at["title_y"],
+        name=escape(f"{card.name}  ·  {card.technology}"), name_y=card.y + at["name_y"],
         summary=escape(f"{len(links)} {TEXT['bus']}: {details}"), source=escape(card.source),
     ))
 
@@ -380,15 +382,16 @@ def _draw_cloud(out: list[str], cloud: Component, resources: list[Component], bo
     out.append(_shape("group", x=x, y=y, width=width, height=height, fill="§cloud_fill§", stroke=colour,
                       label_x=x + BOX["group"]["label_x"], label_y=y + BOX["group"]["label_y"], label_colour=colour,
                       label=escape(f"{cloud.name}{f', {region}' if region else ''}  [{TEXT['cloud']}]")))
+    at = BOX["resource"]
     for index, resource in enumerate(resources):
-        top = y + 46 + index * SIZE["resource_step"]
+        top = y + at["top"] + index * SIZE["resource_step"]
         uri = icon_data_uri(resource)
-        icon = f'<image x="{x + 34:.0f}" y="{top + 10:.0f}" width="44" height="44" href="{uri}"/>' if uri else ""
-        out.append(_shape("resource", x=x + 22, y=top, width=width - 44, icon=icon, left=x + 92,
-                          name=escape(_clip(resource.metadata.get("resource_name", resource.name), 30)), name_y=top + 24,
-                          kind=escape(component_display_name(resource)), kind_y=top + 42,
-                          source=escape(_source(resource)), source_y=top + 57))
-    _text(out, x + 22, y + height - 14, _clip(note, 60), 12, fill=MUTED)
+        icon = f'<image x="{x + at["icon_x"]:.0f}" y="{top + at["icon_y"]:.0f}" width="{at["icon"]}" height="{at["icon"]}" href="{uri}"/>' if uri else ""
+        out.append(_shape("resource", x=x + at["inset"], y=top, width=width - 2 * at["inset"], icon=icon, left=x + at["text_x"],
+                          name=escape(_clip(resource.metadata.get("resource_name", resource.name), at["name_chars"])), name_y=top + at["name_y"],
+                          kind=escape(component_display_name(resource)), kind_y=top + at["kind_y"],
+                          source=escape(_source(resource)), source_y=top + at["source_y"]))
+    _text(out, x + at["inset"], y + height - at["note_rise"], _clip(note, at["note_chars"]), at["note_size"], fill=MUTED)
 
 
 def _draw_key(out: list[str], cards: dict[str, Card], has_cloud: bool, y: float, width: float) -> None:

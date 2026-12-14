@@ -11,6 +11,7 @@
     "venv"
   ],
   "project_id_hash_length": 6,
+  "preview_port": 5123,
   "project_markers": {
     "repository": [
       ".git"

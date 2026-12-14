@@ -383,6 +383,60 @@
       return { width, height };
     }
 
+    // Whether the straight piece from a to b goes through the inside of a box. As in render/routing.py.
+    function blocked(a, b, boxes) {
+      return Array.from(boxes.values()).some((box) =>
+        Math.min(a[0], b[0]) < box.x + box.width - 1 && Math.max(a[0], b[0]) > box.x + 1
+        && Math.min(a[1], b[1]) < box.y + box.height - 1 && Math.max(a[1], b[1]) > box.y + 1);
+    }
+
+    function crosses(points, boxes) {
+      return points.slice(1).some((point, index) => blocked(points[index], point, boxes));
+    }
+
+    // The shortest right-angled way with few bends, on the grid made of the box edges. Null if there is none.
+    function routeAround(start, end, boxes) {
+      const settings = style.svg.routing;
+      const gap = settings.clearance;
+      const first = [start[0] + gap, start[1]];
+      const last = [end[0] - gap, end[1]];
+      if (blocked(start, first, boxes) || blocked(last, end, boxes)) return null;
+      const all = Array.from(boxes.values());
+      const lines = (values) => Array.from(new Set(values)).sort((a, b) => a - b);
+      const xs = lines([first[0], last[0], ...all.flatMap((box) => [box.x - gap, box.x + box.width + gap])]);
+      const ys = lines([first[1], last[1], ...all.flatMap((box) => [box.y - gap, box.y + box.height + gap])]);
+      const goal = [xs.indexOf(last[0]), ys.indexOf(last[1])];
+      const origin = [xs.indexOf(first[0]), ys.indexOf(first[1])];
+      const queue = [{ cost: 0, node: origin, heading: [1, 0], path: [origin] }];
+      const seen = new Set();
+      while (queue.length) {
+        let best = 0;
+        queue.forEach((item, index) => { if (item.cost < queue[best].cost) best = index; });
+        const { cost, node, heading, path } = queue.splice(best, 1)[0];
+        if (node[0] === goal[0] && node[1] === goal[1]) {
+          const points = [start, ...path.map(([i, j]) => [xs[i], ys[j]]), end];
+          return points.filter((p, n) => n === 0 || n === points.length - 1 || !(
+            (points[n - 1][0] === p[0] && p[0] === points[n + 1][0]) || (points[n - 1][1] === p[1] && p[1] === points[n + 1][1])));
+        }
+        const key = `${node}|${heading}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach((step) => {
+          const i = node[0] + step[0];
+          const j = node[1] + step[1];
+          const back = step[0] === -heading[0] && step[1] === -heading[1];
+          if (back || i < 0 || j < 0 || i >= xs.length || j >= ys.length) return;
+          const here = [xs[node[0]], ys[node[1]]];
+          const there = [xs[i], ys[j]];
+          if (blocked(here, there, boxes)) return;
+          const bend = step[0] === heading[0] && step[1] === heading[1] ? 0 : settings.bend_cost;
+          const price = Math.abs(there[0] - here[0]) + Math.abs(there[1] - here[1]) + bend;
+          queue.push({ cost: cost + price, node: [i, j], heading: step, path: [...path, [i, j]] });
+        });
+      }
+      return null;
+    }
+
     // Lines run sideways only in port stubs and in free bands between rows, up and down only between columns.
     function routeEdges(boxes, pairs) {
       const settings = style.svg.routing;
@@ -460,43 +514,69 @@
         const points = plan.channel === null
           ? [start, [plan.outX, start[1]], [plan.outX, end[1]], end]
           : [start, [plan.outX, start[1]], [plan.outX, plan.lane], [plan.inX, plan.lane], [plan.inX, end[1]], end];
-        return [JSON.stringify(plan.pair), points];
+        // A box that was dragged can be in the way of the column route. Then search around it.
+        const detour = crosses(points, boxes) ? routeAround(start, end, boxes) : null;
+        return [JSON.stringify(plan.pair), detour || points];
       }));
     }
 
-    function nodeMarkup(component, position) {
-      const hasOfficialIcon = Boolean(component.icon_uri);
-      const providerBadge = component.provider
-        && !hasOfficialIcon
-        ? `<g class="provider-badge"><rect x="${position.x + position.width - 52}" y="${position.y + 10}" width="40" height="18" rx="9" fill="${colour.surface}" fill-opacity="0.86" stroke="${colour.badge_stroke}"></rect><text x="${position.x + position.width - 32}" y="${position.y + 23}" text-anchor="middle" font-size="10" font-weight="700" fill="${colour.provider_badge}">${escapeHtml(component.provider.toUpperCase())}</text></g>`
-        : "";
-      const title = `<title>${escapeHtml(component.id)}</title>`;
-      const subtitleY = hasOfficialIcon ? position.y + position.height - 10 : position.y + position.height - 16;
-      const subtitle = `<text x="${position.centerX}" y="${subtitleY}" text-anchor="middle" font-size="${hasOfficialIcon ? 10 : 11}" fill="${colour.muted}">${escapeHtml(component.type)}</text>`;
-      const iconMarkup = hasOfficialIcon
-        ? `<circle cx="${position.centerX}" cy="${position.y + 38}" r="34" fill="${colour.surface}" fill-opacity="0.94" stroke="${colour.icon_stroke}" stroke-width="1.5"></circle><image href="${component.icon_uri}" x="${position.centerX - 30}" y="${position.y + 8}" width="60" height="60" preserveAspectRatio="xMidYMid meet"></image>`
-        : "";
-      const labelY = hasOfficialIcon ? position.y + 84 : position.y + 34;
-      const label = `<text x="${position.centerX}" y="${labelY}" text-anchor="middle" font-size="${hasOfficialIcon ? 13 : 14}" font-weight="700" fill="${colour.node_label}">${escapeHtml(component.display_name)}</text>`;
-      if (hasOfficialIcon) {
-        return `<g class="node node-icon" data-component-id="${escapeHtml(component.id)}">${title}<rect x="${position.x}" y="${position.y}" width="${position.width}" height="${position.height}" rx="${style.svg.hit.radius}" fill="${colour.surface}" stroke="${shapeOf(component.type).stroke || style.shapes.default.stroke}" stroke-width="${style.svg.node_stroke}"></rect>${iconMarkup}${label}${subtitle}</g>`;
-      }
-      if (component.type === "cloud") {
-        const d = `M ${position.x + 30} ${position.y + 62} C ${position.x + 18} ${position.y + 62}, ${position.x + 12} ${position.y + 50}, ${position.x + 22} ${position.y + 42} C ${position.x + 22} ${position.y + 26}, ${position.x + 38} ${position.y + 18}, ${position.x + 54} ${position.y + 22} C ${position.x + 62} ${position.y + 10}, ${position.x + 90} ${position.y + 8}, ${position.x + 108} ${position.y + 24} C ${position.x + 126} ${position.y + 18}, ${position.x + 148} ${position.y + 28}, ${position.x + 150} ${position.y + 46} C ${position.x + 162} ${position.y + 50}, ${position.x + 168} ${position.y + 62}, ${position.x + 156} ${position.y + 70} L ${position.x + 32} ${position.y + 70} C ${position.x + 24} ${position.y + 70}, ${position.x + 20} ${position.y + 66}, ${position.x + 30} ${position.y + 62} Z`;
-        return `<g class="node node-cloud" data-component-id="${escapeHtml(component.id)}">${title}<path d="${d}" fill="var(--node-fill)" stroke="var(--node-stroke)" stroke-width="2"></path>${providerBadge}${label}${subtitle}</g>`;
-      }
+    function cloudPath(x, y) {
+      const steps = style.svg.cloud.map(([command, ...numbers]) => {
+        const pairs = [];
+        for (let i = 0; i < numbers.length; i += 2) pairs.push(`${x + numbers[i]} ${y + numbers[i + 1]}`);
+        return `${command} ${pairs.join(", ")}`;
+      });
+      return steps.join(" ") + " Z";
+    }
+
+    function shapeMarkup(component, position, paint) {
+      const svg = style.svg;
+      const { x, y, width, height, centerX } = position;
+      if (component.type === "cloud") return `<path d="${cloudPath(x, y)}" ${paint}></path>`;
       if (component.type === "gateway") {
-        const points = `${position.x + 26},${position.y} ${position.x + position.width - 26},${position.y} ${position.x + position.width},${position.y + position.height / 2} ${position.x + position.width - 26},${position.y + position.height} ${position.x + 26},${position.y + position.height} ${position.x},${position.y + position.height / 2}`;
-        return `<g class="node node-gateway" data-component-id="${escapeHtml(component.id)}">${title}<polygon points="${points}" fill="var(--node-fill)" stroke="var(--node-stroke)" stroke-width="2"></polygon>${providerBadge}${label}${subtitle}</g>`;
+        const point = svg.gateway_point;
+        const corners = `${x + point},${y} ${x + width - point},${y} ${x + width},${y + height / 2} ${x + width - point},${y + height} ${x + point},${y + height} ${x},${y + height / 2}`;
+        return `<polygon points="${corners}" ${paint}></polygon>`;
       }
       if (component.type === "storage") {
-        const points = `${position.x + 18},${position.y + 18} ${position.x + position.width - 18},${position.y + 18} ${position.x + position.width - 34},${position.y + position.height - 14} ${position.x + 34},${position.y + position.height - 14}`;
-        return `<g class="node node-storage" data-component-id="${escapeHtml(component.id)}">${title}<path d="M ${position.x + 14} ${position.y + 20} L ${position.x + 58} ${position.y + 20} L ${position.x + 70} ${position.y + 10} L ${position.x + position.width - 14} ${position.y + 10} L ${position.x + position.width - 24} ${position.y + position.height - 12} L ${position.x + 24} ${position.y + position.height - 12} Z" fill="var(--node-fill)" stroke="var(--node-stroke)" stroke-width="2"></path>${providerBadge}${label}${subtitle}</g>`;
+        const box = svg.storage;
+        return `<path d="M ${x + box.left} ${y + box.top} L ${x + box.tab_start} ${y + box.top} L ${x + box.tab_end} ${y + box.tab_top} L ${x + width - box.right} ${y + box.tab_top} L ${x + width - box.bottom_right} ${y + height - box.bottom} L ${x + box.bottom_left} ${y + height - box.bottom} Z" ${paint}></path>`;
       }
       if (component.type === "datastore") {
-        return `<g class="node node-datastore" data-component-id="${escapeHtml(component.id)}">${title}<ellipse cx="${position.centerX}" cy="${position.y + 18}" rx="${(position.width - 28) / 2}" ry="12" fill="var(--node-fill)" stroke="var(--node-stroke)" stroke-width="2"></ellipse><rect x="${position.x + 14}" y="${position.y + 18}" width="${position.width - 28}" height="${position.height - 34}" fill="var(--node-fill)" stroke="var(--node-stroke)" stroke-width="2"></rect><ellipse cx="${position.centerX}" cy="${position.y + position.height - 16}" rx="${(position.width - 28) / 2}" ry="12" fill="var(--node-fill)" stroke="var(--node-stroke)" stroke-width="2"></ellipse>${providerBadge}${label}${subtitle}</g>`;
+        const can = svg.datastore;
+        const rx = (width - 2 * can.inset) / 2;
+        return `<ellipse cx="${centerX}" cy="${y + can.cap_top}" rx="${rx}" ry="${can.cap_ry}" ${paint}></ellipse><rect x="${x + can.inset}" y="${y + can.cap_top}" width="${width - 2 * can.inset}" height="${height - can.cap_top - can.cap_bottom}" ${paint}></rect><ellipse cx="${centerX}" cy="${y + height - can.cap_bottom}" rx="${rx}" ry="${can.cap_ry}" ${paint}></ellipse>`;
       }
-      return `<g class="node node-standard" data-component-id="${escapeHtml(component.id)}">${title}<rect x="${position.x}" y="${position.y}" width="${position.width}" height="${position.height}" rx="20" fill="var(--node-fill)" stroke="var(--node-stroke)" stroke-width="2"></rect>${providerBadge}${label}${subtitle}</g>`;
+      return `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${svg.radius}" ${paint}></rect>`;
+    }
+
+    function nodeMarkup(component, position) {
+      const svg = style.svg;
+      const sizes = svg.font_size;
+      const icon = svg.icon;
+      const badge = svg.badge;
+      const hasOfficialIcon = Boolean(component.icon_uri);
+      const badgeX = position.x + position.width - badge.right;
+      const badgeY = position.y + badge.top;
+      const providerBadge = component.provider
+        && !hasOfficialIcon
+        ? `<g class="provider-badge"><rect x="${badgeX}" y="${badgeY}" width="${badge.width}" height="${badge.height}" rx="${badge.radius}" fill="${colour.surface}" fill-opacity="${badge.opacity}" stroke="${colour.badge_stroke}"></rect><text x="${badgeX + badge.width / 2}" y="${badgeY + badge.text_y}" text-anchor="middle" font-size="${sizes.badge}" font-weight="${svg.bold}" fill="${colour.provider_badge}">${escapeHtml(component.provider.toUpperCase())}</text></g>`
+        : "";
+      const title = `<title>${escapeHtml(component.id)}</title>`;
+      const subtitleY = position.y + position.height - (hasOfficialIcon ? svg.icon_subtitle_rise : svg.subtitle_rise);
+      const subtitle = `<text x="${position.centerX}" y="${subtitleY}" text-anchor="middle" font-size="${hasOfficialIcon ? sizes.icon_subtitle : sizes.subtitle}" fill="${colour.muted}">${escapeHtml(component.type)}</text>`;
+      const iconMarkup = hasOfficialIcon
+        ? `<circle cx="${position.centerX}" cy="${position.y + icon.halo_y}" r="${icon.halo_radius}" fill="${colour.surface}" fill-opacity="${icon.halo_fill_opacity}" stroke="${colour.icon_stroke}" stroke-width="${icon.halo_width}"></circle><image href="${component.icon_uri}" x="${position.centerX - icon.size / 2}" y="${position.y + icon.top}" width="${icon.size}" height="${icon.size}" preserveAspectRatio="xMidYMid meet"></image>`
+        : "";
+      const labelY = position.y + (hasOfficialIcon ? svg.icon_label_y : svg.label_y);
+      const label = `<text x="${position.centerX}" y="${labelY}" text-anchor="middle" font-size="${hasOfficialIcon ? sizes.icon_label : sizes.node_label}" font-weight="${svg.bold}" fill="${colour.node_label}">${escapeHtml(component.display_name)}</text>`;
+      const open = (kind) => `<g class="node node-${kind}" data-component-id="${escapeHtml(component.id)}">${title}`;
+      if (hasOfficialIcon) {
+        return `${open("icon")}<rect x="${position.x}" y="${position.y}" width="${position.width}" height="${position.height}" rx="${svg.hit.radius}" fill="${colour.surface}" stroke="${shapeOf(component.type).stroke || style.shapes.default.stroke}" stroke-width="${svg.node_stroke}"></rect>${iconMarkup}${label}${subtitle}</g>`;
+      }
+      const kind = ["cloud", "gateway", "storage", "datastore"].includes(component.type) ? component.type : "standard";
+      const shape = shapeMarkup(component, position, `fill="var(--node-fill)" stroke="var(--node-stroke)" stroke-width="${svg.node_stroke}"`);
+      return `${open(kind)}${shape}${providerBadge}${label}${subtitle}</g>`;
     }
 
     function downloadFile(filename, content, mimeType) {
@@ -707,24 +787,24 @@
 
       const svgParts = [
         `<svg width="${layoutData.width}" height="${layoutData.height}" viewBox="0 0 ${layoutData.width} ${layoutData.height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="architecture-diagram">`,
-        `<defs><marker id="arrowhead" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="${colour.edge}"></path></marker></defs>`,
+        `<defs><marker id="arrowhead" markerWidth="${style.svg.marker.size}" markerHeight="${style.svg.marker.size}" refX="${style.svg.marker.ref_x}" refY="${style.svg.marker.ref_y}" orient="auto"><path d="M 0 0 L ${style.svg.marker.size} ${style.svg.marker.size / 2} L 0 ${style.svg.marker.size} z" fill="${colour.edge}"></path></marker></defs>`,
         `<style>
-          .group-title { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; fill: ${colour.muted}; font-weight: 700; }
-          .group-band { fill: ${colour.band_fill}; stroke: ${colour.band_stroke}; stroke-dasharray: 6 8; }
+          .group-title { font-size: ${style.svg.font_size.group_title}px; letter-spacing: ${style.svg.title_tracking}; text-transform: uppercase; fill: ${colour.muted}; font-weight: ${style.svg.bold}; }
+          .group-band { fill: ${colour.band_fill}; stroke: ${colour.band_stroke}; stroke-dasharray: ${style.svg.band_dash}; }
           .node { cursor: pointer; --node-fill: ${style.shapes.default.fill}; --node-stroke: ${style.shapes.default.stroke}; }
           .node-standard { --node-fill: ${style.shapes.default.fill}; --node-stroke: ${style.shapes.default.stroke}; }
           .node-gateway { --node-fill: ${style.shapes.gateway.fill}; --node-stroke: ${style.shapes.gateway.stroke}; }
           .node-storage { --node-fill: ${style.shapes.storage.fill}; --node-stroke: ${style.shapes.storage.stroke}; }
           .node-datastore { --node-fill: ${style.shapes.datastore.fill}; --node-stroke: ${style.shapes.datastore.stroke}; }
 ${Object.entries(style.cloud_colours).filter(([name]) => name !== "generic").map(([name, pair]) => `          .node-cloud[data-provider="${name}"] { --node-fill: ${pair[0]}; --node-stroke: ${pair[1]}; }\n`).join("")}          .node-cloud { --node-fill: ${style.cloud_colours.generic[0]}; --node-stroke: ${style.cloud_colours.generic[1]}; }
-          .edgePath path { fill: none; stroke-linejoin: round; stroke: ${colour.edge}; stroke-width: 1.8; marker-end: url(#arrowhead); }
-          .edgeLabel text { font-size: 11px; fill: ${colour.edge_label}; }
+          .edgePath path { fill: none; stroke-linejoin: round; stroke: ${colour.edge}; stroke-width: ${style.svg.edge_width}; marker-end: url(#arrowhead); }
+          .edgeLabel text { font-size: ${style.svg.font_size.edge_label}px; fill: ${colour.edge_label}; }
         </style>`
       ];
 
       layoutData.groupTitles.forEach((group) => {
-        svgParts.push(`<text class="group-title" x="${group.x}" y="28">${escapeHtml(group.title)}</text>`);
-        svgParts.push(`<rect class="group-band" x="${group.x - 16}" y="40" width="224" height="${layoutData.height - 88}" rx="24"></rect>`);
+        svgParts.push(`<text class="group-title" x="${group.x}" y="${style.svg.title_y}">${escapeHtml(group.title)}</text>`);
+        svgParts.push(`<rect class="group-band" x="${group.x - style.svg.band.inset}" y="${style.svg.band.top}" width="${style.svg.band.width}" height="${layoutData.height - style.svg.band.trim}" rx="${style.svg.band.radius}"></rect>`);
       });
 
       // Relationships between the same two boxes share one line and are named one above the other.

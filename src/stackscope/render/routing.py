@@ -6,6 +6,8 @@ between rows, and runs up or down only in a gutter between columns.
 
 from __future__ import annotations
 
+import heapq
+
 
 def route(boxes: dict[str, dict], edges: list[tuple[str, str]], settings: dict) -> dict[tuple[str, str], list[tuple[float, float]]]:
     """boxes: id -> x, y, width, height. Returns the points of each edge."""
@@ -60,8 +62,63 @@ def route(boxes: dict[str, dict], edges: list[tuple[str, str]], settings: dict) 
         else:
             in_x = track[(edge, "enter")]
             points = [start, (out_x, start[1]), (out_x, lane[edge]), (in_x, lane[edge]), (in_x, end[1]), end]
+        # A box moved by hand can be in the way of the column route. Then search around it.
+        if _crosses(points, boxes):
+            points = _around(start, end, boxes, settings) or points
         routes[edge] = points
     return routes
+
+
+def _blocked(a: tuple[float, float], b: tuple[float, float], boxes: dict[str, dict]) -> bool:
+    """Whether the straight piece from a to b goes through the inside of a box."""
+    return any(
+        min(a[0], b[0]) < box["x"] + box["width"] - 1 and max(a[0], b[0]) > box["x"] + 1
+        and min(a[1], b[1]) < box["y"] + box["height"] - 1 and max(a[1], b[1]) > box["y"] + 1
+        for box in boxes.values())
+
+
+def _crosses(points: list[tuple[float, float]], boxes: dict[str, dict]) -> bool:
+    return any(_blocked(a, b, boxes) for a, b in zip(points, points[1:]))
+
+
+def _around(start: tuple[float, float], end: tuple[float, float], boxes: dict[str, dict], settings: dict) -> list[tuple[float, float]] | None:
+    """The shortest right-angled way with few bends, on the grid made of the box edges. None if there is none."""
+    gap = settings["clearance"]
+    first, last = (start[0] + gap, start[1]), (end[0] - gap, end[1])
+    if _blocked(start, first, boxes) or _blocked(last, end, boxes):
+        return None
+    xs = sorted({first[0], last[0]} | {x for box in boxes.values() for x in (box["x"] - gap, box["x"] + box["width"] + gap)})
+    ys = sorted({first[1], last[1]} | {y for box in boxes.values() for y in (box["y"] - gap, box["y"] + box["height"] + gap)})
+    origin = (xs.index(first[0]), ys.index(first[1]))
+    goal = (xs.index(last[0]), ys.index(last[1]))
+    queue = [(0.0, origin, (1, 0), [origin])]
+    seen: set = set()
+    while queue:
+        cost, node, heading, path = heapq.heappop(queue)
+        if node == goal:
+            return _straightened([start, *[(xs[i], ys[j]) for i, j in path], end])
+        if (node, heading) in seen:
+            continue
+        seen.add((node, heading))
+        for step in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            i, j = node[0] + step[0], node[1] + step[1]
+            if step == (-heading[0], -heading[1]) or not (0 <= i < len(xs) and 0 <= j < len(ys)):
+                continue
+            here, there = (xs[node[0]], ys[node[1]]), (xs[i], ys[j])
+            if _blocked(here, there, boxes):
+                continue
+            price = abs(there[0] - here[0]) + abs(there[1] - here[1]) + (settings["bend_cost"] if step != heading else 0)
+            heapq.heappush(queue, (cost + price, (i, j), step, [*path, (i, j)]))
+    return None
+
+
+def _straightened(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """Without the points in the middle of a straight run."""
+    middle = [
+        here for before, here, after in zip(points, points[1:], points[2:])
+        if not (before[0] == here[0] == after[0] or before[1] == here[1] == after[1])
+    ]
+    return [points[0], *middle, points[-1]]
 
 
 def _columns(boxes: dict[str, dict]) -> list[list[str]]:

@@ -2,6 +2,7 @@
   "precedence": ["vendor", "bundled", "custom", "extension"],
   "custom": {},
   "frameworks": {"Spring": "spring"},
+  "download_timeout": 120,
   "extension_filename": "icon.svg",
   "bundled": {
     "source": "Simple Icons 16.41.0, https://simpleicons.org, CC0-1.0. Brand marks belong to their owners.",

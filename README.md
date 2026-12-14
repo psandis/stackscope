@@ -226,7 +226,7 @@ the dependency and look for `tech_acme_queue`. The folder name and manifest
 replaces it. A detector like the one above needs only JSON. An extension
 that includes `parser.py` requires `STACKSCOPE_ALLOW_CODE=1`, which you
 should set only for code you trust. Extension installation is file-based
-in 0.2.1. See the [extension design notes](docs/extensions.md) for the
+in 0.2.2. See the [extension design notes](docs/extensions.md) for the
 planned management commands.
 
 ## Storage

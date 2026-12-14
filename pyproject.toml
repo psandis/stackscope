@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stackscope"
-version = "0.2.1"
+dynamic = ["version"]
 description = "Lightweight architecture discovery and blueprinting CLI"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -17,6 +17,9 @@ stackscope = "stackscope.cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
+
+[tool.setuptools.dynamic]
+version = { attr = "stackscope.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]

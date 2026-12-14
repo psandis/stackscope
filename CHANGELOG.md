@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.2 - 2026-12-14 07:30 CET
+
+### Fixed
+
+- Lines go around boxes that were moved by hand, in the SVG view and the browser preview.
+
+### Changed
+
+- The box measures of the System view and of the browser preview are read from `diagram.json` and `style.json`. Drawings look the same.
+- The preview port and the icon download timeout are settings.
+- The version is written in one place, `src/stackscope/__init__.py`, and the package reads it from there.
+
 ## 0.2.1 - 2026-12-13 23:46 CET
 
 ### Added

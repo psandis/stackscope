@@ -7,7 +7,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .config import ICONS
+from .config import CONFIG, ICONS
 from .icons import fetch_pack, user_icon_directory
 from .model.persistence import build_default_view_state, load_blueprint, load_view_state, save_blueprint, save_view_state
 from .render import render_flow, render_html, render_json, render_markdown, render_mermaid, render_svg, render_system
@@ -43,7 +43,7 @@ def build_parser() -> argparse.ArgumentParser:
     preview_parser.add_argument("source", help="Directory to scan or saved blueprint/bundle JSON to load")
     preview_parser.add_argument("--view", help="Optional view-state JSON to load")
     preview_parser.add_argument("--host", default="127.0.0.1", help="Host to bind the preview server to")
-    preview_parser.add_argument("--port", type=int, default=5123, help="Port to bind the preview server to")
+    preview_parser.add_argument("--port", type=int, default=CONFIG["preview_port"], help="Port to bind the preview server to")
 
     query_parser = subparsers.add_parser("query", help="Query the inferred model")
     query_parser.add_argument("source", help="Directory to scan or saved blueprint/bundle JSON to load")
