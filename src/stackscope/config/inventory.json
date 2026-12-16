@@ -19,7 +19,7 @@
   "binary_probe_bytes": 8192,
   "max_text_bytes": 2000000,
   "supported_texts": {
-    "file_types": "File types (config/files.json):",
+    "file_types": "File types (language extensions):",
     "signals": "Text signals are searched in: {list}",
     "package_files": "Package files: {list}",
     "extensions": "Extensions ({count}):",
@@ -81,122 +81,30 @@
   "progress_seconds": 0.1,
   "progress_width": 24,
   "shown_folder_links": 40,
-  "about_aliases": "Shorthands a project declares for its own folders.",
-  "aliases": [
-    {
-      "files": [
-        "tsconfig.json",
-        "jsconfig.json"
-      ],
-      "pattern": "\"(?P<alias>[^\"*]*)\\*\"\\s*:\\s*\\[\\s*\"(?P<target>[^\"*]*)\\*\""
-    },
-    {
-      "files": [
-        "composer.json"
-      ],
-      "pattern": "\"(?P<alias>(?:\\w+\\\\\\\\)+)\"\\s*:\\s*\"(?P<target>[^\"]*)\""
-    }
+  "about_separators": "Marks that separate the parts of a name, written as a path with /.",
+  "separators": [
+    "::",
+    "\\"
   ],
-  "about_paths": "Ways of naming a file that a language has of its own. Bases are tried in order: . is the file's folder, {stem} a folder named like the file, {root} the nearest folder with a root marker.",
-  "root_markers": [
-    "Cargo.toml",
-    "Gemfile"
-  ],
-  "paths": [
-    {
-      "suffixes": [
-        ".rs"
-      ],
-      "pattern": "^\\s*(?:pub(?:\\([^)]*\\))?\\s+)?mod\\s+(\\w+)\\s*;",
-      "bases": [
-        ".",
-        "{stem}"
-      ]
-    },
-    {
-      "suffixes": [
-        ".rs"
-      ],
-      "pattern": "^\\s*(?:pub(?:\\([^)]*\\))?\\s+)?use\\s+crate::([\\w:]+)",
-      "bases": [
-        "{root}/src"
-      ],
-      "drop_trailing": true
-    },
-    {
-      "suffixes": [
-        ".rb"
-      ],
-      "pattern": "\\brequire_relative\\s*\\(?\\s*['\"]([^'\"]+)['\"]",
-      "bases": [
-        "."
-      ]
-    },
-    {
-      "suffixes": [
-        ".rb"
-      ],
-      "pattern": "^\\s*require\\s*\\(?\\s*['\"]([^'\"]+)['\"]",
-      "bases": [
-        "{root}/lib",
-        "{root}"
-      ]
-    }
-  ],
-  "about_declarations": "Languages where a name is used without saying which file it is in. A name declared once in its scope, written as a word outside comments and strings, refers to that file.",
-  "declarations": [
-    {
-      "suffixes": [
-        ".java"
-      ],
-      "scope": "folder",
-      "pattern": "\\b(?:class|interface|enum|record|@interface)\\s+([A-Z]\\w{2,})"
-    },
-    {
-      "suffixes": [
-        ".kt"
-      ],
-      "scope": "folder",
-      "pattern": "\\b(?:class|interface|object|typealias)\\s+([A-Z]\\w{2,})|^fun\\s+(?:<[^>]*>\\s*)?(\\w{3,})\\s*\\("
-    },
-    {
-      "suffixes": [
-        ".scala"
-      ],
-      "scope": "folder",
-      "pattern": "\\b(?:class|trait|object)\\s+([A-Z]\\w{2,})"
-    },
-    {
-      "suffixes": [
-        ".cs",
-        ".swift"
-      ],
-      "scope": "project",
-      "pattern": "\\b(?:class|interface|struct|record|enum|protocol)\\s+([A-Z]\\w{2,})"
-    },
-    {
-      "suffixes": [
-        ".go"
-      ],
-      "scope": "folder",
-      "pattern": "^func\\s+(\\w{3,})\\s*[\\(\\[]|^type\\s+(\\w{3,})"
-    },
-    {
-      "suffixes": [
-        ".rb"
-      ],
-      "scope": "project",
-      "pattern": "^\\s*(?:class|module)\\s+(?:[A-Z]\\w*::)*([A-Z]\\w{2,})"
-    }
-  ],
+  "tokens": {
+    "stem": "{stem}",
+    "root": "{root}"
+  },
   "ignored_names": [
     "main",
     "init"
   ],
   "not_code_pattern": "\"\"\"[\\s\\S]*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])*'|`[^`]*`|//[^\\n]*|/\\*[\\s\\S]*?\\*/|^\\s*(?:package|import|namespace|using)\\b[^\\n;{]*",
   "use_pattern": "(?<![\\w.])\\w{3,}\\b",
-  "about_end_comments": "Comments that can follow code on a line, per suffix. Strings are emptied first.",
-  "end_comments": {
-    ".rb": "#[^\\n]*"
-  }
+  "kilo": 1000,
+  "folder_scope": "folder",
+  "about_names": "A name alone, such as a package's, refers to it only on a line that imports or in a package file. A plain string or word is a file only when it is the path to it, from its own folder or the root.",
+  "import_line_pattern": "^\\s*(?:#\\s*)?(?:import|from|export|use|using|require|require_relative|include)\\b|\\brequire\\s*\\(|\\bimport\\s*\\(|\\bfrom\\s+[\"']",
+  "manifest_ignored_pattern": "<parent>[\\s\\S]*?</parent>|<dependencies>[\\s\\S]*?</dependencies>",
+  "about_uses": "A declared name counts as used only where the text before or after it shows that it stands for a type or is called.",
+  "use_before_pattern": "(?:\\bnew|\\bextends|\\bimplements|\\binherits|\\binclude|\\bextend|\\bis|\\bas|[:<,(&*|]|->)\\s*$",
+  "use_after_pattern": "^\\s*(?:[(.<\\[{>&*?]|::|[A-Za-z_]\\w*\\s*(?:[;=,(){:]|$))",
+  "context_window": 200,
+  "about_tails": "A path that is not exact still names a folder when exactly one folder ends with it: outside code, or in code when the path has this many parts.",
+  "tail_parts_in_code": 3
 }

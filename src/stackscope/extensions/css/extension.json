@@ -1,0 +1,27 @@
+{
+  "name": "css",
+  "title": "CSS",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "kind": "data",
+    "types": {
+      ".css": "CSS"
+    },
+    "comments": {
+      "block": [
+        [
+          "/*",
+          "*/"
+        ]
+      ],
+      "quotes": [
+        "\"",
+        "'"
+      ]
+    }
+  }
+}

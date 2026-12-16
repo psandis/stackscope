@@ -13,7 +13,11 @@
     ]
   },
   "rules": {
-    "provider_names": { "aws": "AWS", "azurerm": "Azure", "google": "Google Cloud" },
+    "provider_names": {
+      "aws": "AWS",
+      "azurerm": "Azure",
+      "google": "Google Cloud"
+    },
     "patterns": {
       "provider": "provider\\s+\"([a-z0-9_]+)\"",
       "resource": "resource\\s+\"([a-z0-9_]+)\"\\s+\"([A-Za-z0-9_-]+)\"",
@@ -50,5 +54,30 @@
         "type": "service"
       }
     ]
+  },
+  "language": {
+    "kind": "config",
+    "types": {
+      ".tf": "Terraform"
+    },
+    "comments": {
+      "line": [
+        "#",
+        "//"
+      ],
+      "keep": [
+        "#["
+      ],
+      "block": [
+        [
+          "/*",
+          "*/"
+        ]
+      ],
+      "quotes": [
+        "\"",
+        "'"
+      ]
+    }
   }
 }

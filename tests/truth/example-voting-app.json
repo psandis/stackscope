@@ -1,0 +1,139 @@
+{
+  "project": "dockersamples/example-voting-app",
+  "read": "2026-12-16, by hand from the sources, before any change to the readers",
+  "components": [
+    "vote",
+    "result",
+    "worker",
+    "seed",
+    "redis",
+    "db"
+  ],
+  "connections": [
+    {
+      "from": "vote",
+      "to": "redis",
+      "kind": "database",
+      "source": "vote/app.py:21",
+      "target": "docker-compose.yml:54"
+    },
+    {
+      "from": "worker",
+      "to": "redis",
+      "kind": "database",
+      "source": "worker/Program.cs:20",
+      "target": "docker-compose.yml:54"
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "kind": "database",
+      "source": "worker/Program.cs:19",
+      "target": "docker-compose.yml:64"
+    },
+    {
+      "from": "result",
+      "to": "db",
+      "kind": "database",
+      "source": "result/server.js:21",
+      "target": "docker-compose.yml:64"
+    },
+    {
+      "from": "seed",
+      "to": "vote",
+      "kind": "call",
+      "source": "seed-data/generate-votes.sh:4",
+      "target": "docker-compose.yml:6"
+    }
+  ],
+  "built_from": [
+    {
+      "component": "vote",
+      "folder": "vote",
+      "source": "docker-compose.yml:8"
+    },
+    {
+      "component": "result",
+      "folder": "result",
+      "source": "docker-compose.yml:28"
+    },
+    {
+      "component": "worker",
+      "folder": "worker",
+      "source": "docker-compose.yml:45"
+    },
+    {
+      "component": "seed",
+      "folder": "seed-data",
+      "source": "docker-compose.yml:82"
+    }
+  ],
+  "file_references": [
+    {
+      "from": "result/views/index.html",
+      "to": "result/views/socket.io.js",
+      "line": 39
+    },
+    {
+      "from": "result/views/index.html",
+      "to": "result/views/angular.min.js",
+      "line": 40
+    },
+    {
+      "from": "result/views/index.html",
+      "to": "result/views/app.js",
+      "line": 41
+    },
+    {
+      "from": "result/server.js",
+      "to": "result/views/index.html",
+      "line": 71
+    },
+    {
+      "from": "vote/app.py",
+      "to": "vote/templates/index.html",
+      "line": 40
+    },
+    {
+      "from": "docker-compose.yml",
+      "to": "healthchecks/redis.sh",
+      "line": 59
+    },
+    {
+      "from": "docker-compose.yml",
+      "to": "healthchecks/postgres.sh",
+      "line": 73
+    },
+    {
+      "from": "seed-data/Dockerfile",
+      "to": "seed-data/make-data.py",
+      "line": 14
+    },
+    {
+      "from": "seed-data/Dockerfile",
+      "to": "seed-data/generate-votes.sh",
+      "line": 16
+    },
+    {
+      "from": "vote/Dockerfile",
+      "to": "vote/app.py",
+      "line": 20
+    },
+    {
+      "from": "result/Dockerfile",
+      "to": "result/server.js",
+      "line": 25
+    },
+    {
+      "from": "vote/Dockerfile",
+      "to": "vote/requirements.txt",
+      "line": 13
+    }
+  ],
+  "must_not": [
+    "healthchecks/redis.sh is not the redis component",
+    "healthchecks/postgres.sh is not the db component",
+    "a workflow builds only the folder its context names"
+  ],
+  "not_covered": "the test setup (result/tests, result/docker-compose.test.yml), stylesheets, the Kubernetes and swarm files (same services, images instead of folders)"
+}

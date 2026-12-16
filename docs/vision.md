@@ -4,7 +4,7 @@ Stackscope should let an architect point at a repo, scan what is there, and draw
 
 ## Product Principles
 
-- Prefer fast inference over perfect completeness.
+- Show only what a file says. A missing line is better than an invented one.
 - Keep the internal model small and explainable.
 - Make drawing a first-class outcome, not a side effect.
 - Derive multiple outputs from one model.

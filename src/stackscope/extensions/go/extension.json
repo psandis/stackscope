@@ -1,0 +1,44 @@
+{
+  "name": "go",
+  "title": "Go",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "kind": "code",
+    "types": {
+      ".go": "Go"
+    },
+    "comments": {
+      "line": [
+        "//"
+      ],
+      "block": [
+        [
+          "/*",
+          "*/"
+        ]
+      ],
+      "quotes": [
+        "\"",
+        "'",
+        "`"
+      ]
+    },
+    "declarations": [
+      {
+        "scope": "folder",
+        "pattern": "^func\\s+(\\w{3,})\\s*[\\(\\[]|^type\\s+(\\w{3,})"
+      }
+    ],
+    "env_reads": [
+      "\\b(?:Getenv|LookupEnv)\\s*\\(\\s*\"(?P<name>[A-Z][A-Z0-9_]+)"
+    ],
+    "constants": [
+      "func\\s+(?P<name>\\w+)\\(\\)\\s*string\\s*\\{[^}]{0,200}?Getenv\\(\\s*\"(?P<setting>\\w+)\"\\s*\\)[^}]{0,200}?\\}[^}]{0,100}?return\\s+(?P<quote>\")(?P<value>[\\w.-]+)\"",
+      "(?m)^\\s*(?:var\\s+)?(?P<name>[A-Za-z_]\\w*)\\s*=\\s*(?P<alias>[a-z]\\w*)\\(\\)"
+    ]
+  }
+}

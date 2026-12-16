@@ -11,10 +11,12 @@ from ..config import STYLE
 from .style import component_display_name
 from .style import component_provider
 from .style import icon_data_uri
+from ..model.summary import summarised
 from .template import fill_fragment, fill_preview, script_json
 
 
 def render_html(blueprint: Blueprint, view_state: ViewState | None = None) -> str:
+    blueprint = summarised(blueprint)
     title = escape(f"Stackscope Architecture: {blueprint.name}")
     summary = escape(
         f"{len(blueprint.components)} components, {len(blueprint.relationships)} relationships"

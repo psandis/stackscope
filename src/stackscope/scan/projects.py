@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import posixpath
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -19,6 +20,23 @@ def group_by_project(root_path: Path, files: Iterable[Path]) -> dict[Path, list[
             cache[path.parent] = _project_root(root_path, path.parent)
         groups.setdefault(cache[path.parent], []).append(path)
     return groups
+
+
+def project_lookup(root_path: Path):
+    """A function that tells which project a path of the scan belongs to, by the same rule as grouping.
+
+    The path is relative to the scan root. For a folder, the folder itself is looked up, for a file
+    the folder it is in.
+    """
+    cache: dict[Path, Path] = {}
+
+    def project_of(relative: str, folder: bool) -> Path:
+        directory = root_path / (relative if folder else posixpath.dirname(relative))
+        if directory not in cache:
+            cache[directory] = _project_root(root_path, directory)
+        return cache[directory]
+
+    return project_of
 
 
 def _project_root(root_path: Path, directory: Path) -> Path:

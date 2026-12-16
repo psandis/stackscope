@@ -19,7 +19,7 @@ def scan(blueprint: Blueprint, source_path: str, text: str, rules: dict) -> None
         reference = _match_rule(key.upper(), rules)
         if reference is not None:
             name, component_type = reference
-            component = _attach(blueprint, name, value, source_path, component_type)
+            component = _attach(blueprint, name, value, source_path, component_type, key.strip())
             _record_facts(component, value, source_path, number)
 
 
@@ -38,7 +38,7 @@ def _match_rule(key_upper: str, rules: dict) -> tuple[str, str] | None:
     return None
 
 
-def _attach(blueprint: Blueprint, name: str, value: str, source_path: str, component_type: str) -> Component:
+def _attach(blueprint: Blueprint, name: str, value: str, source_path: str, component_type: str, variable: str) -> Component:
     target = _resolve(blueprint, name, value, component_type)
     if target is None:
         target = blueprint.add_component(
@@ -54,7 +54,7 @@ def _attach(blueprint: Blueprint, name: str, value: str, source_path: str, compo
     else:
         target.tags = sorted(set(target.tags) | {"env"})
 
-    blueprint.add_evidence("env_reference", source_path, {"name": name, "component_id": target.id})
+    blueprint.add_evidence("env_reference", source_path, {"name": name, "component_id": target.id, "variable": variable})
     return target
 
 

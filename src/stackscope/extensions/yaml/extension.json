@@ -1,0 +1,34 @@
+{
+  "name": "yaml",
+  "title": "YAML",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "kind": "config",
+    "types": {
+      ".yml": "YAML",
+      ".yaml": "YAML"
+    },
+    "comments": {
+      "line": [
+        "#"
+      ],
+      "spaced": true,
+      "quotes": [
+        "\"",
+        "'"
+      ]
+    },
+    "paths": [
+      {
+        "pattern": "^\\s*test:\\s*\\[?[\"']?/([\\w./-]+\\.sh)\\b",
+        "bases": [
+          "."
+        ]
+      }
+    ]
+  }
+}

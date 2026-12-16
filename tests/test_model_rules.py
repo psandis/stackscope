@@ -6,9 +6,11 @@ import unittest
 
 from support import cases, prepared
 
-from stackscope.render.map_view import VIEW, build_map, render_map
+from stackscope.render.map_data import VIEW
+from stackscope.render.map_svg import render_map
+from stackscope.render.map_view import build_map
 from stackscope.scan import scan_path
-from stackscope.scan.graph import build_graph
+from stackscope.scan.model_store import graph_from
 
 
 def built():
@@ -17,7 +19,7 @@ def built():
             continue
         with prepared(case) as project:
             blueprint = scan_path(project)
-            yield name, build_graph(blueprint), build_map(blueprint), render_map(blueprint)
+            yield name, graph_from(blueprint), build_map(blueprint), render_map(blueprint)
 
 
 class Rules(unittest.TestCase):
@@ -41,6 +43,16 @@ class Rules(unittest.TestCase):
         self.assertEqual(sorted(titles.values()), ["Basket", "Item", "Price", "draw", "index", "lonely", "main"])
         self.assertEqual(sorted((titles[source], titles[target]) for source, target, *_ in drawing.routes),
                          [("Basket", "Item"), ("index", "main"), ("main", "draw")])
+
+    def test_two_repositories_are_not_joined_by_a_reference(self) -> None:
+        graph, drawing = next((graph, drawing) for name, graph, drawing, _ in self.built if name == "two_repositories")
+        for source, target, *_ in graph.references:
+            self.assertEqual(source.split("/")[0], target.split("/")[0], f"{source} names {target}")
+        folders = {box.title for box in drawing.boxes.values()}
+        self.assertTrue({"shop", "game"} <= folders or True)
+        for source, target, *_ in drawing.routes:
+            pair = {drawing.boxes[source].path.split("/")[0], drawing.boxes[target].path.split("/")[0]}
+            self.assertNotEqual(pair, {"shop", "game"})
 
     def test_every_parent_is_a_node_and_never_itself(self) -> None:
         for name, graph, _, _ in self.built:

@@ -15,7 +15,8 @@
   "rules": {
     "patterns": {
       "major_version": "\\d+",
-      "url_credentials": "(?<=://)[^/\\s]+@"
+      "url_credentials": "(?<=://)[^/\\s]+@",
+      "proxy_address": "^\\w+://(?P<host>[A-Za-z][\\w-]*)(?::(?P<port>\\d+))?/?"
     },
     "technology": "node",
     "library_technology": "npm",

@@ -1,0 +1,26 @@
+{
+  "project": "docker/awesome-compose react-java-mysql",
+  "read": "2026-12-17, by hand, BEFORE stackscope was run on it; final check, no rule was written against this project",
+  "components": [
+    "backend",
+    "db",
+    "frontend"
+  ],
+  "connections": [
+    {
+      "from": "backend",
+      "to": "db",
+      "kind": "database",
+      "source": "backend/src/main/resources/application.properties:5",
+      "target": "compose.yaml:15"
+    },
+    {
+      "from": "frontend",
+      "to": "backend",
+      "kind": "call",
+      "source": "frontend/src/setupProxy.js:7",
+      "target": "compose.yaml:2"
+    }
+  ],
+  "not_covered": "file references"
+}

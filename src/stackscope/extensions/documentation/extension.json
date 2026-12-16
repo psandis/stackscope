@@ -1,0 +1,18 @@
+{
+  "name": "documentation",
+  "title": "Documentation files",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "kind": "documentation",
+    "types": {
+      ".md": "Markdown",
+      ".txt": "Text",
+      ".rst": "reStructuredText",
+      ".adoc": "AsciiDoc"
+    }
+  }
+}

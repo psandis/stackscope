@@ -15,7 +15,9 @@
     "facts",
     "detect",
     "connection",
-    "icon"
+    "icon",
+    "language",
+    "messaging"
   ],
   "types": [
     "queue",
@@ -39,5 +41,39 @@
   },
   "kind_titles": {
     "queue": "Message broker"
-  }
+  },
+  "language_kinds": [
+    "code",
+    "config",
+    "data",
+    "documentation"
+  ],
+  "language_fields": [
+    "kind",
+    "types",
+    "comments",
+    "declarations",
+    "paths",
+    "aliases",
+    "root_markers",
+    "end_comment",
+    "env_reads",
+    "address_calls",
+    "member_imports",
+    "names",
+    "constants"
+  ],
+  "declaration_scopes": [
+    "folder",
+    "project"
+  ],
+  "messaging_fields": [
+    "uses_it",
+    "publishes",
+    "consumes",
+    "declares"
+  ],
+  "messaging_text_fields": [
+    "topic_technology"
+  ]
 }

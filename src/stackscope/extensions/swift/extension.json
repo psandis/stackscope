@@ -1,0 +1,36 @@
+{
+  "name": "swift",
+  "title": "Swift",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "kind": "code",
+    "types": {
+      ".swift": "Swift"
+    },
+    "comments": {
+      "line": [
+        "//"
+      ],
+      "block": [
+        [
+          "/*",
+          "*/"
+        ]
+      ],
+      "quotes": [
+        "\"",
+        "'"
+      ]
+    },
+    "declarations": [
+      {
+        "scope": "project",
+        "pattern": "\\b(?:class|interface|struct|record|enum|protocol)\\s+([A-Z]\\w{2,})"
+      }
+    ]
+  }
+}

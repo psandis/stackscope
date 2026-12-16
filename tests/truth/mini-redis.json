@@ -1,0 +1,424 @@
+{
+  "project": "tokio-rs/mini-redis",
+  "read": "2026-12-16, by hand from the sources, before any change to the readers",
+  "rule": "a reference goes to the file that defines the name, also through a re-export",
+  "components": [],
+  "connections": [],
+  "file_references": [
+    {
+      "from": "src/lib.rs",
+      "to": "src/clients/mod.rs",
+      "line": 28
+    },
+    {
+      "from": "src/lib.rs",
+      "to": "src/cmd/mod.rs",
+      "line": 31
+    },
+    {
+      "from": "src/lib.rs",
+      "to": "src/connection.rs",
+      "line": 34
+    },
+    {
+      "from": "src/lib.rs",
+      "to": "src/frame.rs",
+      "line": 37
+    },
+    {
+      "from": "src/lib.rs",
+      "to": "src/db.rs",
+      "line": 40
+    },
+    {
+      "from": "src/lib.rs",
+      "to": "src/parse.rs",
+      "line": 44
+    },
+    {
+      "from": "src/lib.rs",
+      "to": "src/server.rs",
+      "line": 47
+    },
+    {
+      "from": "src/lib.rs",
+      "to": "src/shutdown.rs",
+      "line": 49
+    },
+    {
+      "from": "src/clients/mod.rs",
+      "to": "src/clients/client.rs",
+      "line": 1
+    },
+    {
+      "from": "src/clients/mod.rs",
+      "to": "src/clients/blocking_client.rs",
+      "line": 4
+    },
+    {
+      "from": "src/clients/mod.rs",
+      "to": "src/clients/buffered_client.rs",
+      "line": 7
+    },
+    {
+      "from": "src/cmd/mod.rs",
+      "to": "src/cmd/get.rs",
+      "line": 1
+    },
+    {
+      "from": "src/cmd/mod.rs",
+      "to": "src/cmd/publish.rs",
+      "line": 4
+    },
+    {
+      "from": "src/cmd/mod.rs",
+      "to": "src/cmd/set.rs",
+      "line": 7
+    },
+    {
+      "from": "src/cmd/mod.rs",
+      "to": "src/cmd/subscribe.rs",
+      "line": 10
+    },
+    {
+      "from": "src/cmd/mod.rs",
+      "to": "src/cmd/ping.rs",
+      "line": 13
+    },
+    {
+      "from": "src/cmd/mod.rs",
+      "to": "src/cmd/unknown.rs",
+      "line": 16
+    },
+    {
+      "from": "src/cmd/mod.rs",
+      "to": "src/connection.rs",
+      "line": 19
+    },
+    {
+      "from": "src/cmd/mod.rs",
+      "to": "src/db.rs",
+      "line": 19
+    },
+    {
+      "from": "src/cmd/mod.rs",
+      "to": "src/frame.rs",
+      "line": 19
+    },
+    {
+      "from": "src/cmd/mod.rs",
+      "to": "src/parse.rs",
+      "line": 19
+    },
+    {
+      "from": "src/cmd/mod.rs",
+      "to": "src/shutdown.rs",
+      "line": 19
+    },
+    {
+      "from": "src/cmd/get.rs",
+      "to": "src/connection.rs",
+      "line": 1
+    },
+    {
+      "from": "src/cmd/get.rs",
+      "to": "src/db.rs",
+      "line": 1
+    },
+    {
+      "from": "src/cmd/get.rs",
+      "to": "src/frame.rs",
+      "line": 1
+    },
+    {
+      "from": "src/cmd/get.rs",
+      "to": "src/parse.rs",
+      "line": 1
+    },
+    {
+      "from": "src/cmd/publish.rs",
+      "to": "src/connection.rs",
+      "line": 1
+    },
+    {
+      "from": "src/cmd/publish.rs",
+      "to": "src/db.rs",
+      "line": 1
+    },
+    {
+      "from": "src/cmd/publish.rs",
+      "to": "src/frame.rs",
+      "line": 1
+    },
+    {
+      "from": "src/cmd/publish.rs",
+      "to": "src/parse.rs",
+      "line": 1
+    },
+    {
+      "from": "src/cmd/set.rs",
+      "to": "src/parse.rs",
+      "line": 1
+    },
+    {
+      "from": "src/cmd/set.rs",
+      "to": "src/connection.rs",
+      "line": 2
+    },
+    {
+      "from": "src/cmd/set.rs",
+      "to": "src/db.rs",
+      "line": 2
+    },
+    {
+      "from": "src/cmd/set.rs",
+      "to": "src/frame.rs",
+      "line": 2
+    },
+    {
+      "from": "src/cmd/subscribe.rs",
+      "to": "src/parse.rs",
+      "line": 1
+    },
+    {
+      "from": "src/cmd/subscribe.rs",
+      "to": "src/cmd/unknown.rs",
+      "line": 1
+    },
+    {
+      "from": "src/cmd/subscribe.rs",
+      "to": "src/cmd/mod.rs",
+      "line": 2
+    },
+    {
+      "from": "src/cmd/subscribe.rs",
+      "to": "src/connection.rs",
+      "line": 2
+    },
+    {
+      "from": "src/cmd/subscribe.rs",
+      "to": "src/db.rs",
+      "line": 2
+    },
+    {
+      "from": "src/cmd/subscribe.rs",
+      "to": "src/frame.rs",
+      "line": 2
+    },
+    {
+      "from": "src/cmd/subscribe.rs",
+      "to": "src/shutdown.rs",
+      "line": 2
+    },
+    {
+      "from": "src/cmd/ping.rs",
+      "to": "src/connection.rs",
+      "line": 1
+    },
+    {
+      "from": "src/cmd/ping.rs",
+      "to": "src/frame.rs",
+      "line": 1
+    },
+    {
+      "from": "src/cmd/ping.rs",
+      "to": "src/parse.rs",
+      "line": 1
+    },
+    {
+      "from": "src/cmd/unknown.rs",
+      "to": "src/connection.rs",
+      "line": 1
+    },
+    {
+      "from": "src/cmd/unknown.rs",
+      "to": "src/frame.rs",
+      "line": 1
+    },
+    {
+      "from": "src/connection.rs",
+      "to": "src/frame.rs",
+      "line": 1
+    },
+    {
+      "from": "src/parse.rs",
+      "to": "src/frame.rs",
+      "line": 1
+    },
+    {
+      "from": "src/server.rs",
+      "to": "src/cmd/mod.rs",
+      "line": 6
+    },
+    {
+      "from": "src/server.rs",
+      "to": "src/connection.rs",
+      "line": 6
+    },
+    {
+      "from": "src/server.rs",
+      "to": "src/db.rs",
+      "line": 6
+    },
+    {
+      "from": "src/server.rs",
+      "to": "src/shutdown.rs",
+      "line": 6
+    },
+    {
+      "from": "src/clients/client.rs",
+      "to": "src/cmd/get.rs",
+      "line": 5
+    },
+    {
+      "from": "src/clients/client.rs",
+      "to": "src/cmd/ping.rs",
+      "line": 5
+    },
+    {
+      "from": "src/clients/client.rs",
+      "to": "src/cmd/publish.rs",
+      "line": 5
+    },
+    {
+      "from": "src/clients/client.rs",
+      "to": "src/cmd/set.rs",
+      "line": 5
+    },
+    {
+      "from": "src/clients/client.rs",
+      "to": "src/cmd/subscribe.rs",
+      "line": 5
+    },
+    {
+      "from": "src/clients/client.rs",
+      "to": "src/connection.rs",
+      "line": 6
+    },
+    {
+      "from": "src/clients/client.rs",
+      "to": "src/frame.rs",
+      "line": 6
+    },
+    {
+      "from": "src/clients/blocking_client.rs",
+      "to": "src/clients/client.rs",
+      "line": 10
+    },
+    {
+      "from": "src/clients/buffered_client.rs",
+      "to": "src/clients/client.rs",
+      "line": 1
+    },
+    {
+      "from": "src/bin/cli.rs",
+      "to": "src/clients/client.rs",
+      "line": 1
+    },
+    {
+      "from": "src/bin/cli.rs",
+      "to": "src/lib.rs",
+      "line": 1
+    },
+    {
+      "from": "src/bin/server.rs",
+      "to": "src/server.rs",
+      "line": 9
+    },
+    {
+      "from": "src/bin/server.rs",
+      "to": "src/lib.rs",
+      "line": 9
+    },
+    {
+      "from": "src/connection.rs",
+      "to": "src/lib.rs",
+      "line": 56
+    },
+    {
+      "from": "src/cmd/mod.rs",
+      "to": "src/lib.rs",
+      "line": 44
+    },
+    {
+      "from": "src/cmd/get.rs",
+      "to": "src/lib.rs",
+      "line": 50
+    },
+    {
+      "from": "src/cmd/ping.rs",
+      "to": "src/lib.rs",
+      "line": 42
+    },
+    {
+      "from": "src/cmd/publish.rs",
+      "to": "src/lib.rs",
+      "line": 50
+    },
+    {
+      "from": "src/cmd/set.rs",
+      "to": "src/lib.rs",
+      "line": 80
+    },
+    {
+      "from": "src/cmd/subscribe.rs",
+      "to": "src/lib.rs",
+      "line": 61
+    },
+    {
+      "from": "src/cmd/unknown.rs",
+      "to": "src/lib.rs",
+      "line": 29
+    },
+    {
+      "from": "src/server.rs",
+      "to": "src/lib.rs",
+      "line": 216
+    },
+    {
+      "from": "src/clients/client.rs",
+      "to": "src/lib.rs",
+      "line": 76
+    },
+    {
+      "from": "src/clients/blocking_client.rs",
+      "to": "src/lib.rs",
+      "line": 71
+    },
+    {
+      "from": "src/clients/buffered_client.rs",
+      "to": "src/lib.rs",
+      "line": 2
+    },
+    {
+      "from": "src/frame.rs",
+      "to": "src/lib.rs",
+      "line": 28
+    },
+    {
+      "from": "src/parse.rs",
+      "to": "src/lib.rs",
+      "line": 29
+    },
+    {
+      "from": "Cargo.toml",
+      "to": "README.md",
+      "line": 7
+    },
+    {
+      "from": "Cargo.toml",
+      "to": "src/bin/cli.rs",
+      "line": 17
+    },
+    {
+      "from": "Cargo.toml",
+      "to": "src/bin/server.rs",
+      "line": 21
+    }
+  ],
+  "must_not": [
+    "the module paths of the crates bytes, tokio, std and tracing are not files of this project"
+  ],
+  "not_covered": "tests and examples",
+  "corrected": "2026-12-16, after the first measurement: references the first reading missed, each checked against its source line"
+}

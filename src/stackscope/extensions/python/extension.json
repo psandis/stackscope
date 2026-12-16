@@ -1,0 +1,43 @@
+{
+  "name": "python",
+  "title": "Python",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "kind": "code",
+    "types": {
+      ".py": "Python"
+    },
+    "comments": {
+      "line": [
+        "#"
+      ],
+      "quotes": [
+        "\"",
+        "'"
+      ]
+    },
+    "env_reads": [
+      "environ(?:\\.get)?\\s*[\\(\\[]\\s*[\"'](?P<name>[A-Z][A-Z0-9_]+)",
+      "getenv\\s*\\(\\s*[\"'](?P<name>[A-Z][A-Z0-9_]+)"
+    ],
+    "address_calls": [
+      "\\b\\w*(?:Redis|Client|Connection|connect)\\w*\\([^()\\n]*?\\bhost\\s*=\\s*[\"'](?P<host>[A-Za-z][\\w-]*)[\"']",
+      "\\bdef\\s+\\w+\\([^)\\n]*?\\bhost\\s*=\\s*[\"'](?P<host>[A-Za-z][\\w-]*)[\"']"
+    ],
+    "paths": [
+      {
+        "pattern": "\\brender_template\\(\\s*[\"']([^\"']+)[\"']",
+        "bases": [
+          "templates"
+        ]
+      }
+    ],
+    "constants": [
+      "(?P<name>\\b[A-Za-z_]\\w*)\\s*=\\s*(?:os\\.)?(?:getenv|environ\\.get)\\(\\s*[\"'](?P<setting>\\w+)[\"']\\s*,\\s*(?P<quote>[\"'])(?P<value>[\\w.-]+)(?P=quote)"
+    ]
+  }
+}

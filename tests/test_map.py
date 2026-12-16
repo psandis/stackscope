@@ -6,7 +6,8 @@ import unittest
 
 from support import cases, prepared
 
-from stackscope.render.map_view import VIEW, build_map
+from stackscope.render.map_data import VIEW
+from stackscope.render.map_view import build_map
 from stackscope.scan import scan_path
 
 

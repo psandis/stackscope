@@ -1,0 +1,34 @@
+{
+  "name": "c_family",
+  "title": "C, C++ and Objective-C",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "kind": "code",
+    "types": {
+      ".c": "C",
+      ".h": "C header",
+      ".cpp": "C++",
+      ".hpp": "C++ header",
+      ".m": "Objective-C"
+    },
+    "comments": {
+      "line": [
+        "//"
+      ],
+      "block": [
+        [
+          "/*",
+          "*/"
+        ]
+      ],
+      "quotes": [
+        "\"",
+        "'"
+      ]
+    }
+  }
+}

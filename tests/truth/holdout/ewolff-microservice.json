@@ -1,0 +1,64 @@
+{
+  "project": "ewolff/microservice",
+  "read": "2026-12-17, by hand, BEFORE stackscope was run on it; no rule was written against this project",
+  "components": [
+    "eureka",
+    "customer",
+    "catalog",
+    "order",
+    "zuul",
+    "turbine"
+  ],
+  "connections": [
+    {
+      "from": "customer",
+      "to": "eureka",
+      "kind": "call",
+      "source": "microservice-demo/microservice-demo-customer/src/main/resources/application.properties:6",
+      "target": "docker/docker-compose.yml:2"
+    },
+    {
+      "from": "catalog",
+      "to": "eureka",
+      "kind": "call",
+      "source": "microservice-demo/microservice-demo-catalog/src/main/resources/application.properties:6",
+      "target": "docker/docker-compose.yml:2"
+    },
+    {
+      "from": "order",
+      "to": "eureka",
+      "kind": "call",
+      "source": "microservice-demo/microservice-demo-order/src/main/resources/application.properties:6",
+      "target": "docker/docker-compose.yml:2"
+    },
+    {
+      "from": "zuul",
+      "to": "eureka",
+      "kind": "call",
+      "source": "microservice-demo/microservice-demo-zuul-server/src/main/resources/bootstrap.yml:11",
+      "target": "docker/docker-compose.yml:2"
+    },
+    {
+      "from": "turbine",
+      "to": "eureka",
+      "kind": "call",
+      "source": "microservice-demo/microservice-demo-turbine-server/src/main/resources/application.yml:7",
+      "target": "docker/docker-compose.yml:2"
+    },
+    {
+      "from": "order",
+      "to": "customer",
+      "kind": "call",
+      "source": "microservice-demo/microservice-demo-order/src/main/java/com/ewolff/microservice/order/clients/CustomerClient.java:43",
+      "target": "docker/docker-compose.yml:6"
+    },
+    {
+      "from": "order",
+      "to": "catalog",
+      "kind": "call",
+      "source": "microservice-demo/microservice-demo-order/src/main/java/com/ewolff/microservice/order/clients/CatalogClient.java:44",
+      "target": "docker/docker-compose.yml:10"
+    }
+  ],
+  "not_covered": "file references; routes zuul takes at run time from the registry"
+}

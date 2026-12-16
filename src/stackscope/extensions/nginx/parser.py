@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import posixpath
 import re
 
 from stackscope.model import Blueprint, Component, Relationship
@@ -8,7 +9,11 @@ from stackscope.utils import line_of, located, slugify
 
 def scan(blueprint: Blueprint, source_path: str, text: str, rules: dict) -> None:
     patterns = rules["patterns"]
-    gateway_id = rules["id"]
+    # A second configuration in another folder is another gateway.
+    gateway_id, folder = rules["id"], posixpath.dirname(source_path)
+    first = blueprint.components.get(gateway_id)
+    if first is not None and posixpath.dirname(first.source_path or "") != folder:
+        gateway_id = f"{gateway_id}_{slugify(folder or 'root')}"
     listens = list(re.finditer(patterns["listen"], text, flags=re.MULTILINE))
     first_line = line_of(text, listens[0].start(1)) if listens else 1
     upstream_ports = {slugify(name): int(port) for name, port in re.findall(patterns["upstream_port"], text)}
@@ -25,8 +30,23 @@ def scan(blueprint: Blueprint, source_path: str, text: str, rules: dict) -> None
         )
     )
 
+    # A group of several servers is a name inside this file, not a thing of its own: the gateway reaches each one.
+    groups = set()
+    for block in re.finditer(patterns["upstream_block"], text):
+        members = list(re.finditer(patterns["upstream_member"], block.group(2), flags=re.MULTILINE))
+        if len({member.group(1) for member in members}) < 2:
+            continue
+        groups.add(slugify(block.group(1)))
+        for member in members:
+            number = line_of(text, block.start(2) + member.start(1))
+            port = int(member.group(2)) if member.group(2) else None
+            blueprint.add_relationship(Relationship(source=gateway_id, target=slugify(member.group(1)), type="routes_to",
+                                                    label="routes_to", metadata=_link(source_path, number, port, rules)))
+
     for match in re.finditer(patterns["upstream"], text):
         upstream = match.group(1)
+        if slugify(upstream) in groups:
+            continue
         upstream_id = slugify(upstream)
         number = line_of(text, match.start())
         blueprint.add_component(
@@ -48,6 +68,8 @@ def scan(blueprint: Blueprint, source_path: str, text: str, rules: dict) -> None
     for match in re.finditer(patterns["proxy_pass"], text):
         host, _, explicit = match.group(1).partition(":")
         target_id = slugify(host)
+        if target_id in groups:
+            continue
         port = int(explicit) if explicit.isdigit() else upstream_ports.get(target_id)
         link = _link(source_path, line_of(text, match.start()), port, rules)
         blueprint.add_relationship(

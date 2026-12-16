@@ -1,0 +1,63 @@
+{
+  "name": "javascript",
+  "title": "JavaScript and TypeScript",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "kind": "code",
+    "types": {
+      ".ts": "TypeScript",
+      ".tsx": "TypeScript",
+      ".js": "JavaScript",
+      ".jsx": "JavaScript",
+      ".mjs": "JavaScript",
+      ".cjs": "JavaScript"
+    },
+    "comments": {
+      "line": [
+        "//"
+      ],
+      "block": [
+        [
+          "/*",
+          "*/"
+        ]
+      ],
+      "quotes": [
+        "\"",
+        "'",
+        "`"
+      ]
+    },
+    "aliases": [
+      {
+        "files": [
+          "tsconfig.json",
+          "jsconfig.json"
+        ],
+        "pattern": "\"(?P<alias>[^\"*]*)\\*\"\\s*:\\s*\\[\\s*\"(?P<target>[^\"*]*)\\*\""
+      }
+    ],
+    "env_reads": [
+      "process\\.env\\.(?P<name>[A-Z][A-Z0-9_]+)",
+      "process\\.env\\[\\s*[\"'](?P<name>[A-Z][A-Z0-9_]+)"
+    ],
+    "address_calls": [
+      "\\b(?:createClient|connect|new\\s+\\w*(?:Redis|Pool|Client))\\s*\\(\\s*\\{[^{}]*?\\bhost\\s*:\\s*[\"'](?P<host>[A-Za-z][\\w-]*)[\"']"
+    ],
+    "paths": [
+      {
+        "pattern": "__dirname\\s*\\+\\s*[\"']/([^\"']+)[\"']",
+        "bases": [
+          "."
+        ]
+      }
+    ],
+    "constants": [
+      "(?P<name>\\b[A-Za-z_]\\w*)\\s*=\\s*process\\.env\\.(?P<setting>\\w+)\\s*(?:\\|\\||\\?\\?)\\s*(?P<quote>[\"'])(?P<value>[\\w.-]+)(?P=quote)"
+    ]
+  }
+}

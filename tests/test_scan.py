@@ -6,6 +6,7 @@ import unittest
 
 from support import cases, prepared
 
+from stackscope.model.summary import summarised
 from stackscope.scan import query_blueprint, scan_path
 
 
@@ -25,7 +26,7 @@ class ScanResult(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, case["error"]):
                         scan_path(project)
                     continue
-                blueprint = scan_path(project)
+                blueprint = summarised(scan_path(project))
 
                 # Exact sets: something missing and something invented both fail.
                 self.assertEqual(sorted(blueprint.components), sorted(case["components"]))

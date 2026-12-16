@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import posixpath
 import re
 
 from ..config import CONFIG
 from ..model import Blueprint, Component, Relationship
+from ..model.vocabulary import COMPONENT, LINK, TAG
 
 
 def reconcile_components(blueprint: Blueprint) -> None:
@@ -14,7 +16,7 @@ def reconcile_components(blueprint: Blueprint) -> None:
     mergeable = [
         component
         for component in blueprint.components.values()
-        if component.type in {"application", "service"}
+        if component.type in {COMPONENT.application, COMPONENT.service}
     ]
 
     by_stem: dict[str, list[Component]] = {}
@@ -22,7 +24,10 @@ def reconcile_components(blueprint: Blueprint) -> None:
         by_stem.setdefault(_normalized_stem(component.name), []).append(component)
 
     for stem, group in list(by_stem.items()):
-        if len(group) < 2:
+        # Two packages, each with a package file of its own in its own folder, are two things.
+        packages = {posixpath.dirname(item.source_path or "") for item in group
+                    if set(item.tags) & {TAG.package_manifest, TAG.build_file}}
+        if len(group) < 2 or len(packages) > 1:
             continue
         canonical_id = _select_canonical_component(group, project_stem)
         for component in list(group):
@@ -36,7 +41,7 @@ def reconcile_components(blueprint: Blueprint) -> None:
     generic_ids = [
         component.id
         for component in list(blueprint.components.values())
-        if component.type in {"application", "service"}
+        if component.type in {COMPONENT.application, COMPONENT.service}
         and component.id != project_candidate.id
         and _normalized_stem(component.name) in generic_names
     ]
@@ -46,7 +51,7 @@ def reconcile_components(blueprint: Blueprint) -> None:
     upstream_ids = [
         component.id
         for component in list(blueprint.components.values())
-        if component.type == "service"
+        if component.type == COMPONENT.service
         and _normalized_stem(component.name) in generic_names
         and "upstream" in component.name.lower()
     ]
@@ -61,7 +66,7 @@ def _find_project_component(blueprint: Blueprint, project_stem: str) -> Componen
     candidates = [
         component
         for component in blueprint.components.values()
-        if component.type in {"application", "service"} and _normalized_stem(component.name) == project_stem
+        if component.type in {COMPONENT.application, COMPONENT.service} and _normalized_stem(component.name) == project_stem
     ]
     if not candidates:
         return None
@@ -74,7 +79,7 @@ def _select_canonical_component(components: list[Component], project_stem: str) 
         components,
         key=lambda item: (
             _normalized_stem(item.name) != project_stem,
-            item.type != "application",
+            item.type != COMPONENT.application,
             -len(item.name),
             item.id,
         ),
@@ -92,7 +97,7 @@ def _normalized_stem(value: str) -> str:
 
 def _link_kubernetes_services(blueprint: Blueprint) -> None:
     app_components = [
-        component for component in blueprint.components.values() if component.type in {"application", "service"}
+        component for component in blueprint.components.values() if component.type in {COMPONENT.application, COMPONENT.service}
     ]
     for component in list(blueprint.components.values()):
         if component.technology != "kubernetes-service":
@@ -106,8 +111,8 @@ def _link_kubernetes_services(blueprint: Blueprint) -> None:
             Relationship(
                 source=component.id,
                 target=target.id,
-                type="exposes",
-                label="exposes",
+                type=LINK.exposes,
+                label=LINK.exposes,
                 metadata={"source_path": component.source_path or ""},
             )
         )

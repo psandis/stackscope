@@ -37,6 +37,8 @@ class Extension:
     detect: dict = field(default_factory=dict)
     connection: dict = field(default_factory=dict)
     icon: str | None = None
+    language: dict = field(default_factory=dict)
+    messaging: dict = field(default_factory=dict)
 
     @property
     def has_parser(self) -> bool:
@@ -83,14 +85,19 @@ def check(folder: Path) -> list[str]:
         problems.append(f"needs stackscope {data['requires']}, this is {__version__}")
     if (folder / "parser.py").is_file() and not ("files" in data and "order" in data):
         problems.append("a parser needs the files and order fields")
-    if not ((folder / "parser.py").is_file() or "detect" in data or "facts" in data):
-        problems.append("an extension needs a parser, detect or facts")
+    if not ((folder / "parser.py").is_file() or "detect" in data or "facts" in data or "language" in data
+            or "messaging" in data):
+        problems.append("an extension needs a parser, detect, facts, language or messaging")
     if "facts" in data and "files" not in data:
         problems.append("facts need the files field")
     if "order" in data and type(data["order"]) is not int:
         problems.append("order must be an integer")
     if "icon" in data and (not isinstance(data["icon"], str) or not data["icon"].endswith(".svg")):
         problems.append("icon must be a relative SVG path")
+    if "language" in data:
+        problems += _language_problems(data["language"])
+    if "messaging" in data:
+        problems += _messaging_problems(data["messaging"])
     connection = data.get("connection", {})
     if not isinstance(connection, dict):
         problems.append("connection must be an object")
@@ -100,6 +107,71 @@ def check(folder: Path) -> list[str]:
         if "port" in connection and (type(connection["port"]) is not int or not 1 <= connection["port"] <= 65535):
             problems.append("connection port must be an integer between 1 and 65535")
     return problems
+
+
+def _language_problems(language: object) -> list[str]:
+    """What is wrong with the language field: what the extension says about the files of a language."""
+    if not isinstance(language, dict):
+        return ["language must be an object"]
+    problems = [f"unknown language field: {key}" for key in language if key not in MANIFEST["language_fields"]]
+    if "types" in language:
+        types = language["types"]
+        if not (isinstance(types, dict) and types and all(
+                isinstance(key, str) and key.startswith(".") and isinstance(value, str) for key, value in types.items())):
+            problems.append("language types must map file endings such as .py to a name")
+        if language.get("kind") not in MANIFEST["language_kinds"]:
+            problems.append(f"language kind must be one of: {', '.join(MANIFEST['language_kinds'])}")
+    if "names" in language:
+        names = language["names"]
+        if not (isinstance(names, dict) and all(isinstance(key, str) and isinstance(value, str) for key, value in names.items())):
+            problems.append("language names must map a file name to what it is called")
+        if language.get("kind") not in MANIFEST["language_kinds"]:
+            problems.append(f"language kind must be one of: {', '.join(MANIFEST['language_kinds'])}")
+    for field_name in ("declarations", "paths"):
+        for rule in language.get(field_name, []):
+            problems += _pattern_problems(f"language {field_name}", rule.get("pattern"))
+    for rule in language.get("member_imports", []):
+        for key in ("pattern", "declares"):
+            problems += _pattern_problems(f"language member_imports {key}", rule.get(key))
+    for rule in language.get("aliases", []):
+        problems += _pattern_problems("language aliases", rule.get("pattern"))
+    for rule in language.get("declarations", []):
+        if rule.get("scope") not in MANIFEST["declaration_scopes"]:
+            problems.append(f"declaration scope must be one of: {', '.join(MANIFEST['declaration_scopes'])}")
+    for key in ("env_reads", "address_calls", "constants"):
+        for pattern in language.get(key, []):
+            problems += _pattern_problems(f"language {key}", pattern)
+    if "end_comment" in language:
+        problems += _pattern_problems("language end_comment", language["end_comment"])
+    comments = language.get("comments", {})
+    if comments and not (comments.get("line") or comments.get("block")):
+        problems.append("language comments need line or block marks")
+    if comments and not (language.get("types") or comments.get("suffixes") or comments.get("names")):
+        problems.append("language comments need file endings or names")
+    return problems
+
+
+def _messaging_problems(messaging: object) -> list[str]:
+    """What is wrong with the messaging field: how code writes to, reads from and creates the topics of a broker."""
+    if not isinstance(messaging, dict):
+        return ["messaging must be an object"]
+    known = [*MANIFEST["messaging_fields"], *MANIFEST["messaging_text_fields"]]
+    problems = [f"unknown messaging field: {key}" for key in messaging if key not in known]
+    problems += [f"messaging {key} must be a text" for key in MANIFEST["messaging_text_fields"]
+                 if key in messaging and not isinstance(messaging[key], str)]
+    problems +=[f"messaging {key} must be a list" for key in MANIFEST["messaging_fields"] if not isinstance(messaging.get(key), list)]
+    for key in ("publishes", "consumes", "declares"):
+        for pattern in messaging.get(key, []) if isinstance(messaging.get(key), list) else []:
+            problems += _pattern_problems(f"messaging {key}", pattern)
+    return problems
+
+
+def _pattern_problems(where: str, pattern: object) -> list[str]:
+    try:
+        re.compile(pattern)
+    except (re.error, TypeError):
+        return [f"{where}: the pattern is missing or does not compile"]
+    return []
 
 
 def extensions() -> tuple[Extension, ...]:
@@ -128,7 +200,8 @@ def _load(user_directory: Path, allow_code: bool) -> tuple[Extension, ...]:
             found[folder.name] = Extension(
                 folder.name, data.get("order", 0), data.get("files", {}), data.get("rules", {}), folder,
                 data["title"], data["type"], tuple(data.get("facts", [])), data.get("detect", {}),
-                data.get("connection", {}), data.get("icon"),
+                data.get("connection", {}), data.get("icon"), data.get("language", {}),
+                data.get("messaging", {}),
             )
     return tuple(sorted(found.values(), key=lambda item: (item.order, item.name)))
 

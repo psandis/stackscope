@@ -12,18 +12,30 @@ from ..model import Blueprint
 from .enrich import enrich
 from .facts import read_facts, read_signals
 from .file_types import is_left_out, kind_of
+from .model_store import store_model
 from .projects import add_project, group_by_project
 from .reconcile import reconcile_components
 from .relations import RULES as RELATIONS, add_applications, link_parts
 
 
-def scan_path(root: str | Path, declarations: str | Path | None = None) -> Blueprint:
+def scan_path(root: str | Path, declarations: str | Path | None = None, model: bool = True) -> Blueprint:
+    """Scan a folder into a blueprint. With model=False the project model is not written into it."""
+    blueprint = _scan(root, declarations)
+    if model:
+        store_model(blueprint)
+    return blueprint
+
+
+def _scan(root: str | Path, declarations: str | Path | None) -> Blueprint:
     root_path = Path(root).resolve()
     if not root_path.is_dir():
         raise ValueError(f"not a directory: {root}")
     blueprint = Blueprint(name=root_path.name, root_path=str(root_path))
     files = {}
     for path in _project_files(root_path):
+        # Test, documentation and example folders are not the project: no view shows what is in them.
+        if is_left_out(path.relative_to(root_path).as_posix()):
+            continue
         matches = _matching_extensions(path, root_path)
         if matches or _has_signals(path, root_path) or path.name in RELATIONS["build_files"]:
             files[path] = matches

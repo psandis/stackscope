@@ -7,6 +7,7 @@ from typing import Any
 
 from ..config import STYLE
 from .blueprint import Blueprint, Component, Relationship
+from .summary import summarised
 
 
 @dataclass(slots=True)
@@ -110,6 +111,7 @@ def save_view_state(path: str | Path, view_state: ViewState) -> None:
 
 
 def build_default_view_state(blueprint: Blueprint) -> ViewState:
+    blueprint = summarised(blueprint)
     nodes: dict[str, ViewNode] = {}
     layout = STYLE["layout"]
     margins, column_width, row_gap = layout["margins"], layout["column_width"], layout["row_gap"]

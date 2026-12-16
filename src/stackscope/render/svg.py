@@ -14,6 +14,7 @@ from .style import component_display_name
 from .style import component_provider
 from .paint import paint
 from .routing import route
+from ..model.summary import summarised
 from .style import icon_data_uri
 
 
@@ -22,6 +23,7 @@ HEAD = Path(__file__).resolve().parents[1] / "templates" / "svg-head.svg"
 
 
 def render_svg(blueprint: Blueprint, view_state: ViewState | None = None) -> str:
+    blueprint = summarised(blueprint)
     resolved_view = view_state or build_default_view_state(blueprint)
     visible_components = sorted(blueprint.components.values(), key=lambda item: item.id)
     positions, width, height, group_titles = _svg_layout(blueprint, resolved_view)
@@ -41,7 +43,7 @@ def render_svg(blueprint: Blueprint, view_state: ViewState | None = None) -> str
     for relationship in blueprint.relationships:
         if relationship.source in positions and relationship.target in positions:
             pairs.setdefault((relationship.source, relationship.target), []).append(relationship.label or relationship.type)
-    routes = route(positions, list(pairs), SVG["routing"])
+    routes = route(positions, list(pairs), {**STYLE["routing"], **SVG["routing"]})
     for points in routes.values():
         parts.append(f'<path class="edge-path" d="M {" L ".join(f"{x:.0f} {y:.0f}" for x, y in points)}"></path>')
     for pair, points in routes.items():

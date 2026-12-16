@@ -55,7 +55,7 @@
       "port": 6379
     },
     "sample_app calls stripe": {
-      "confidence": "inferred"
+      "confidence": "found"
     },
     "nginx_gateway routes_to sample_app": {
       "port": 5123

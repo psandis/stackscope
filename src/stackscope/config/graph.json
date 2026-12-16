@@ -34,7 +34,8 @@
     "shown_by": [
       "address",
       "call"
-    ]
+    ],
+    "about_shown_by": "Metadata keys, named in vocabulary.metadata, that show a connection is more than a start order."
   },
   "never_belong_to_a_folder": [
     "topic",
@@ -60,5 +61,123 @@
   "dominant_share": 0.5,
   "only_named_tags": [
     "env"
-  ]
+  ],
+  "vocabulary": {
+    "nodes": {
+      "program": "program",
+      "folder": "folder",
+      "service": "service",
+      "application": "application",
+      "broker": "broker",
+      "topic": "topic",
+      "technology": "technology"
+    },
+    "links": {
+      "imports": "imports",
+      "uses": "uses",
+      "writes": "publishes",
+      "reads": "consumes",
+      "creates": "creates",
+      "starts_after": "starts_after",
+      "depends_on": "depends_on",
+      "calls": "calls",
+      "exposes": "exposes",
+      "uses_library": "uses_library",
+      "connects": "connects",
+      "hosted_on": "hosted_on",
+      "proxies_to": "proxies_to",
+      "routes_to": "routes_to"
+    },
+    "files": {
+      "code": "code",
+      "config": "config",
+      "documentation": "documentation"
+    },
+    "components": {
+      "application": "application",
+      "service": "service",
+      "gateway": "gateway",
+      "integration": "integration",
+      "library": "library",
+      "datastore": "datastore",
+      "topic": "topic",
+      "cloud": "cloud"
+    },
+    "evidence": {
+      "reference": "reference",
+      "use": "use",
+      "owner": "owner",
+      "notes": "notes",
+      "declared_external": "declared_external",
+      "runtime_topic": "runtime_topic"
+    },
+    "tags": {
+      "env": "env",
+      "docker_compose": "docker-compose",
+      "detected": "detected",
+      "package_manifest": "package-manifest",
+      "build_file": "build-file",
+      "kubernetes": "kubernetes"
+    },
+    "metadata": {
+      "address": "address",
+      "call": "call",
+      "created": "model_created",
+      "node": "model_kind",
+      "name": "model_name",
+      "files": "model_files",
+      "parent": "model_parent",
+      "external": "model_external",
+      "containers": "model_containers",
+      "path": "model_path",
+      "sources": "sources",
+      "source_path": "source_path",
+      "line": "line"
+    },
+    "confidence": {
+      "found": "found",
+      "inferred": "inferred",
+      "declared": "declared"
+    },
+    "ids": {
+      "technology_component": "tech_",
+      "library_component": "pkg_",
+      "topic_component": "topic_",
+      "topic_pattern_component": "topic_pattern_",
+      "container_technology": "container"
+    },
+    "keys": {
+      "file": "file",
+      "folder": "folder",
+      "dir": "dir",
+      "part": "part",
+      "technology": "technology",
+      "topic": "topic",
+      "broker": "broker",
+      "node": "node",
+      "near": "near"
+    },
+    "names": {
+      "pattern_topic": "matching "
+    }
+  },
+  "run_group": "program",
+  "stored_links": {
+    "about": "Links, named as in vocabulary.links, that the scan writes into the blueprint as relationships. The others are read from relationships that are there already.",
+    "names": [
+      "imports",
+      "writes",
+      "reads",
+      "creates"
+    ]
+  },
+  "detail_only": {
+    "about": "The summary views leave out what the model added itself (marked created in metadata) and this evidence, which only the project map opens.",
+    "evidence": [
+      "reference",
+      "use",
+      "owner",
+      "notes"
+    ]
+  }
 }

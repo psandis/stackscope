@@ -1,0 +1,26 @@
+{
+  "project": "docker/awesome-compose react-express-mongodb",
+  "read": "2026-12-17, by hand, BEFORE stackscope was run on it; no rule was written against this project",
+  "components": [
+    "frontend",
+    "backend",
+    "mongo"
+  ],
+  "connections": [
+    {
+      "from": "frontend",
+      "to": "backend",
+      "kind": "call",
+      "source": "frontend/package.json:30",
+      "target": "compose.yaml:18"
+    },
+    {
+      "from": "backend",
+      "to": "mongo",
+      "kind": "database",
+      "source": "backend/config/config.json:8",
+      "target": "compose.yaml:33"
+    }
+  ],
+  "not_covered": "file references"
+}

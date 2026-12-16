@@ -1,0 +1,25 @@
+{
+  "name": "shell",
+  "title": "Shell",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "kind": "code",
+    "types": {
+      ".sh": "Shell"
+    },
+    "comments": {
+      "line": [
+        "#"
+      ],
+      "spaced": true,
+      "quotes": [
+        "\"",
+        "'"
+      ]
+    }
+  }
+}

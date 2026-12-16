@@ -1,0 +1,56 @@
+{
+  "name": "ruby",
+  "title": "Ruby",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "kind": "code",
+    "types": {
+      ".rb": "Ruby"
+    },
+    "comments": {
+      "names": [
+        "Gemfile"
+      ],
+      "line": [
+        "#"
+      ],
+      "spaced": true,
+      "quotes": [
+        "\"",
+        "'"
+      ]
+    },
+    "declarations": [
+      {
+        "scope": "project",
+        "pattern": "^\\s*(?:class|module)\\s+(?:[A-Z]\\w*::)*([A-Z]\\w{2,})"
+      }
+    ],
+    "paths": [
+      {
+        "pattern": "\\brequire_relative\\s*\\(?\\s*['\"]([^'\"]+)['\"]",
+        "bases": [
+          "."
+        ]
+      },
+      {
+        "pattern": "^\\s*require\\s*\\(?\\s*['\"]([^'\"]+)['\"]",
+        "bases": [
+          "{root}/lib",
+          "{root}"
+        ]
+      }
+    ],
+    "root_markers": [
+      "Gemfile"
+    ],
+    "end_comment": "#[^\\n]*",
+    "env_reads": [
+      "ENV(?:\\.fetch)?\\s*[\\[\\(]\\s*[\"'](?P<name>[A-Z][A-Z0-9_]+)"
+    ]
+  }
+}

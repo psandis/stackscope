@@ -1,0 +1,46 @@
+{
+  "name": "kotlin",
+  "title": "Kotlin",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "kind": "code",
+    "types": {
+      ".kt": "Kotlin"
+    },
+    "comments": {
+      "line": [
+        "//"
+      ],
+      "block": [
+        [
+          "/*",
+          "*/"
+        ]
+      ],
+      "quotes": [
+        "\"",
+        "'"
+      ]
+    },
+    "declarations": [
+      {
+        "scope": "folder",
+        "pattern": "\\b(?:class|interface|object|typealias)\\s+([A-Z]\\w{2,})|^fun\\s+(?:<[^>]*>\\s*)?(\\w{3,})\\s*\\("
+      }
+    ],
+    "env_reads": [
+      "getenv\\s*\\(\\s*\"(?P<name>[A-Z][A-Z0-9_]+)",
+      "\\$\\{(?P<name>[A-Z][A-Z0-9_]+)[}:]"
+    ],
+    "constants": [
+      "(?P<name>\\b[A-Za-z_]\\w*)\\s*(?::\\s*[\\w.?]+\\s*)?=\\s*[\\w.]*getenv\\s*[\\(\\[]\\s*[\"'](?P<setting>\\w+)[\"']\\s*[\\)\\]]\\s*\\?:\\s*(?P<quote>[\"'])(?P<value>[\\w.-]+)(?P=quote)"
+    ],
+    "address_calls": [
+      "\\$\\{[\\w.-]*(?i:host|url|uri|addr)[\\w.-]*:(?P<host>[A-Za-z][\\w-]*)\\}"
+    ]
+  }
+}

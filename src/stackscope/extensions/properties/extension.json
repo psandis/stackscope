@@ -1,0 +1,41 @@
+{
+  "name": "properties",
+  "title": "Properties and Config files",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "kind": "config",
+    "types": {
+      ".properties": "Properties",
+      ".conf": "Config"
+    },
+    "comments": {
+      "line": [
+        "#"
+      ],
+      "spaced": true,
+      "quotes": [
+        "\"",
+        "'"
+      ]
+    },
+    "env_reads": [
+      "\\$\\{(?P<name>[A-Z][A-Z0-9_]+)[}:]"
+    ],
+    "paths": [
+      {
+        "pattern": "=\\s*((?:[a-z]\\w*\\.){2,}[A-Z]\\w*)\\s*$",
+        "bases": [
+          "{root}/src/main/java"
+        ],
+        "separator": ".",
+        "endings": [
+          ".java"
+        ]
+      }
+    ]
+  }
+}

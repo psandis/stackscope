@@ -1,0 +1,26 @@
+{
+  "project": "docker/awesome-compose nginx-golang-postgres",
+  "read": "2026-12-17, by hand, BEFORE stackscope was run on it; no rule was written against this project",
+  "components": [
+    "db",
+    "backend",
+    "proxy"
+  ],
+  "connections": [
+    {
+      "from": "backend",
+      "to": "db",
+      "kind": "database",
+      "source": "backend/main.go:23",
+      "target": "compose.yaml:12"
+    },
+    {
+      "from": "proxy",
+      "to": "backend",
+      "kind": "call",
+      "source": "proxy/nginx.conf:5",
+      "target": "compose.yaml:2"
+    }
+  ],
+  "not_covered": "file references"
+}

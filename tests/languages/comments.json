@@ -1,0 +1,20 @@
+[
+  {"about": "a comment after code goes, the code stays", "file": "a.py", "text": "a = 1  # note\nb = \"# not a comment\"\n", "expected": "a = 1  \nb = \"# not a comment\"\n"},
+  {"about": "a mark inside a string stays, a block comment goes", "file": "a.js", "text": "x = 1 // c\ny = \"http://x\" /* b */ z\n", "expected": "x = 1 \ny = \"http://x\"  z\n"},
+  {"about": "a block comment over several lines keeps every line", "file": "A.java", "text": "a /* x\n y\n*/ b\n", "expected": "a \n\n b\n"},
+  {"about": "a block comment between two words does not join them", "file": "A.java", "text": "a(/* note */b);\n", "expected": "a( b);\n"},
+  {"about": "hash marks count after a space only in yaml", "file": "a.yml", "text": "key: value # c\nurl: http://x#frag\n", "expected": "key: value \nurl: http://x#frag\n"},
+  {"about": "a php attribute is not a comment", "file": "a.php", "text": "$a = 1; # c\n#[Attr]\n$b = 2; // d\n", "expected": "$a = 1; \n#[Attr]\n$b = 2; \n"},
+  {"about": "sql has dashes and blocks", "file": "a.sql", "text": "select 1 -- c\n/* b */ select 2\n", "expected": "select 1 \n select 2\n"},
+  {"about": "html has only block comments, and a block between two tags leaves a space", "file": "a.html", "text": "<a><!-- c --></a>\n", "expected": "<a> </a>\n"},
+  {"about": "a name decides when there is no ending", "file": "Gemfile", "text": "gem 'x' # c\n", "expected": "gem 'x' \n"},
+  {"about": "a Dockerfile has hash comments", "file": "sub/Dockerfile", "text": "RUN echo \"a # b\" # c\n", "expected": "RUN echo \"a # b\" \n"},
+  {"about": "in go a backtick string holds marks", "file": "a.go", "text": "x := `a // b` // c\n", "expected": "x := `a // b` \n"},
+  {"about": "in rust a quote mark is only a double quote", "file": "a.rs", "text": "let a = \"//\"; // c\n", "expected": "let a = \"//\"; \n"},
+  {"about": "a string that ends the line does not hold the mark of the next line", "file": "a.py", "text": "a = 'x'\n# c\nb = 2\n", "expected": "a = 'x'\n\nb = 2\n"},
+  {"about": "an escaped quote does not end the string", "file": "a.ts", "text": "s = \"a\\\" // b\"; // c\n", "expected": "s = \"a\\\" // b\"; \n"},
+  {"about": "a file type that has no comment rule is left as it is", "file": "a.json", "text": "{\"a\": \"// b\"}\n", "expected": "{\"a\": \"// b\"}\n"},
+  {"about": "an unknown ending is left as it is", "file": "a.xyz", "text": "x # y // z\n", "expected": "x # y // z\n"},
+  {"about": "an xml project file has block comments", "file": "a.csproj", "text": "<A/><!-- x -->\n", "expected": "<A/>\n"},
+  {"about": "a block comment that is never closed ends the file", "file": "a.c", "text": "a /* x\nb\n", "expected": "a \n\n"}
+]

@@ -1,0 +1,225 @@
+{
+  "project": "ewolff/microservice-kafka",
+  "read": "2026-12-16, by hand from the sources, before any change to the readers",
+  "components": [
+    "zookeeper",
+    "kafka",
+    "apache",
+    "postgres",
+    "order",
+    "shipping",
+    "invoicing"
+  ],
+  "topics": [
+    {
+      "name": "order",
+      "declared": "docker/docker-compose.yml:13"
+    }
+  ],
+  "connections": [
+    {
+      "from": "kafka",
+      "to": "zookeeper",
+      "kind": "call",
+      "source": "docker/docker-compose.yml:12",
+      "target": "docker/docker-compose.yml:3"
+    },
+    {
+      "from": "order",
+      "to": "topic:order",
+      "kind": "publishes",
+      "source": "microservice-kafka/microservice-kafka-order/src/main/java/com/ewolff/microservice/order/logic/OrderService.java:32",
+      "target": "docker/docker-compose.yml:13"
+    },
+    {
+      "from": "topic:order",
+      "to": "shipping",
+      "kind": "consumes",
+      "source": "microservice-kafka/microservice-kafka-shipping/src/main/java/com/ewolff/microservice/shipping/events/OrderKafkaListener.java:24",
+      "target": "docker/docker-compose.yml:13"
+    },
+    {
+      "from": "topic:order",
+      "to": "invoicing",
+      "kind": "consumes",
+      "source": "microservice-kafka/microservice-kafka-invoicing/src/main/java/com/ewolff/microservice/invoicing/events/OrderKafkaListener.java:24",
+      "target": "docker/docker-compose.yml:13"
+    },
+    {
+      "from": "order",
+      "to": "kafka",
+      "kind": "call",
+      "source": "docker/docker-compose.yml:34",
+      "target": "docker/docker-compose.yml:5"
+    },
+    {
+      "from": "shipping",
+      "to": "kafka",
+      "kind": "call",
+      "source": "docker/docker-compose.yml:43",
+      "target": "docker/docker-compose.yml:5"
+    },
+    {
+      "from": "invoicing",
+      "to": "kafka",
+      "kind": "call",
+      "source": "docker/docker-compose.yml:52",
+      "target": "docker/docker-compose.yml:5"
+    },
+    {
+      "from": "order",
+      "to": "postgres",
+      "kind": "database",
+      "source": "microservice-kafka/microservice-kafka-order/src/main/resources/application.properties:9",
+      "target": "docker/docker-compose.yml:23"
+    },
+    {
+      "from": "shipping",
+      "to": "postgres",
+      "kind": "database",
+      "source": "microservice-kafka/microservice-kafka-shipping/src/main/resources/application.properties:11",
+      "target": "docker/docker-compose.yml:23"
+    },
+    {
+      "from": "invoicing",
+      "to": "postgres",
+      "kind": "database",
+      "source": "microservice-kafka/microservice-kafka-invoicing/src/main/resources/application.properties:11",
+      "target": "docker/docker-compose.yml:23"
+    }
+  ],
+  "start_order": [
+    {
+      "from": "apache",
+      "to": "order",
+      "source": "docker/docker-compose.yml:18"
+    },
+    {
+      "from": "apache",
+      "to": "shipping",
+      "source": "docker/docker-compose.yml:19"
+    },
+    {
+      "from": "apache",
+      "to": "invoicing",
+      "source": "docker/docker-compose.yml:20"
+    }
+  ],
+  "built_from": [
+    {
+      "component": "apache",
+      "folder": "docker/apache",
+      "source": "docker/docker-compose.yml:16"
+    },
+    {
+      "component": "postgres",
+      "folder": "docker/postgres",
+      "source": "docker/docker-compose.yml:24"
+    },
+    {
+      "component": "order",
+      "folder": "microservice-kafka/microservice-kafka-order",
+      "source": "docker/docker-compose.yml:29"
+    },
+    {
+      "component": "shipping",
+      "folder": "microservice-kafka/microservice-kafka-shipping",
+      "source": "docker/docker-compose.yml:38"
+    },
+    {
+      "component": "invoicing",
+      "folder": "microservice-kafka/microservice-kafka-invoicing",
+      "source": "docker/docker-compose.yml:47"
+    }
+  ],
+  "file_references": [
+    {
+      "from": "docker/apache/Dockerfile",
+      "to": "docker/apache/index.html",
+      "line": 14
+    },
+    {
+      "from": "docker/apache/Dockerfile",
+      "to": "docker/apache/000-default.conf",
+      "line": 15
+    },
+    {
+      "from": "docker/postgres/Dockerfile",
+      "to": "docker/postgres/init-user-db.sh",
+      "line": 2
+    },
+    {
+      "from": "microservice-kafka/microservice-kafka-invoicing/src/main/resources/application.properties",
+      "to": "microservice-kafka/microservice-kafka-invoicing/src/main/java/com/ewolff/microservice/invoicing/events/InvoiceDeserializer.java",
+      "line": 6
+    },
+    {
+      "from": "microservice-kafka/microservice-kafka-shipping/src/main/resources/application.properties",
+      "to": "microservice-kafka/microservice-kafka-shipping/src/main/java/com/ewolff/microservice/shipping/events/ShipmentDeserializer.java",
+      "line": 6
+    },
+    {
+      "from": "microservice-kafka/microservice-kafka-invoicing/src/main/java/com/ewolff/microservice/invoicing/events/InvoiceDeserializer.java",
+      "to": "microservice-kafka/microservice-kafka-invoicing/src/main/java/com/ewolff/microservice/invoicing/Invoice.java",
+      "line": 5
+    },
+    {
+      "from": "microservice-kafka/microservice-kafka-shipping/src/main/java/com/ewolff/microservice/shipping/events/ShipmentDeserializer.java",
+      "to": "microservice-kafka/microservice-kafka-shipping/src/main/java/com/ewolff/microservice/shipping/Shipment.java",
+      "line": 5
+    },
+    {
+      "from": "microservice-kafka/microservice-kafka-invoicing/src/main/java/com/ewolff/microservice/invoicing/Invoice.java",
+      "to": "microservice-kafka/microservice-kafka-invoicing/src/main/java/com/ewolff/microservice/invoicing/Customer.java",
+      "line": 25
+    },
+    {
+      "from": "microservice-kafka/microservice-kafka-invoicing/src/main/java/com/ewolff/microservice/invoicing/Invoice.java",
+      "to": "microservice-kafka/microservice-kafka-invoicing/src/main/java/com/ewolff/microservice/invoicing/Address.java",
+      "line": 30
+    },
+    {
+      "from": "microservice-kafka/microservice-kafka-invoicing/src/main/java/com/ewolff/microservice/invoicing/Invoice.java",
+      "to": "microservice-kafka/microservice-kafka-invoicing/src/main/java/com/ewolff/microservice/invoicing/InvoiceLine.java",
+      "line": 33
+    },
+    {
+      "from": "microservice-kafka/microservice-kafka-invoicing/src/main/java/com/ewolff/microservice/invoicing/Invoice.java",
+      "to": "microservice-kafka/microservice-kafka-invoicing/src/main/java/com/ewolff/microservice/invoicing/Item.java",
+      "line": 94
+    },
+    {
+      "from": "microservice-kafka/microservice-kafka-shipping/src/main/java/com/ewolff/microservice/shipping/Shipment.java",
+      "to": "microservice-kafka/microservice-kafka-shipping/src/main/java/com/ewolff/microservice/shipping/Customer.java",
+      "line": 25
+    },
+    {
+      "from": "microservice-kafka/microservice-kafka-shipping/src/main/java/com/ewolff/microservice/shipping/Shipment.java",
+      "to": "microservice-kafka/microservice-kafka-shipping/src/main/java/com/ewolff/microservice/shipping/Address.java",
+      "line": 30
+    },
+    {
+      "from": "microservice-kafka/microservice-kafka-shipping/src/main/java/com/ewolff/microservice/shipping/Shipment.java",
+      "to": "microservice-kafka/microservice-kafka-shipping/src/main/java/com/ewolff/microservice/shipping/ShipmentLine.java",
+      "line": 33
+    },
+    {
+      "from": "microservice-kafka/microservice-kafka-invoicing/src/main/java/com/ewolff/microservice/invoicing/InvoiceLine.java",
+      "to": "microservice-kafka/microservice-kafka-invoicing/src/main/java/com/ewolff/microservice/invoicing/Item.java",
+      "line": 20
+    },
+    {
+      "from": "microservice-kafka/microservice-kafka-shipping/src/main/java/com/ewolff/microservice/shipping/ShipmentLine.java",
+      "to": "microservice-kafka/microservice-kafka-shipping/src/main/java/com/ewolff/microservice/shipping/Item.java",
+      "line": 20
+    }
+  ],
+  "open_questions": [
+    "docker/apache/index.html:21,27,34 are links a browser follows to the published ports of order, shipping and invoicing. The plan has no kind for this."
+  ],
+  "must_not": [
+    "a proxy from apache to the services: 000-default.conf has no ProxyPass"
+  ],
+  "not_covered": "references between Java classes inside one service beyond those listed, templates, the Maven wrapper",
+  "corrected": "2026-12-16, after the first measurement: references the first reading missed, each checked against its source line"
+}

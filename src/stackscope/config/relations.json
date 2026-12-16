@@ -1,12 +1,15 @@
 {
   "address_patterns": [
-    "(?<![\\w.+-])(?P<scheme>(?:jdbc:)?[a-z][a-z0-9+]*)://(?:[^@/\\s\"']*@)?(?P<host>[A-Za-z][\\w-]*)(?:\\.[\\w-]+)*(?::(?P<port>\\d{2,5}))?",
-    "(?<![\\w./:-])(?P<host>[A-Za-z][\\w-]*)(?:\\.[\\w-]+\\.svc(?:\\.cluster\\.local)?)?:(?P<port>\\d{2,5})(?![\\w.])"
+    "(?<![\\w.+-])(?P<scheme>(?:jdbc:)?[a-z][a-z0-9+]*)://(?:[^@/\\s\"']*@)?(?P<host>[A-Za-z][\\w-]*)(?:\\.[\\w-]+\\.svc(?:\\.cluster\\.local)?)?(?::(?P<port>\\d{2,5}))?(?![\\w.-])",
+    "(?<![\\w./:-])(?P<host>[A-Za-z][\\w-]*)(?:\\.[\\w-]+\\.svc(?:\\.cluster\\.local)?)?:(?P<port>\\d{2,5})(?![\\w.])",
+    "(?<=[\"';])(?:Server|Host|Data Source)=(?P<host>[A-Za-z][\\w-]*)(?:,(?P<port>\\d{2,5}))?(?=[;\"'])"
   ],
   "environment_patterns": [
     "-\\s*name:\\s*(?P<name>[A-Z][A-Z0-9_]{2,})\\s*\\n\\s*value:\\s*[\"']?(?P<value>[^\"'\\s]+)",
     "^\\s*(?:-\\s*)?(?P<name>[A-Z][A-Z0-9_]{2,})\\s*(?:=|:\\s)\\s*[\"']?(?P<value>[^\"'\\s#]+)"
   ],
+  "word": "\\w+",
+  "identifier": "[A-Za-z_]\\w+",
   "variable_name": "[\"'](?P<name>[A-Z][A-Z0-9_]{2,})[\"']",
   "call_pattern": "(?P<call>[\\w.]*(?i:connect|conn|dial|open|client|channel|publish|send|subscribe|consume|fetch|request|callout|forAddress|forTarget)\\w*)\\s*\\((?P<arguments>[^()\\n]*(?:\\([^()\\n]*\\)[^()\\n]*)*)\\)",
   "scheme_technologies": {
@@ -19,7 +22,10 @@
   },
   "blocks": [
     {
-      "suffixes": [".yml", ".yaml"],
+      "suffixes": [
+        ".yml",
+        ".yaml"
+      ],
       "separator": "^---\\s*$",
       "owner": "^kind:\\s*(?:Deployment|StatefulSet|DaemonSet|Job|CronJob|Rollout)\\s*\\nmetadata:\\s*\\n(?:\\s+[\\w./-]+:.*\\n)*?\\s+name:\\s*[\"']?([\\w.-]+)"
     }
@@ -27,14 +33,84 @@
   "run_image": "^\\s*(?:-\\s*)?image:\\s*[\"']?(?P<image>[^\"'\\s#{$]+)",
   "build_declarations": [
     {
-      "suffixes": ["skaffold.yaml", "skaffold.yml"],
+      "suffixes": [
+        "skaffold.yaml",
+        "skaffold.yml"
+      ],
       "pattern": "-\\s*image:\\s*[\"']?(?P<image>[^\"'\\s]+)[\"']?\\s*\\n\\s*context:\\s*[\"']?(?P<folder>[^\"'\\s#]+)"
     }
   ],
-  "build_files": ["pom.xml", "build.gradle", "build.gradle.kts", "package.json", "go.mod", "pyproject.toml", "Cargo.toml", "composer.json", "Dockerfile"],
-  "build_file_suffixes": [".csproj"],
-  "application_from_build_files": ["pom.xml", "build.gradle", "build.gradle.kts"],
-  "link": { "type": "uses", "label": "uses" },
-  "part_types": ["application", "service", "gateway", "datastore", "storage", "integration"],
-  "ignored_link_types": ["builds", "hosted_on", "exposes"]
+  "build_files": [
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts",
+    "package.json",
+    "go.mod",
+    "pyproject.toml",
+    "Cargo.toml",
+    "composer.json",
+    "Dockerfile"
+  ],
+  "build_file_suffixes": [
+    ".csproj"
+  ],
+  "application_from_build_files": [
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts"
+  ],
+  "link": {
+    "type": "uses",
+    "label": "uses"
+  },
+  "part_types": [
+    "application",
+    "service",
+    "gateway",
+    "datastore",
+    "storage",
+    "integration"
+  ],
+  "ignored_link_types": [
+    "builds",
+    "hosted_on",
+    "exposes"
+  ],
+  "deployment": {
+    "suffixes": [
+      ".yml",
+      ".yaml"
+    ],
+    "workload_kinds": [
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "Job",
+      "CronJob",
+      "Rollout"
+    ],
+    "config_kind": "ConfigMap",
+    "bare_name_endings": [
+      "_HOST",
+      "_HOSTNAME",
+      "_ADDR"
+    ]
+  },
+  "copied_config": {
+    "files": [
+      "Dockerfile"
+    ],
+    "pattern": "^\\s*(?:COPY|ADD)\\s+(?!--from)(?P<source>\\S+)\\s+/etc/\\S*(?:\\.conf|conf\\.d/?)\\s*$"
+  },
+  "settings_files": {
+    "suffixes": [
+      ".json"
+    ],
+    "not": [
+      "package.json",
+      "package-lock.json"
+    ],
+    "pattern": "\"(?P<name>[A-Z][A-Z0-9_]{2,})\"\\s*:\\s*\"(?P<value>[^\"]+)\"",
+    "max_bytes": 200000
+  }
 }

@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import posixpath
 import re
+from pathlib import Path
 
-from ..config import MANIFEST
+from ..config import CONFIG, MANIFEST
 from ..extensions import extensions
 from ..model import Blueprint, Component, Relationship
 from ..utils import slugify
 from .file_types import without_comments
+from ..model.vocabulary import COMPONENT, CONFIDENCE, ID, LINK, TAG
 
 
 def read_facts(blueprint: Blueprint, source_path: str, text: str, rules: dict) -> None:
@@ -37,8 +39,16 @@ def read_signals(blueprint: Blueprint, source_path: str, text: str) -> None:
     text = without_comments(source_path, text)
     for extension in extensions():
         for signal in extension.detect.get("text", []):
-            if signal in text:
+            if _signalled(signal, text):
                 blueprint.facts.append({"fact": "text", "value": signal, "source": source_path})
+
+
+def _signalled(signal: str, text: str) -> bool:
+    """A scheme such as sqlite:// counts wherever it is; a host only as part of an address or as a whole string,
+    not as a word of a sentence."""
+    if "://" in signal:
+        return signal in text
+    return re.search(rf"(?:://|[\"'`]){re.escape(signal)}(?=[\"'`/:?]|$)", text, flags=re.MULTILINE) is not None
 
 
 def detect_technologies(blueprint: Blueprint) -> None:
@@ -69,36 +79,44 @@ def _image_repository(reference: str) -> str:
     return repository
 
 
+def image_owners(blueprint: Blueprint, fact: dict) -> list[Component]:
+    """The components that run the image an image fact names. Each of them is that technology itself."""
+    repository = _image_repository(fact["value"])
+    return [
+        component for component in blueprint.components.values()
+        if _image_repository(str(component.metadata.get("image", ""))) == repository
+    ]
+
+
+def existing_technology(blueprint: Blueprint, extension) -> Component | None:
+    """The component that already is this technology, by its technology or by its name."""
+    return next((item for item in blueprint.components.values() if extension.name in (item.technology, slugify(item.name))), None)
+
+
 def _record(blueprint: Blueprint, extension, fact: dict) -> None:
-    kind = MANIFEST["component_types"].get(extension.type, "service")
+    kind = MANIFEST["component_types"].get(extension.type, COMPONENT.service)
     if fact["fact"] == "image":
-        # The service that runs this image is the technology itself.
-        repository = _image_repository(fact["value"])
-        matches = [
-            component for component in blueprint.components.values()
-            if _image_repository(str(component.metadata.get("image", ""))) == repository
-        ]
+        matches = image_owners(blueprint, fact)
         if matches:
             for component in matches:
-                if component.technology in ("container", None, extension.name):
+                if component.technology in (ID.container_technology, None, extension.name):
                     _describe(component, extension)
                     component.type = kind
             return
 
-    existing = [item for item in blueprint.components.values() if extension.name in (item.technology, slugify(item.name))]
-    if existing:
-        target = existing[0]
+    target = existing_technology(blueprint, extension)
+    if target is not None:
         if target.technology == extension.name:
             _describe(target, extension)
     else:
         target = blueprint.add_component(
             Component(
-                id=f"tech_{extension.name}",
+                id=f"{ID.technology_component}{extension.name}",
                 name=extension.title,
                 type=kind,
                 technology=extension.name,
                 source_path=fact["source"],
-                tags=["detected"],
+                tags=[TAG.detected],
                 metadata={"sources": [fact["source"]]},
             )
         )
@@ -113,10 +131,10 @@ def _record(blueprint: Blueprint, extension, fact: dict) -> None:
         Relationship(
             source=owner.id,
             target=target.id,
-            type="uses",
-            label="uses",
+            type=LINK.uses,
+            label=LINK.uses,
             # A declared dependency or variable shows intent, not a proven connection.
-            metadata={"source_path": fact["source"], "confidence": "inferred"},
+            metadata={"source_path": fact["source"], "confidence": CONFIDENCE.inferred},
         )
     )
 
@@ -132,9 +150,37 @@ def _describe(component: Component, extension) -> None:
         component.metadata["kind_title"] = MANIFEST["kind_titles"][extension.type]
 
 
+def other_package_between(root: Path, source: str, application: Component) -> bool:
+    """Whether the file lies in the folder of a package that is not the application's own."""
+    own = posixpath.dirname(application.source_path or "")
+    directory = posixpath.dirname(source)
+    while directory and directory != own:
+        folder = root / directory
+        if folder.is_dir() and any(_is_package_file(path.name) for path in folder.iterdir() if path.is_file()):
+            return True
+        directory = posixpath.dirname(directory)
+    return False
+
+
+def _is_package_file(name: str) -> bool:
+    """A file that marks a project, or one an extension reads dependencies from, by that extension's file rules."""
+    if name in CONFIG["project_markers"]["manifest"]:
+        return True
+    lowered = name.lower()
+    for extension in extensions():
+        rule = extension.files
+        if not any(item["fact"] == "dependency" for item in extension.facts) or not rule:
+            continue
+        if (("names" not in rule or lowered in [item.lower() for item in rule["names"]])
+                and ("suffixes" not in rule or lowered.endswith(tuple(rule["suffixes"])))
+                and ("name_contains" not in rule or any(part in lowered for part in rule["name_contains"]))):
+            return True
+    return False
+
+
 def _owner(blueprint: Blueprint, source: str) -> Component | None:
     """The application or service the file belongs to."""
-    services = [item for item in blueprint.components.values() if item.type in ("application", "service")]
+    services = [item for item in blueprint.components.values() if item.type in (COMPONENT.application, COMPONENT.service)]
     directory = posixpath.dirname(source)
     while directory:
         name = slugify(posixpath.basename(directory))
@@ -142,5 +188,7 @@ def _owner(blueprint: Blueprint, source: str) -> Component | None:
             if item.id == name or posixpath.dirname(item.source_path or "") == directory:
                 return item
         directory = posixpath.dirname(directory)
-    applications = [item for item in services if item.type == "application"]
-    return applications[0] if len(applications) == 1 else None
+    applications = [item for item in services if item.type == COMPONENT.application]
+    if len(applications) != 1 or other_package_between(Path(blueprint.root_path), source, applications[0]):
+        return None
+    return applications[0]

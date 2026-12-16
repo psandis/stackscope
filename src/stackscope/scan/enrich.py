@@ -10,7 +10,9 @@ from ..extensions import extensions
 from ..model import Blueprint, Component, Relationship
 from ..utils import slugify
 from .declared import apply_declarations
-from .facts import detect_technologies
+from .deployment import setting_reads
+from .facts import detect_technologies, other_package_between
+from ..model.vocabulary import COMPONENT, CONFIDENCE, LINK, META, TAG
 
 
 def enrich(blueprint: Blueprint, declarations: Path | None = None) -> None:
@@ -28,7 +30,7 @@ def enrich(blueprint: Blueprint, declarations: Path | None = None) -> None:
 
 def _merge_built_in_gateways(blueprint: Blueprint) -> None:
     """A gateway configuration inside a service's build folder is that service, not a second one."""
-    for gateway in [item for item in blueprint.components.values() if item.type == "gateway" and "docker-compose" not in item.tags]:
+    for gateway in [item for item in blueprint.components.values() if item.type == COMPONENT.gateway and TAG.docker_compose not in item.tags]:
         folder = posixpath.dirname(gateway.source_path or "")
         owner = next(
             (item for item in blueprint.components.values() if folder and item.metadata.get("build") == folder),
@@ -39,7 +41,7 @@ def _merge_built_in_gateways(blueprint: Blueprint) -> None:
         owner_id, technology = owner.id, gateway.technology
         blueprint.merge_components(gateway.id, owner_id)
         merged = blueprint.components[owner_id]
-        merged.type, merged.technology = "gateway", technology
+        merged.type, merged.technology = COMPONENT.gateway, technology
 
 
 def _apply_addresses(blueprint: Blueprint) -> None:
@@ -57,42 +59,61 @@ def _apply_addresses(blueprint: Blueprint) -> None:
                     Relationship(
                         source=component.id,
                         target=target.id,
-                        type="depends_on",
-                        label="connects",
-                        metadata={"source_path": address["source"], "line": address["line"], "confidence": "found"},
+                        type=LINK.depends_on,
+                        label=LINK.connects,
+                        metadata={"source_path": address["source"], "line": address["line"], "confidence": CONFIDENCE.found},
                     )
                 ]
                 blueprint.add_relationship(found[0])
             protocol = address["protocol"] or _connection(target)[0]
             for relationship in found:
-                relationship.metadata["address"] = True
+                relationship.metadata[META.address] = True
                 extra = {key: value for key, value in (("protocol", protocol), ("port", address["port"])) if value}
                 relationship.metadata = {**relationship.metadata, **extra}
 
 
 def _link_env_only_services(blueprint: Blueprint) -> None:
-    """A service known only from an env example is probably used by the application."""
-    applications = [item for item in blueprint.components.values() if item.type == "application"]
+    """A service known from an env example is used by the application when its code reads that variable."""
+    applications = [item for item in blueprint.components.values() if item.type == COMPONENT.application]
     if len(applications) != 1:
         return
     linked = {end for relationship in blueprint.relationships for end in (relationship.source, relationship.target)}
+    variables: dict[str, set[str]] = {}
+    for item in blueprint.evidence:
+        if item["kind"] == "env_reference":
+            variables.setdefault(item["details"]["component_id"], set()).add(item["details"].get("variable", ""))
+    root = Path(blueprint.root_path)
+    wanted = {name for names in variables.values() for name in names}
+    reads = {setting: (path, line) for path, setting, line in _reads(root, applications[0], wanted)}
     for component in blueprint.components.values():
-        if component.type == "integration" and component.tags == ["env"] and component.id not in linked:
+        if component.type == COMPONENT.integration and component.tags == [TAG.env] and component.id not in linked:
+            read = next((reads[name] for name in sorted(variables.get(component.id, ())) if name in reads), None)
+            if read is None:
+                continue
             blueprint.add_relationship(
                 Relationship(
                     source=applications[0].id,
                     target=component.id,
-                    type="calls",
-                    label="calls",
-                    metadata={"source_path": component.source_path or "", "confidence": "inferred"},
+                    type=LINK.calls,
+                    label=LINK.calls,
+                    metadata={"source_path": read[0], "line": read[1], "confidence": CONFIDENCE.found},
                 )
             )
+
+
+def _reads(root: Path, application: Component, wanted: set[str]) -> list[tuple[str, str, int]]:
+    """Where the application's own code reads one of these variables."""
+    folder = posixpath.dirname(application.source_path or "")
+    files = [path.relative_to(root).as_posix() for path in sorted((root / folder).rglob("*"))
+             if path.is_file() and not set(path.relative_to(root).parts) & set(CONFIG["ignored_directories"])]
+    return [found for found in setting_reads(root, files) if found[1] in wanted
+            and not other_package_between(root, found[0], application)]
 
 
 def _describe_connections(blueprint: Blueprint) -> None:
     for relationship in blueprint.relationships:
         target = blueprint.components.get(relationship.target)
-        if relationship.type != "depends_on" or target is None:
+        if relationship.type != LINK.depends_on or target is None:
             continue
         protocol, port = _connection(target)
         if protocol:

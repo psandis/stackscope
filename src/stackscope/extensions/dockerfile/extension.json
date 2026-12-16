@@ -1,0 +1,48 @@
+{
+  "name": "dockerfile",
+  "title": "Dockerfile",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "comments": {
+      "names": [
+        "Dockerfile"
+      ],
+      "line": [
+        "#"
+      ],
+      "spaced": true,
+      "quotes": [
+        "\"",
+        "'"
+      ]
+    },
+    "paths": [
+      {
+        "names": [
+          "Dockerfile"
+        ],
+        "pattern": "^\\s*(?:COPY|ADD)\\s+(?!--from)(?:--\\S+\\s+)*[\\[\"]*([\\w./-]+\\.\\w+)",
+        "bases": [
+          "."
+        ]
+      },
+      {
+        "names": [
+          "Dockerfile"
+        ],
+        "pattern": "^\\s*(?:CMD|ENTRYPOINT|RUN)\\b[^\\n]*?(?<![\\w-])([\\w-]+\\.(?:py|js|sh))\\b",
+        "bases": [
+          "."
+        ]
+      }
+    ],
+    "kind": "config",
+    "names": {
+      "Dockerfile": "Dockerfile"
+    }
+  }
+}

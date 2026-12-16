@@ -7,18 +7,23 @@ from dataclasses import dataclass, field
 from html import escape
 from pathlib import Path
 from string import Template
+from types import SimpleNamespace
 
-from ..config import DIAGRAM
+from ..config import DIAGRAM, STYLE
 from ..icons import data_uri, find_icon
 from ..model import Blueprint, Component
+from ..model.vocabulary import COMPONENT, CONFIDENCE, EVIDENCE, LINK, NAME
 from .paint import paint
+from .routing import keep_clear
 from .style import icon_data_uri, is_message_broker
+from ..model.summary import summarised
 
 
 VIEW = DIAGRAM["flow_view"]
 SIZE = VIEW["layout"]
 COLOURS = VIEW["colours"]
 BOX = VIEW["box"]
+FLOW = SimpleNamespace(**VIEW["words"])
 SHAPES = Path(__file__).resolve().parents[1] / "templates" / "shapes"
 
 
@@ -65,69 +70,11 @@ class Flow:
 
 
 def build_flow(blueprint: Blueprint) -> Flow:
-    components = blueprint.components
-    if len({item.metadata.get("project") for item in components.values()} - {None}) > 1:
+    blueprint = summarised(blueprint)
+    if len({item.metadata.get("project") for item in blueprint.components.values()} - {None}) > 1:
         raise ValueError("The flow view shows one system. Scan one project.")
 
-    topics = {key for key, item in components.items() if item.type == "topic"}
-    everything = {key for key in topics if components[key].name.startswith("matching ")}
-    publishes = [(r.source, r.target, r) for r in blueprint.relationships if r.type == "publishes"]
-    consumes = [(r.source, r.target, r) for r in blueprint.relationships if r.type == "consumes"]
-    sinks = sorted({service for topic, service, _ in consumes if topic in everything})
-    runtime = [item["details"] for item in blueprint.evidence if item["kind"] == "runtime_topic"]
-
-    named = topics - everything
-    movers = {s for s, t, _ in publishes if t in named} | {s for t, s, _ in consumes if t in named}
-    movers |= {item["component_id"] for item in runtime if item["direction"] == "publishes"}
-    movers -= set(sinks)
-    if not movers:
-        raise ValueError(VIEW["texts"]["no_flow"])
-
-    nodes: dict[str, Node] = {key: _service(components[key]) for key in movers}
-    links: list[tuple[str, str, str, str]] = []  # source, target, label, confidence
-    failures: dict[str, str] = {}
-    consumed = {topic for topic, _, _ in consumes}
-
-    for service, topic, rel in publishes:
-        if service not in movers or topic not in named:
-            continue
-        name = components[topic].name.lower()
-        if topic not in consumed and any(word in name for word in VIEW["failure_words"]):
-            nodes[topic] = _topic(components[topic], "failure", VIEW["texts"]["failure_role"])
-            failures[topic] = service
-        else:
-            nodes[topic] = _topic(components[topic])
-            links.append((service, topic, VIEW["texts"]["publish"], rel.metadata.get("confidence", "found")))
-    for topic, service, rel in consumes:
-        if service in movers and topic in named:
-            nodes.setdefault(topic, _topic(components[topic]))
-            links.append((topic, service, VIEW["texts"]["consume"], rel.metadata.get("confidence", "found")))
-    for item in runtime:
-        if item["direction"] != "publishes" or item["component_id"] not in movers:
-            continue
-        key = f"destination_{item['component_id']}"
-        path = find_icon(item.get("technology", ""))
-        nodes[key] = Node(key, "topic", "<destination>", VIEW["texts"]["runtime_role"], icon=data_uri(path) if path else None)
-        links.append((item["component_id"], key, VIEW["texts"]["publish"], "found"))
-
-    # Outside callers and readers.
-    for item in blueprint.evidence:
-        if item["kind"] == "declared_external" and item["details"].get("to"):
-            details = item["details"]
-            target = next((key for key in movers if components[key].name == details["to"]), None)
-            if target:
-                key = f"external_{details['name']}"
-                nodes[key] = Node(key, "external", details["name"], VIEW["texts"]["any_system"], VIEW["texts"]["outside"])
-                links.append((key, target, details.get("label", ""), "declared"))
-    for key in [k for k, node in nodes.items() if node.kind == "topic"]:
-        # A topic that an own service reads together with all others has no unknown reader to draw.
-        if sinks and key in components:
-            continue
-        if not any(source == key for source, _, _, _ in links) and any(target == key for _, target, _, _ in links):
-            outside = f"reader_{key}"
-            nodes[outside] = Node(outside, "external", "Consumer", VIEW["texts"]["your_system"], VIEW["texts"]["outside"])
-            links.append((key, outside, VIEW["texts"]["read"], "inferred"))
-
+    movers, sinks, nodes, links, failures = _gather(blueprint)
     flow = Flow()
     main_bottom = _place_main(flow, nodes, links, failures)
     _place_control(flow, blueprint, movers, set(sinks))
@@ -146,6 +93,10 @@ def build_flow(blueprint: Blueprint) -> Flow:
         flow_top, main_bottom = flow_top - rise, main_bottom - rise
         storage_top, storage_bottom = storage_top - rise, storage_bottom - rise
 
+    boxes = {key: {"x": node.x, "y": node.y, "width": node.width, "height": node.height} for key, node in flow.cards.items()}
+    for _, points in flow.routes:
+        points[:] = keep_clear(points, boxes, STYLE["routing"])
+
     flow.zones = [(VIEW["texts"]["flow_zone"], COLOURS["flow_zone"], flow_top, main_bottom - flow_top)]
     if controlled:
         flow.zones.insert(0, (VIEW["texts"]["control_zone"], COLOURS["control_zone"], SIZE["control_top"], SIZE["control_height"]))
@@ -156,8 +107,76 @@ def build_flow(blueprint: Blueprint) -> Flow:
     return flow
 
 
+def _gather(blueprint: Blueprint):
+    """What takes part in the flow: the services that move events, the sinks that read everything, the boxes and
+    the links between them (source, target, label, confidence), and the topics that only collect failures."""
+    components = blueprint.components
+    texts = VIEW["texts"]
+    topics = {key for key, item in components.items() if item.type == COMPONENT.topic}
+    everything = {key for key in topics if components[key].name.startswith(NAME.pattern_topic)}
+    publishes = [(r.source, r.target, r) for r in blueprint.relationships if r.type == LINK.writes]
+    consumes = [(r.source, r.target, r) for r in blueprint.relationships if r.type == LINK.reads]
+    sinks = sorted({service for topic, service, _ in consumes if topic in everything})
+    runtime = [item["details"] for item in blueprint.evidence if item["kind"] == EVIDENCE.runtime_topic]
+
+    named = topics - everything
+    movers = {s for s, t, _ in publishes if t in named} | {s for t, s, _ in consumes if t in named}
+    movers |= {item["component_id"] for item in runtime if item["direction"] == LINK.writes}
+    movers -= set(sinks)
+    if not movers:
+        raise ValueError(texts["no_flow"])
+
+    nodes: dict[str, Node] = {key: _service(components[key]) for key in movers}
+    links: list[tuple[str, str, str, str]] = []  # source, target, label, confidence
+    failures: dict[str, str] = {}
+    consumed = {topic for topic, _, _ in consumes}
+
+    for service, topic, rel in publishes:
+        if service not in movers or topic not in named:
+            continue
+        name = components[topic].name.lower()
+        if topic not in consumed and any(word in name for word in VIEW["failure_words"]):
+            nodes[topic] = _topic(components[topic], FLOW.failure, texts["failure_role"])
+            failures[topic] = service
+        else:
+            nodes[topic] = _topic(components[topic])
+            links.append((service, topic, texts["publish"], rel.metadata.get("confidence", CONFIDENCE.found)))
+    for topic, service, rel in consumes:
+        if service in movers and topic in named:
+            nodes.setdefault(topic, _topic(components[topic]))
+            links.append((topic, service, texts["consume"], rel.metadata.get("confidence", CONFIDENCE.found)))
+    for item in runtime:
+        if item["direction"] != LINK.writes or item["component_id"] not in movers:
+            continue
+        key = f"{FLOW.destination_id}{item['component_id']}"
+        path = find_icon(item.get("technology", ""))
+        nodes[key] = Node(key, FLOW.topic, texts["destination"], texts["runtime_role"], icon=data_uri(path) if path else None)
+        links.append((item["component_id"], key, texts["publish"], CONFIDENCE.found))
+
+    # Outside callers and readers.
+    for item in blueprint.evidence:
+        if item["kind"] == EVIDENCE.declared_external and item["details"].get("to"):
+            details = item["details"]
+            target = next((key for key in movers if components[key].name == details["to"]), None)
+            if target:
+                key = f"{FLOW.external_id}{details['name']}"
+                nodes[key] = Node(key, FLOW.external, details["name"], texts["any_system"], texts["outside"])
+                links.append((key, target, details.get("label", ""), CONFIDENCE.declared))
+    for key in [k for k, node in nodes.items() if node.kind == FLOW.topic]:
+        # A topic that an own service reads together with all others has no unknown reader to draw.
+        if sinks and key in components:
+            continue
+        if not any(source == key for source, _, _, _ in links) and any(target == key for _, target, _, _ in links):
+            outside = f"{FLOW.reader_id}{key}"
+            nodes[outside] = Node(outside, FLOW.external, texts["consumer"], texts["your_system"], texts["outside"])
+            links.append((key, outside, texts["read"], CONFIDENCE.inferred))
+    return movers, sinks, nodes, links, failures
+
+
+
+
 def _place_main(flow: Flow, nodes: dict[str, Node], links: list, failures: dict[str, str]) -> float:
-    rank = {key: 0 for key, node in nodes.items() if node.kind != "failure"}
+    rank = {key: 0 for key, node in nodes.items() if node.kind != FLOW.failure}
     for _ in rank:
         for source, target, _, _ in links:
             if source in rank and target in rank and rank[target] < len(rank):
@@ -173,7 +192,7 @@ def _place_main(flow: Flow, nodes: dict[str, Node], links: list, failures: dict[
             node = nodes[key]
             node.width, node.height = SIZE["widths"][node.kind], SIZE["heights"][node.kind]
             node.x = x
-            node.y = row_y + index * SIZE["row_step"] + (SIZE["heights"]["service"] - node.height) / 2
+            node.y = row_y + index * SIZE["row_step"] + (SIZE["heights"][FLOW.service] - node.height) / 2
             flow.cards[key] = node
             lowest = max(lowest, node.y + node.height)
         x += width + SIZE["gap"]
@@ -183,13 +202,13 @@ def _place_main(flow: Flow, nodes: dict[str, Node], links: list, failures: dict[
         start, end = (a.x + a.width, a.middle), (b.x, b.middle)
         bend = end[0] - SIZE["gap"] / 2
         points = [start, end] if start[1] == end[1] else [start, (bend, start[1]), (bend, end[1]), end]
-        note = VIEW["texts"]["declared"] if confidence == "declared" and not source.startswith("external_") else ""
-        edge = Edge(source, target, "main", points, str(number), label, note)
+        note = VIEW["texts"]["declared"] if confidence == CONFIDENCE.declared and not source.startswith(FLOW.external_id) else ""
+        edge = Edge(source, target, FLOW.main, points, str(number), label, note)
         flow.routes.append((edge, points))
 
     for topic, service in failures.items():
         node, parent = nodes[topic], flow.cards[service]
-        node.width, node.height = SIZE["widths"]["topic"], SIZE["heights"]["failure"]
+        node.width, node.height = SIZE["widths"][FLOW.topic], SIZE["heights"][FLOW.failure]
         # Below everything already in the publisher's column, not just below the publisher.
         column = _column(flow, parent)
         lowest_in_column = max(item.y + item.height for item in column)
@@ -202,7 +221,7 @@ def _place_main(flow: Flow, nodes: dict[str, Node], links: list, failures: dict[
                       (lane, node.middle), (node.x + node.width, node.middle)]
         else:
             points = [(parent.centre, bottom), (parent.centre, node.y)]
-        flow.routes.append((Edge(service, topic, "failure", points, label=VIEW["texts"]["on_error"]), points))
+        flow.routes.append((Edge(service, topic, FLOW.failure, points, label=VIEW["texts"]["on_error"]), points))
         lowest = max(lowest, node.y + node.height)
     return lowest + SIZE["after_main"]
 
@@ -210,11 +229,11 @@ def _place_main(flow: Flow, nodes: dict[str, Node], links: list, failures: dict[
 def _place_control(flow: Flow, blueprint: Blueprint, movers: set[str], sinks: set[str]) -> None:
     """Services the flow asks for instructions, the services that configure them, and their databases."""
     components = blueprint.components
-    calls = [r for r in blueprint.relationships if r.type in ("depends_on", "proxies_to", "routes_to")]
+    calls = [r for r in blueprint.relationships if r.type in (LINK.depends_on, LINK.proxies_to, LINK.routes_to)]
     y = SIZE["control_top"] + SIZE["control_inset"]
     for rel in calls:
         caller, callee = rel.source, rel.target
-        if caller not in movers or callee not in components or components[callee].type in ("datastore", "topic"):
+        if caller not in movers or callee not in components or components[callee].type in (COMPONENT.datastore, COMPONENT.topic):
             continue
         if callee in movers or callee in sinks or callee in flow.cards:
             continue
@@ -225,7 +244,7 @@ def _place_control(flow: Flow, blueprint: Blueprint, movers: set[str], sinks: se
         below = flow.cards[caller]
         points = [(node.centre, node.y + node.height), (node.centre, below.y)]
         protocol = rel.metadata.get("protocol", "")
-        flow.routes.append((Edge(callee, caller, "side", points, label=f"{VIEW['texts']['configuration']} · {protocol}".strip(" ·")), points))
+        flow.routes.append((Edge(callee, caller, FLOW.side, points, label=f"{VIEW['texts']['configuration']} · {protocol}".strip(" ·")), points))
 
         left = node.x - SIZE["gap"]
         for other in calls:
@@ -236,10 +255,10 @@ def _place_control(flow: Flow, blueprint: Blueprint, movers: set[str], sinks: se
                 left = user.x - SIZE["gap"]
                 flow.cards[user.id] = user
                 points = [(user.x + user.width, user.middle), (node.x, node.middle)]
-                flow.routes.append((Edge(user.id, callee, "side", points), points))
+                flow.routes.append((Edge(user.id, callee, FLOW.side, points), points))
         right = node.x + node.width + SIZE["gap"]
         for other in calls:
-            if other.source == callee and components.get(other.target) and components[other.target].type == "datastore":
+            if other.source == callee and components.get(other.target) and components[other.target].type == COMPONENT.datastore:
                 if is_message_broker(components[other.target]) or other.target in flow.cards:
                     continue
                 store = _service(components[other.target])
@@ -248,7 +267,7 @@ def _place_control(flow: Flow, blueprint: Blueprint, movers: set[str], sinks: se
                 right = store.x + store.width + SIZE["gap"]
                 flow.cards[store.id] = store
                 points = [(node.x + node.width, node.middle), (store.x, store.middle)]
-                flow.routes.append((Edge(callee, store.id, "side", points), points))
+                flow.routes.append((Edge(callee, store.id, FLOW.side, points), points))
 
 
 def _place_storage(flow: Flow, blueprint: Blueprint, sinks: list[str], failures: dict, top: float) -> float:
@@ -257,7 +276,7 @@ def _place_storage(flow: Flow, blueprint: Blueprint, sinks: list[str], failures:
         return top
     components = blueprint.components
     sink_id = sinks[0]
-    movers = [node for node in flow.cards.values() if node.kind == "service" and node.y >= SIZE["flow_top"]]
+    movers = [node for node in flow.cards.values() if node.kind == FLOW.service and node.y >= SIZE["flow_top"]]
     anchor = flow.cards[next(iter(failures.values()))] if failures else movers[-1]
     sink = _service(components[sink_id])
     _size(sink)
@@ -265,14 +284,14 @@ def _place_storage(flow: Flow, blueprint: Blueprint, sinks: list[str], failures:
     flow.cards[sink_id] = sink
 
     patterns = [
-        components[rel.source].name.removeprefix("matching ")
+        components[rel.source].name.removeprefix(NAME.pattern_topic)
         for rel in blueprint.relationships
-        if rel.type == "consumes" and rel.target == sink_id
-        and components[rel.source].name.startswith("matching ")
+        if rel.type == LINK.reads and rel.target == sink_id
+        and components[rel.source].name.startswith(NAME.pattern_topic)
     ]
     feeding = [
         node for node in flow.cards.values()
-        if node.id in components and node.kind in ("topic", "failure")
+        if node.id in components and node.kind in (FLOW.topic, FLOW.failure)
         and any(_matches_topic(pattern, components[node.id].name) for pattern in patterns)
     ]
     right_count = 0
@@ -293,13 +312,13 @@ def _place_storage(flow: Flow, blueprint: Blueprint, sinks: list[str], failures:
             turn = top + SIZE["turn_drop"] - right_count * SIZE["turn_step"]
             right_count += 1
             points = [*head, (x, turn), (entry, turn), (entry, sink.y)]
-        step = "A" if not any(edge.step == "A" for edge, _ in flow.routes) else ""
-        flow.routes.append((Edge(node.id, sink_id, "side", points, step, VIEW["texts"]["stored"] if step else ""), points))
+        step = FLOW.stored_step if not any(edge.step == FLOW.stored_step for edge, _ in flow.routes) else ""
+        flow.routes.append((Edge(node.id, sink_id, FLOW.side, points, step, VIEW["texts"]["stored"] if step else ""), points))
 
     bottom = sink.y + sink.height
     stores = [
         r.target for r in blueprint.relationships
-        if r.source == sink_id and r.type == "depends_on" and components[r.target].type == "datastore"
+        if r.source == sink_id and r.type == LINK.depends_on and components[r.target].type == COMPONENT.datastore
         and not is_message_broker(components[r.target]) and r.target not in flow.cards
     ]
     if stores:
@@ -308,10 +327,10 @@ def _place_storage(flow: Flow, blueprint: Blueprint, sinks: list[str], failures:
         store.x, store.y = sink.x + sink.width + SIZE["gap"], sink.y
         flow.cards[store.id] = store
         points = [(sink.x + sink.width, sink.middle), (store.x, store.middle)]
-        flow.routes.append((Edge(sink_id, store.id, "side", points), points))
+        flow.routes.append((Edge(sink_id, store.id, FLOW.side, points), points))
         readers = sorted({
             r.source for r in blueprint.relationships
-            if r.target == store.id and r.type == "depends_on" and r.source not in flow.cards
+            if r.target == store.id and r.type == LINK.depends_on and r.source not in flow.cards
         })
         for index, key in enumerate(readers):
             reader = _service(components[key])
@@ -322,7 +341,7 @@ def _place_storage(flow: Flow, blueprint: Blueprint, sinks: list[str], failures:
             turn = store.x + store.width + SIZE["gap"] / 2
             out = store.middle + (index - (len(readers) - 1) / 2) * SIZE["reader_fan"]
             points = [(store.x + store.width, out), (turn, out), (turn, reader.middle), (reader.x, reader.middle)]
-            flow.routes.append((Edge(store.id, key, "side", points, "B" if index == 0 else ""), points))
+            flow.routes.append((Edge(store.id, key, FLOW.side, points, FLOW.readers_step if index == 0 else ""), points))
             bottom = max(bottom, reader.y + reader.height)
     return bottom + SIZE["after_storage"]
 
@@ -337,7 +356,7 @@ def _size(node: Node) -> None:
 
 
 def _service(component: Component) -> Node:
-    kind = "data" if component.type == "datastore" else "service"
+    kind = FLOW.data if component.type == COMPONENT.datastore else FLOW.service
     frameworks = component.metadata.get("frameworks", [])
     technology = component.metadata.get("title") or VIEW["technology_names"].get(component.technology or "", component.technology or "")
     if component.metadata.get("image_version"):
@@ -348,7 +367,7 @@ def _service(component: Component) -> Node:
     return Node(component.id, kind, component.name, role, tech, icon_data_uri(component))
 
 
-def _topic(component: Component, kind: str = "topic", role: str = "") -> Node:
+def _topic(component: Component, kind: str = FLOW.topic, role: str = "") -> Node:
     return Node(component.id, kind, component.name, component.metadata.get("description", role), icon=icon_data_uri(component))
 
 
@@ -372,7 +391,7 @@ def render_flow(blueprint: Blueprint) -> str:
     for edge, points in flow.routes:
         out.append(_annotation(edge, points))
     out.append(_key(flow))
-    markers = "".join(_shape("marker", name=name, colour=COLOURS[name]) for name in ("main", "side", "failure", "write"))
+    markers = "".join(_shape("marker", name=name, colour=COLOURS[name]) for name in (FLOW.main, FLOW.side, FLOW.failure, FLOW.write))
     return paint(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{flow.width:.0f}" height="{flow.height:.0f}" '
         f'viewBox="0 0 {flow.width:.0f} {flow.height:.0f}" font-family="{BOX["font"]}">'
@@ -388,22 +407,22 @@ def _shape(shape: str, **values: object) -> str:
 
 def _node(node: Node) -> str:
     image = ""
-    if node.kind in ("topic", "failure"):
+    if node.kind in (FLOW.topic, FLOW.failure):
         at = BOX["topic"]
         if node.icon:
             image = f'<image x="{node.x + at["icon_x"]:.0f}" y="{node.y + at["icon_y"]:.0f}" width="{at["icon"]}" height="{at["icon"]}" href="{node.icon}"/>'
-        colour = COLOURS["failure" if node.kind == "failure" else "topic"]
+        colour = COLOURS[FLOW.failure if node.kind == FLOW.failure else FLOW.topic]
         return _shape("flow-topic", x=node.x, y=node.y, width=node.width, colour=colour,
-                      fill="bad" if node.kind == "failure" else "pipe", cap_x=node.x + node.width - at["cap_right"], cap_y=node.y + at["cap_y"],
+                      fill=BOX["topic"]["failure_fill"] if node.kind == FLOW.failure else BOX["topic"]["fill"], cap_x=node.x + node.width - at["cap_right"], cap_y=node.y + at["cap_y"],
                       icon=image, name=escape(node.name), role=escape(node.role), left=node.x + at["text_x"],
                       name_y=node.y + at["name_y"], role_y=node.y + at["role_y"])
-    if node.kind == "external":
-        at = BOX["external"]
+    if node.kind == FLOW.external:
+        at = BOX[FLOW.external]
         return _shape("flow-external", x=node.x, y=node.y, width=node.width, left=node.x + at["text_x"], glyph_x=node.x + at["glyph_x"],
                       glyph_y=node.y + at["glyph_y"], name=escape(node.name), role=escape(node.role), name_y=node.y + at["name_y"],
                       role_y=node.y + at["role_y"], tech_y=node.y + at["tech_y"])
     at = BOX["card"]
-    colour = COLOURS["data" if node.kind == "data" else "service"]
+    colour = COLOURS[FLOW.data if node.kind == FLOW.data else FLOW.service]
     if node.icon:
         image = f'<image x="{node.x + at["icon_x"]:.0f}" y="{node.y + at["icon_y"]:.0f}" width="{at["icon"]}" height="{at["icon"]}" href="{node.icon}"/>'
     return _shape("flow-card", x=node.x, y=node.y, width=node.width, colour=colour, icon=image, tile_x=node.x + at["tile_x"],
@@ -429,29 +448,29 @@ def _path(edge: Edge, points: list[tuple[float, float]]) -> str:
 def _annotation(edge: Edge, points: list[tuple[float, float]]) -> str:
     """Step badge and label. They are drawn last so no line covers them."""
     step = BOX["step"]
-    if edge.style == "main":
+    if edge.style == FLOW.main:
         x, y = (points[-2][0] + points[-1][0]) / 2 - step["nudge"], points[-1][1]
-        return _shape("flow-step", x=x, y=y, step_y=y + step["baseline"], step=edge.step, fill=COLOURS["main"], label=escape(edge.label),
+        return _shape("flow-step", x=x, y=y, step_y=y + step["baseline"], step=edge.step, fill=COLOURS[FLOW.main], label=escape(edge.label),
                       label_x=x, label_y=y + step["label_drop"], anchor="middle", note=escape(edge.note), note_y=y + step["note_drop"])
     vertical = max(
         (pair for pair in zip(points, points[1:]) if pair[0][0] == pair[1][0]),
         key=lambda pair: abs(pair[1][1] - pair[0][1]), default=(points[0], points[-1]))
-    if edge.step == "A":
+    if edge.step == FLOW.stored_step:
         # Near the end of the line, below the title of the zone it runs into.
         down = [pair for pair in zip(points, points[1:]) if pair[0][0] == pair[1][0]][-1]
         x, y = down[1][0], max(down[0][1], down[1][1]) - SIZE["stored_badge_rise"]
-        return _shape("flow-step", x=x, y=y, step_y=y + step["baseline"], step=edge.step, fill=COLOURS["write"], label=escape(edge.label),
+        return _shape("flow-step", x=x, y=y, step_y=y + step["baseline"], step=edge.step, fill=COLOURS[FLOW.write], label=escape(edge.label),
                       label_x=x + step["label_gap"], label_y=y + step["baseline"], anchor="start", note="", note_y=y)
     if edge.step:
         (x1, y1), (x2, y2) = points[1], points[2]
         x, y = (x1 + x2) / 2, (y1 + y2) / 2
-        return _shape("flow-step", x=x, y=y, step_y=y + step["baseline"], step=edge.step, fill=COLOURS["write"], label=escape(edge.label),
+        return _shape("flow-step", x=x, y=y, step_y=y + step["baseline"], step=edge.step, fill=COLOURS[FLOW.write], label=escape(edge.label),
                       label_x=x - step["label_gap"], label_y=y + step["baseline"], anchor="end", note="", note_y=y)
     if not edge.label:
         return ""
     # Beside the lower end of the longest vertical part, clear of the step labels higher up.
     (x, top), (_, bottom) = vertical
-    colour = COLOURS["failure" if edge.style == "failure" else "main"]
+    colour = COLOURS[FLOW.failure if edge.style == FLOW.failure else FLOW.main]
     return _shape("flow-note", x=x + step["note_x"], y=max(top, bottom) - SIZE["note_rise"], colour=colour, label=escape(edge.label))
 
 

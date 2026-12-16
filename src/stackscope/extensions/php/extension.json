@@ -1,0 +1,111 @@
+{
+  "name": "php",
+  "title": "PHP",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "kind": "code",
+    "types": {
+      ".php": "PHP"
+    },
+    "comments": {
+      "line": [
+        "#",
+        "//"
+      ],
+      "keep": [
+        "#["
+      ],
+      "block": [
+        [
+          "/*",
+          "*/"
+        ]
+      ],
+      "quotes": [
+        "\"",
+        "'"
+      ]
+    },
+    "aliases": [
+      {
+        "files": [
+          "composer.json"
+        ],
+        "pattern": "\"(?P<alias>(?:\\w+\\\\\\\\)+)\"\\s*:\\s*\"(?P<target>[^\"]*)\"",
+        "replace": [
+          "\\\\",
+          "/"
+        ]
+      }
+    ],
+    "env_reads": [
+      "(?:getenv|env)\\s*\\(\\s*[\"'](?P<name>[A-Z][A-Z0-9_]+)",
+      "\\$_ENV\\[\\s*[\"'](?P<name>[A-Z][A-Z0-9_]+)"
+    ],
+    "paths": [
+      {
+        "pattern": "\\bstorage_path\\(\\s*['\"]([^'\"]+)['\"]",
+        "bases": [
+          "{root}/storage"
+        ]
+      },
+      {
+        "pattern": "\\bdatabase_path\\(\\s*['\"]([^'\"]+)['\"]",
+        "bases": [
+          "{root}/database"
+        ]
+      },
+      {
+        "pattern": "\\bresource_path\\(\\s*['\"]([^'\"]+)['\"]",
+        "bases": [
+          "{root}/resources"
+        ]
+      },
+      {
+        "pattern": "\\bpublic_path\\(\\s*['\"]([^'\"]+)['\"]",
+        "bases": [
+          "{root}/public"
+        ]
+      },
+      {
+        "pattern": "\\bconfig_path\\(\\s*['\"]([^'\"]+)['\"]",
+        "bases": [
+          "{root}/config"
+        ]
+      },
+      {
+        "pattern": "__DIR__\\s*\\.\\s*[\"']/([^\"']+)[\"']",
+        "bases": [
+          "."
+        ]
+      },
+      {
+        "pattern": "\\bview\\(\\s*[\"']([\\w.-]+)[\"']",
+        "bases": [
+          "{root}/resources/views"
+        ],
+        "separator": ".",
+        "endings": [
+          ".blade.php",
+          ".php"
+        ]
+      },
+      {
+        "pattern": "\\bconfig\\(\\s*[\"'](\\w+)\\.",
+        "bases": [
+          "{root}/config"
+        ],
+        "endings": [
+          ".php"
+        ]
+      }
+    ],
+    "root_markers": [
+      "composer.json"
+    ]
+  }
+}

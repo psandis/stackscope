@@ -9,9 +9,11 @@ from pathlib import Path
 
 from support import ROOT  # noqa: F401  puts src on the import path
 
-from stackscope.render.map_view import build_map, render_map
+from stackscope.render.map_svg import render_map
+from stackscope.render.map_view import build_map
 from stackscope.scan import scan_path
-from stackscope.scan.graph import RULES, build_graph
+from stackscope.scan.graph import RULES
+from stackscope.scan.model_store import graph_from
 
 
 class OpenFolders(unittest.TestCase):
@@ -26,7 +28,7 @@ class OpenFolders(unittest.TestCase):
                     other = f"../group{(number + 1) % 4}/file{area}_{(number + 1) % 40}"
                     (folder / f"file{area}_{number}.js").write_text(f"const a = require('{other}');\n", encoding="utf-8")
             blueprint = scan_path(project)
-            cls.graph = build_graph(blueprint)
+            cls.graph = graph_from(blueprint)
             cls.drawing = build_map(blueprint)
             cls.svg = render_map(blueprint)
 
@@ -54,7 +56,7 @@ class OpenFolders(unittest.TestCase):
                                "example/docker-compose.yml": "services:\n  cache:\n    image: redis:8\n"}.items():
                 (project / name).parent.mkdir(parents=True, exist_ok=True)
                 (project / name).write_text(text, encoding="utf-8")
-            names = {node.name for node in build_graph(scan_path(project)).nodes.values()}
+            names = {node.name for node in graph_from(scan_path(project)).nodes.values()}
         self.assertFalse({"db", "cache"} & names)
 
     def test_a_folder_that_holds_most_of_the_project_is_opened(self) -> None:
@@ -68,7 +70,7 @@ class OpenFolders(unittest.TestCase):
             (project / "tool" / "b.js").write_text("x = 1\n", encoding="utf-8")
             (project / ".env.example").write_text("DATABASE_URL=\n", encoding="utf-8")
             blueprint = scan_path(project)
-            graph, drawing = build_graph(blueprint), build_map(blueprint)
+            graph, drawing = graph_from(blueprint), build_map(blueprint)
         self.assertGreater(len(drawing.boxes), RULES["overview_boxes"])
         self.assertNotIn("database", {node.name for node in graph.nodes.values()})
         self.assertEqual(graph.only_named, ["database"])

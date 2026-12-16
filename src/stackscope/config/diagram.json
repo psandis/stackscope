@@ -6,16 +6,105 @@
       "bold": 700,
       "normal": 400,
       "sources_shown": 2,
-      "heading": {"title_y": 54, "title_size": 30, "subtitle_y": 80, "subtitle_size": 15},
-      "group": {"label_x": 22, "label_y": 28},
-      "line": {"width": 1.8, "dash": "6 5"},
-      "marker": {"size": 10, "ref_x": 9, "ref_y": 5},
-      "link_label": {"verb_y": 15, "verb_only_y": 23, "detail_y": 31},
-      "card": {"text_x": 20, "icon_right": 56, "icon_y": 16, "icon": 40, "notes_y": 112, "note_line": 17, "note_size": 12, "max_notes": 2, "note_chars": 46, "bar_y": 12, "bar_trim": 24, "title_y": 24, "name_y": 48, "technology_y": 68, "description_y": 92, "source_rise": 12, "name_chars": 26, "text_chars": 42},
-      "bus": {"icon_x": 18, "icon_y": 16, "icon": 40, "text_x": 72, "right": 18, "title_y": 28, "name_y": 52},
-      "resource": {"top": 46, "inset": 22, "icon_x": 34, "icon_y": 10, "icon": 44, "text_x": 92, "name_y": 24, "kind_y": 42, "source_y": 57, "name_chars": 30, "note_chars": 60, "note_rise": 14, "note_size": 12},
-      "rect": {"radius": 8, "width": 1.5},
-      "key": {"rise": 160, "width": 900, "height": 112, "pad": 20, "title_y": 28, "title_size": 14, "swatch_y": 42, "swatch": 16, "swatch_radius": 3, "swatch_text": 24, "text_y": 55, "text_size": 13, "item_base": 60, "item_char": 7, "line_y": 80, "line_length": 56, "line_text": 68, "line_text_y": 85, "found_x": 20, "inferred_x": 250, "arrow_x": 510, "grey_y": 104, "small_size": 12, "footer_drop": 140}
+      "heading": {
+        "title_y": 54,
+        "title_size": 30,
+        "subtitle_y": 80,
+        "subtitle_size": 15
+      },
+      "group": {
+        "label_x": 22,
+        "label_y": 28
+      },
+      "line": {
+        "width": 1.8,
+        "dash": "6 5"
+      },
+      "marker": {
+        "size": 10,
+        "ref_x": 9,
+        "ref_y": 5
+      },
+      "link_label": {
+        "verb_y": 15,
+        "verb_only_y": 23,
+        "detail_y": 31
+      },
+      "card": {
+        "text_x": 20,
+        "icon_right": 56,
+        "icon_y": 16,
+        "icon": 40,
+        "notes_y": 112,
+        "note_line": 17,
+        "note_size": 12,
+        "max_notes": 2,
+        "note_chars": 46,
+        "bar_y": 12,
+        "bar_trim": 24,
+        "title_y": 24,
+        "name_y": 48,
+        "technology_y": 68,
+        "description_y": 92,
+        "source_rise": 12,
+        "name_chars": 26,
+        "text_chars": 42
+      },
+      "bus": {
+        "icon_x": 18,
+        "icon_y": 16,
+        "icon": 40,
+        "text_x": 72,
+        "right": 18,
+        "title_y": 28,
+        "name_y": 52
+      },
+      "resource": {
+        "top": 46,
+        "inset": 22,
+        "icon_x": 34,
+        "icon_y": 10,
+        "icon": 44,
+        "text_x": 92,
+        "name_y": 24,
+        "kind_y": 42,
+        "source_y": 57,
+        "name_chars": 30,
+        "note_chars": 60,
+        "note_rise": 14,
+        "note_size": 12
+      },
+      "rect": {
+        "radius": 8,
+        "width": 1.5
+      },
+      "key": {
+        "rise": 160,
+        "width": 900,
+        "height": 112,
+        "pad": 20,
+        "title_y": 28,
+        "title_size": 14,
+        "swatch_y": 42,
+        "swatch": 16,
+        "swatch_radius": 3,
+        "swatch_text": 24,
+        "text_y": 55,
+        "text_size": 13,
+        "item_base": 60,
+        "item_char": 7,
+        "line_y": 80,
+        "line_length": 56,
+        "line_text": 68,
+        "line_text_y": 85,
+        "found_x": 20,
+        "inferred_x": 250,
+        "arrow_x": 510,
+        "grey_y": 104,
+        "small_size": 12,
+        "footer_drop": 140
+      },
+      "ellipsis": "…"
     },
     "hidden_types": [
       "library",
@@ -154,9 +243,7 @@
       "padding": 60,
       "side_gap": 220,
       "bus_height": 72,
-      "lane_width": 40,
       "order_sweeps": 4,
-      "channel_reserve": 76,
       "channel_inset": 16,
       "actor_gap": 100,
       "system_header": 56,
@@ -177,14 +264,17 @@
       "cloud_base_height": 84,
       "resource_step": 76,
       "min_width": 1100,
-      "bottom_space": 200
+      "bottom_space": 200,
+      "track_spacing": 10
     },
     "protocol_verbs": {
       "HTTP": "calls",
       "HTTPS": "calls"
     },
     "bus": {
-      "extension_types": ["queue"],
+      "extension_types": [
+        "queue"
+      ],
       "technologies": [
         "kafka",
         "rabbitmq"
@@ -208,18 +298,80 @@
       "kubernetes_note": "Runs as a Kubernetes workload",
       "behind": "behind Service",
       "inferred_source": "inferred from the gateway port"
-    }
+    },
+    "roles": {
+      "outside": "external",
+      "stores": "data",
+      "actor": "actor",
+      "cloud": "cloud"
+    },
+    "workload_technologies": [
+      "kubernetes-deployment",
+      "kubernetes-statefulset",
+      "kubernetes-daemonset",
+      "kubernetes-job",
+      "kubernetes-cronjob",
+      "kubernetes-rollout"
+    ]
   },
   "flow_view": {
     "box": {
       "font": "Inter, -apple-system, Helvetica, sans-serif",
-      "zone": {"inset": 64, "label_y": 30},
-      "line": {"main": 3.5, "failure": 2.5, "other": 2, "radius": 14},
-      "step": {"nudge": 3, "baseline": 4, "label_drop": 34, "note_drop": 48, "label_gap": 24, "note_x": 12},
-      "key": {"line_rise": 5, "box_rise": 17},
-      "topic": {"icon_x": 20, "icon_y": 24, "icon": 22, "cap_right": 24, "cap_y": 36, "text_x": 52, "name_y": 32, "role_y": 51},
-      "external": {"text_x": 74, "glyph_x": 25, "glyph_y": 35, "name_y": 36, "role_y": 56, "tech_y": 76},
-      "card": {"icon_x": 24, "icon_y": 34, "icon": 28, "tile_x": 14, "tile_y": 24, "text_x": 74, "name_y": 36, "role_y": 56, "tech_y": 76, "role_chars": 26, "tech_chars": 30}
+      "zone": {
+        "inset": 64,
+        "label_y": 30
+      },
+      "line": {
+        "main": 3.5,
+        "failure": 2.5,
+        "other": 2,
+        "radius": 14
+      },
+      "step": {
+        "nudge": 3,
+        "baseline": 4,
+        "label_drop": 34,
+        "note_drop": 48,
+        "label_gap": 24,
+        "note_x": 12
+      },
+      "key": {
+        "line_rise": 5,
+        "box_rise": 17
+      },
+      "topic": {
+        "icon_x": 20,
+        "icon_y": 24,
+        "icon": 22,
+        "cap_right": 24,
+        "cap_y": 36,
+        "text_x": 52,
+        "name_y": 32,
+        "role_y": 51,
+        "failure_fill": "bad",
+        "fill": "pipe"
+      },
+      "external": {
+        "text_x": 74,
+        "glyph_x": 25,
+        "glyph_y": 35,
+        "name_y": 36,
+        "role_y": 56,
+        "tech_y": 76
+      },
+      "card": {
+        "icon_x": 24,
+        "icon_y": 34,
+        "icon": 28,
+        "tile_x": 14,
+        "tile_y": 24,
+        "text_x": 74,
+        "name_y": 36,
+        "role_y": 56,
+        "tech_y": 76,
+        "role_chars": 26,
+        "tech_chars": 30
+      }
     },
     "layout": {
       "margin": 56,
@@ -311,7 +463,24 @@
       "on_error": "on error",
       "configuration": "configuration",
       "outside": "Outside",
-      "no_flow": "No producers or consumers of a message broker were found, so there is no event flow to draw."
+      "no_flow": "No producers or consumers of a message broker were found, so there is no event flow to draw.",
+      "consumer": "Consumer",
+      "destination": "<destination>"
+    },
+    "words": {
+      "service": "service",
+      "data": "data",
+      "topic": "topic",
+      "failure": "failure",
+      "external": "external",
+      "main": "main",
+      "side": "side",
+      "write": "write",
+      "external_id": "external_",
+      "reader_id": "reader_",
+      "destination_id": "destination_",
+      "stored_step": "A",
+      "readers_step": "B"
     }
   },
   "palette": {

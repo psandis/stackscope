@@ -7,6 +7,7 @@ from pathlib import Path
 
 from ..config import CONFIG
 from ..model import Blueprint, Component, Relationship
+from ..model.vocabulary import ID
 from ..utils import slugify
 
 
@@ -20,7 +21,7 @@ def apply_declarations(blueprint: Blueprint, path: Path) -> None:
             service = blueprint.components.get(slugify(item["service"]))
             if service is None:
                 raise ValueError(f"{path.name}: no service called {item['service']}")
-            topic_id = f"topic_{slugify(item['topic'])}"
+            topic_id = f"{ID.topic_component}{slugify(item['topic'])}"
             existing = blueprint.components.get(topic_id)
             topic = blueprint.add_component(
                 Component(
@@ -42,7 +43,7 @@ def apply_declarations(blueprint: Blueprint, path: Path) -> None:
     for name, description in declared.get("descriptions", {}).items():
         component = blueprint.components.get(slugify(name))
         if component is None:
-            component = blueprint.components.get(f"topic_{slugify(name)}")
+            component = blueprint.components.get(f"{ID.topic_component}{slugify(name)}")
         if component is not None:
             component.metadata["description"] = description
 

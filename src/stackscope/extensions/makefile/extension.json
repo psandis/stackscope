@@ -1,0 +1,24 @@
+{
+  "name": "makefile",
+  "title": "Makefile",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "comments": {
+      "names": [
+        "Makefile"
+      ],
+      "line": [
+        "#"
+      ],
+      "spaced": true,
+      "quotes": [
+        "\"",
+        "'"
+      ]
+    }
+  }
+}

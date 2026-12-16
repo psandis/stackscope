@@ -97,7 +97,7 @@ def scan(blueprint: Blueprint, source_path: str, text: str, rules: dict) -> None
             in_ports = False
 
         indent = len(line) - len(line.lstrip())
-        if stripped.startswith(keys["depends_on"]):
+        if stripped.startswith(keys["depends_on"]) or stripped == keys["links"]:
             in_depends_on = True
             depends_indent, child_indent = indent, None
             continue

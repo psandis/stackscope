@@ -63,7 +63,7 @@ def _counts(values) -> str:
 def _size(size: int) -> str:
     if size >= 1_000_000:
         return TEXTS["megabytes"].format(value=size / 1_000_000)
-    return TEXTS["kilobytes"].format(value=size / 1000)
+    return TEXTS["kilobytes"].format(value=size / RULES["kilo"])
 
 
 def _time(seconds: float) -> str:

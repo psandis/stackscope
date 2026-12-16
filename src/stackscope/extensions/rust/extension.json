@@ -1,0 +1,60 @@
+{
+  "name": "rust",
+  "title": "Rust",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "kind": "code",
+    "types": {
+      ".rs": "Rust"
+    },
+    "comments": {
+      "line": [
+        "//"
+      ],
+      "block": [
+        [
+          "/*",
+          "*/"
+        ]
+      ],
+      "quotes": [
+        "\""
+      ]
+    },
+    "paths": [
+      {
+        "pattern": "^\\s*(?:pub(?:\\([^)]*\\))?\\s+)?mod\\s+(\\w+)\\s*;",
+        "bases": [
+          ".",
+          "{stem}"
+        ]
+      }
+    ],
+    "root_markers": [
+      "Cargo.toml"
+    ],
+    "member_imports": [
+      {
+        "pattern": "\\b(?P<root>[a-z_]\\w*)::(?P<path>(?:[a-z_]\\w*::)*)(?P<names>\\{[^{}]*(?:\\{[^{}]*\\}[^{}]*)*\\}|\\w+)",
+        "own_roots": [
+          "crate"
+        ],
+        "source_folder": "src",
+        "package_marker": "Cargo.toml",
+        "module_files": [
+          "{name}.rs",
+          "{name}/mod.rs"
+        ],
+        "root_files": [
+          "lib.rs",
+          "main.rs"
+        ],
+        "declares": "^pub(?:\\([^)]*\\))?\\s+(?:async\\s+)?(?:struct|enum|trait|fn|type|const|static)\\s+(\\w+)"
+      }
+    ]
+  }
+}

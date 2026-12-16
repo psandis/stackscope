@@ -10,6 +10,7 @@ from pathlib import Path
 from .config import CONFIG, ICONS
 from .icons import fetch_pack, user_icon_directory
 from .model.persistence import build_default_view_state, load_blueprint, load_view_state, save_blueprint, save_view_state
+from .model.summary import summarised
 from .render import render_flow, render_html, render_json, render_map, render_markdown, render_mermaid, render_svg, render_system
 from .scan import query_blueprint, scan_path
 from .scan.inventory import take_inventory
@@ -103,12 +104,13 @@ def main() -> int:
         if args.mermaid_out:
             _write_output(Path(args.mermaid_out), render_mermaid(blueprint))
 
+        parts = summarised(blueprint)
         summary = {
             "name": blueprint.name,
             "root_path": blueprint.root_path,
-            "component_count": len(blueprint.components),
-            "relationship_count": len(blueprint.relationships),
-            "component_types": sorted({component.type for component in blueprint.components.values()}),
+            "component_count": len(parts.components),
+            "relationship_count": len(parts.relationships),
+            "component_types": sorted({component.type for component in parts.components.values()}),
         }
         print(json.dumps(summary, indent=2))
         return 0

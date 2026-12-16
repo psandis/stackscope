@@ -1,4 +1,5 @@
 {
+  "routing": { "clearance": 4, "bend_cost": 40, "curve_samples": 40, "touch": 1 },
   "lanes": [
     ["Delivery", ["pipeline", "automation"]],
     ["Application", ["application", "service", "gateway"]],
@@ -57,7 +58,7 @@
     "marker": { "size": 10, "ref_x": 8, "ref_y": 5 },
     "title_y": 28,
     "band": { "top": 40, "width": 224, "inset": 16, "trim": 88, "radius": 24 },
-    "routing": { "clearance": 8, "bend_cost": 40, "label_zone": 84,"min_track_zone": 16, "end_gutter": 80, "last_channel": 48 },
+    "routing": { "label_zone": 84,"min_track_zone": 16, "end_gutter": 80, "last_channel": 48 },
     "label_inset": 14,
     "label_rise": 4,
     "label_line": 12,

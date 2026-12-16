@@ -27,6 +27,13 @@
     "builds_types": [
       "application",
       "service"
-    ]
+    ],
+    "folder_patterns": [
+      "(?:context|working-directory):\\s*[\"']?(?:\\./)?([\\w./-]+)",
+      "\\bcd\\s+(?:\\./)?([\\w./-]+)",
+      "docker\\s+build\\b[^\\n]*\\s(?:\\./)?([\\w./-]+)[\"']?\\s*$"
+    ],
+    "root_command_pattern": "^\\s*(?:-\\s*)?(?:run:\\s*)?(?:npm|pnpm|yarn|mvn|\\./mvnw|gradle|\\./gradlew|go|cargo|make|pytest|composer|bundle|dotnet)\\s|docker\\s+build\\b[^\\n]*\\s\\.\\s*$|context:\\s*[\"']?\\.[\"']?\\s*$",
+    "workflow_folder": ".github/"
   }
 }

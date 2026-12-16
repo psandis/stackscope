@@ -3,17 +3,14 @@
     "card_width": 230,
     "card_height": 70,
     "column_gap": 40,
-    "row_gap": 120,
+    "row_gap": 60,
     "max_columns": 6,
-    "bus_height": 0,
-    "lane_width": 40,
     "order_sweeps": 6,
-    "channel_reserve": 56,
     "channel_inset": 12,
     "track_spacing": 8
   },
   "margin": 40,
-  "heading": 70,
+  "heading": 110,
   "footer_line": 20,
   "text_inset": 14,
   "title_baseline": 24,
@@ -41,14 +38,17 @@
     "topic_stroke": "#7c3aed",
     "broker": "#faf5ff",
     "broker_stroke": "#7c3aed",
-    "writes": "#c2410c",
-    "reads": "#15803d",
+    "publishes": "#c2410c",
+    "consumes": "#15803d",
     "creates": "#94a3b8",
     "uses": "#475569",
     "imports": "#94a3b8",
     "starts_after": "#94a3b8",
     "project": "#f8fafc",
-    "project_stroke": "#94a3b8"
+    "project_stroke": "#94a3b8",
+    "toolbar_text": "#334155",
+    "toolbar_border": "#cbd5e1",
+    "toolbar_background": "#ffffff"
   },
   "texts": {
     "title": "{name}: project map",
@@ -71,19 +71,35 @@
     "open": "open ▸",
     "back": "◂ back",
     "elsewhere": "outside this folder",
-    "only_named": "Named only in an example settings file, not drawn ({count}): {list}"
+    "only_named": "Named only in an example settings file, not drawn ({count}): {list}",
+    "search": "Search by name",
+    "isolate": "Only the selection and what touches it",
+    "clear": "Show all"
   },
+  "toolbar": {
+    "width": 560,
+    "height": 30,
+    "about": "CSS of the toolbar. {text}, {border} and {background} are the colours toolbar_text, toolbar_border and toolbar_background.",
+    "bar_style": "display:flex;gap:10px;align-items:center;font:13px sans-serif;color:{text}",
+    "search_style": "flex:1;padding:5px 8px;border:1px solid {border};border-radius:6px;font:13px sans-serif",
+    "label_style": "white-space:nowrap;cursor:pointer",
+    "button_style": "padding:5px 10px;border:1px solid {border};border-radius:6px;background:{background};font:13px sans-serif;cursor:pointer"
+  },
+  "script": "map.js",
   "topics": {
     "column_gap": 220,
     "item_gap": 8,
     "frame_padding": 24,
     "frame_heading": 44,
-    "bulge": 120
+    "bulge": 120,
+    "bend_base": 20,
+    "bend_slope": 6,
+    "spare_rows": 1
   },
   "line_kinds": [
     "line",
-    "writes",
-    "reads",
+    "publishes",
+    "consumes",
     "creates",
     "uses",
     "imports",
@@ -101,5 +117,71 @@
     "max_width": 5,
     "dense_count": 30,
     "dense_opacity": 0.3
+  },
+  "boxes": {
+    "folder": "folder",
+    "program": "program",
+    "service": "service",
+    "application": "folder",
+    "broker": "broker",
+    "topic": "topic",
+    "technology": "technology",
+    "ghost": "service",
+    "ghost_technology": "technology"
+  },
+  "fonts": {
+    "title": 26,
+    "view_title": 22,
+    "frame": 18,
+    "box_title": 15,
+    "box_path": 11,
+    "box_detail": 11,
+    "opener": 12,
+    "back": 14,
+    "note": 12,
+    "subtitle": 13
+  },
+  "weights": {
+    "normal": 400,
+    "bold": 700
+  },
+  "offsets": {
+    "title": 8,
+    "subtitle": 34,
+    "frame_title": 26,
+    "view_title": 8,
+    "back": 34,
+    "toolbar": 60
+  },
+  "dash": "6 5",
+  "styles": {
+    "both": "both",
+    "plain": "line"
+  },
+  "stroke_suffix": "_stroke",
+  "ellipsis": "…",
+  "ids": {
+    "top": "top",
+    "view": "view"
+  },
+  "highlight": {
+    "dim_line": 0.04,
+    "dim_box": 0.2,
+    "extra_width": 1.5
+  },
+  "arrow": {
+    "size": 10,
+    "ref_x": 9,
+    "ref_y": 5
+  },
+  "shape": {
+    "frame_radius": 14,
+    "box_radius": 10,
+    "frame_stroke": 2,
+    "box_stroke": 1.5
+  },
+  "frame_kinds": {
+    "project": "project",
+    "broker": "broker"
   }
 }

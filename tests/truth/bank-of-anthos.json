@@ -1,0 +1,24 @@
+{
+  "project": "GoogleCloudPlatform/bank-of-anthos",
+  "read": "2026-12-16, by hand from kubernetes-manifests and the services' code, before any change to the readers",
+  "components": ["frontend", "userservice", "contacts", "ledgerwriter", "balancereader", "transactionhistory", "loadgenerator", "accounts-db", "ledger-db"],
+  "connections": [
+    {"from": "frontend", "to": "ledgerwriter", "kind": "call", "source": "src/frontend/frontend.py:793", "target": "kubernetes-manifests/ledger-writer.yaml:23"},
+    {"from": "frontend", "to": "userservice", "kind": "call", "source": "src/frontend/frontend.py:795", "target": "kubernetes-manifests/userservice.yaml:23"},
+    {"from": "frontend", "to": "balancereader", "kind": "call", "source": "src/frontend/frontend.py:797", "target": "kubernetes-manifests/balance-reader.yaml:23"},
+    {"from": "frontend", "to": "transactionhistory", "kind": "call", "source": "src/frontend/frontend.py:799", "target": "kubernetes-manifests/transaction-history.yaml:23"},
+    {"from": "frontend", "to": "contacts", "kind": "call", "source": "src/frontend/frontend.py:803", "target": "kubernetes-manifests/contacts.yaml:23"},
+    {"from": "ledgerwriter", "to": "balancereader", "kind": "call", "source": "src/ledger/ledgerwriter/src/main/java/anthos/samples/bankofanthos/ledgerwriter/LedgerWriterController.java:87", "target": "kubernetes-manifests/balance-reader.yaml:23"},
+    {"from": "loadgenerator", "to": "frontend", "kind": "call", "source": "kubernetes-manifests/loadgenerator.yaml:43", "target": "kubernetes-manifests/frontend.yaml:23"},
+    {"from": "contacts", "to": "accounts-db", "kind": "database", "source": "src/accounts/contacts/contacts.py:220", "target": "kubernetes-manifests/accounts-db.yaml:39"},
+    {"from": "userservice", "to": "accounts-db", "kind": "database", "source": "src/accounts/userservice/userservice.py:325", "target": "kubernetes-manifests/accounts-db.yaml:39"},
+    {"from": "ledgerwriter", "to": "ledger-db", "kind": "database", "source": "kubernetes-manifests/ledger-writer.yaml:89", "target": "kubernetes-manifests/ledger-db.yaml:41"},
+    {"from": "balancereader", "to": "ledger-db", "kind": "database", "source": "kubernetes-manifests/balance-reader.yaml:91", "target": "kubernetes-manifests/ledger-db.yaml:41"},
+    {"from": "transactionhistory", "to": "ledger-db", "kind": "database", "source": "kubernetes-manifests/transaction-history.yaml:95", "target": "kubernetes-manifests/ledger-db.yaml:41"}
+  ],
+  "must_not": [
+    "src/frontend/frontend.py:53 is the constant CONTACTS_NAME, not a reference to the contacts service",
+    "a database does not connect to itself through its own settings"
+  ],
+  "not_covered": "file references, the ledgermonolith variant, extras, the ui tests"
+}

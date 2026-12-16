@@ -6,9 +6,11 @@ from ..config import STYLE
 from ..model import Blueprint
 from .style import component_display_name
 from .style import component_provider
+from ..model.summary import summarised
 
 
 def render_mermaid(blueprint: Blueprint) -> str:
+    blueprint = summarised(blueprint)
     lines = ["graph TD"]
     grouped_ids: set[str] = set()
     for title, component_types in STYLE["lanes"]:

@@ -15,8 +15,8 @@ The picture is produced from the bundled example with `stackscope draw examples/
 Use the Project map to see how any project is put together, the System view
 for the services of one project, the Flow view to trace events, and the
 browser preview to filter, inspect and adjust the layout.
-The [41 built-in extensions](#extensions) cover file readers and technology
-recognition. Findings come from repository evidence or explicit declarations.
+The [68 built-in extensions](#extensions) cover file readers, technology
+recognition and the rules of each language. Findings come from repository evidence or explicit declarations.
 Stackscope does not observe a running system.
 
 [Installation](#installation) · [Quick start](#quick-start) · [Project map](#project-map) · [Extensions](#extensions) · [Commands](#commands) · [Configuration](#configuration) · [Changelog](CHANGELOG.md)
@@ -44,22 +44,24 @@ and `src/stackscope/`.
 │       ├── __init__.py
 │       ├── __main__.py
 │       ├── cli.py
-│       ├── config/        scan, diagram and icon configuration
-│       ├── extensions/    source readers and technology manifests
+│       ├── config/        rules and settings that belong to no one language or technology
+│       ├── extensions/    one folder for each reader, technology, language and broker
 │       ├── icons.py
-│       ├── model/         blueprint and saved files
-│       ├── render/        output renderers
-│       ├── scan/          file discovery, project boundaries and queries
+│       ├── model/         blueprint, vocabulary and saved files
+│       ├── render/        map, system, flow and other views, and the line routing
+│       ├── scan/          reading files, finding links, building the project model
 │       ├── static/        CSS, JavaScript and icons
 │       ├── templates/     preview HTML and SVG shapes
 │       └── utils.py
 └── tests/
+    ├── fixtures/          small projects the tests scan
+    ├── truth/             hand written answers for public projects
+    └── measure.py         compares a scan with those answers
 ```
 
 Relevant docs:
 
 - `docs/vision.md`
-- `docs/v1-scope.md`
 - `docs/blueprint-model.md`
 - `docs/blueprint.schema.json`
 - `docs/extensions.md`
@@ -69,8 +71,9 @@ Relevant docs:
 - Python 3.10 or newer
 - Git for the clone instructions below
 - A browser for the interactive preview
-- No third-party Python packages at runtime. Building from source uses the
-  build backend specified in [pyproject.toml](pyproject.toml).
+- One Python package at runtime, [PyYAML](https://pyyaml.org), which is
+  installed with stackscope. Building from source uses the build backend
+  specified in [pyproject.toml](pyproject.toml).
 
 ## Installation
 
@@ -163,11 +166,13 @@ stackscope export bundle.json --format view
 | File | Holds |
 | --- | --- |
 | `config/scan.json` | ignored folders, project markers, protocols, default ports and the preview port |
-| `config/style.json`, `config/diagram.json` | colours, lanes, shapes, layout and texts of the views |
-| `config/graph.json` | rules of the project map: what is the project's own, what is shown first |
-| `config/inventory.json` | how one file is seen to name another in each language, and secret files |
-| `config/relations.json`, `config/messaging.json` | how addresses and Kafka topics are recognised |
-| `config/files.json`, `config/comments.json` | file types and their comment marks |
+| `config/style.json`, `config/diagram.json` | colours, lanes, shapes, layout and texts of the views; `routing` in `style.json` is how the lines of every view keep clear of boxes |
+| `config/graph.json` | the words for kinds and links, and the rules of the project map |
+| `config/manifest.json` | what an extension may contain |
+| `config/inventory.json` | when a piece of text is a reference to another file, in any language, and secret files |
+| `config/relations.json` | how addresses are recognised, and which settings of Compose and Kubernetes files make a link |
+| `config/messaging.json` | how a call writes its arguments, for every broker |
+| `extensions/*/extension.json` | what each language looks like (`language`), Kafka's calls (`messaging`), and each reader and detector |
 | `config/map.json` | sizes, colours and texts of the project map |
 | `config/clouds.json` | cloud provider names and icons |
 | `config/icons.json` | brand icons, vendor icon packs and the download timeout |
@@ -180,19 +185,19 @@ limits and step, drag bounds, and status timing are set in `style.json`.
 
 ## Extensions
 
-The [extension catalog](src/stackscope/extensions) contains **41 built-ins**:
-16 source readers and 25 technology detectors. Multiple extensions can read
-the same file.
+The [extension catalog](src/stackscope/extensions) contains **68 built-ins**:
+16 source readers, 25 technology detectors, 26 language descriptions and
+the Kafka call patterns. Multiple extensions can read the same file.
 
 ### Source readers
 
 | Input | What Stackscope reads |
 | --- | --- |
-| Docker Compose | Services, images, published ports and `depends_on` |
+| Docker Compose | Services, images, published ports, `depends_on`, `links`, environment settings and mounted configuration |
 | GitHub Actions | Workflows and references to actions |
-| Kubernetes | Basic resource and workload detection for YAML in paths matching `k8s` or `kubernetes` |
+| Kubernetes | Resources and workloads in YAML under `k8s` or `kubernetes` paths; settings of workloads, including ConfigMaps |
 | Terraform | Providers and resources declared in `.tf` files |
-| nginx | Upstream targets and proxy routes in `nginx.conf` |
+| nginx | Upstream targets and proxy routes in `nginx.conf`; a configuration that a service mounts or copies belongs to it |
 | Example env files | Integration clues from filenames containing `env` and ending in `.example`, `.sample` or `.template` |
 | Java | Kafka producers and consumers, common topic expressions, and selected Spring and Kafka Streams signals |
 | npm | Application metadata and runtime dependencies from `package.json` |
@@ -201,8 +206,42 @@ the same file.
 | PHP, Go, Ruby and .NET | Dependency declarations in `composer.json`, `go.mod`, `Gemfile` and `.csproj` files |
 
 These readers extract selected signals. They do not execute builds or resolve
-transitive dependencies. Kafka recognition is part of the Java and Compose
-readers and of the project map, so it is not counted as a separate detector.
+transitive dependencies. The Java and Compose readers recognise Kafka as well;
+the calls that write to and read from topics, in every language, are the
+`messaging` rules of the `kafka` extension.
+
+### Language descriptions
+
+Everything the scan knows about a language is in an extension of its own,
+with a `language` field and no code: the file types and their names, the
+comment marks, how a file names another file, which names a file declares,
+the shorthands a settings file defines, how code reads a setting, how a
+client is given the name of its server, and how a name gets a default value. A language that is not listed is
+added the same way, with a folder under `~/.stackscope/extensions/`:
+
+```json
+{
+  "name": "lua",
+  "title": "Lua",
+  "version": "1.0.0",
+  "publisher": "Your organization",
+  "license": "MIT",
+  "requires": ">=0.2.4",
+  "type": "language",
+  "language": {
+    "kind": "code",
+    "types": { ".lua": "Lua" },
+    "comments": { "line": ["--"], "block": [["--[[", "]]"]], "quotes": ["\"", "'"] }
+  }
+}
+```
+
+Java and Terraform describe their own files in their readers. The other built-in
+descriptions are for Python, JavaScript and TypeScript,
+Kotlin, Scala, C#, Swift, C, C++ and Objective-C, Go, Rust, PHP, Ruby,
+COBOL, SQL, shell, PowerShell, HTML, YAML, TOML, XML, properties files,
+JSON, CSS, SVG, Dockerfile, Makefile and documentation files.
+The fields are in the [extension design notes](docs/extensions.md).
 
 ### Technology detectors
 
@@ -249,7 +288,7 @@ the dependency and look for `tech_acme_queue`. The folder name and manifest
 replaces it. A detector like the one above needs only JSON. An extension
 that includes `parser.py` requires `STACKSCOPE_ALLOW_CODE=1`, which you
 should set only for code you trust. Extension installation is file-based
-in 0.2.3. See the [extension design notes](docs/extensions.md) for the
+in 0.2.4. See the [extension design notes](docs/extensions.md) for the
 planned management commands.
 
 ## Storage
@@ -474,33 +513,72 @@ Open the file in a browser:
   external API, is below the frame.
 - **open ▸** on a folder shows its folders and files and what they are related
   to outside it. **◂ back** returns.
-- A click on a box leaves only its own lines. Hovering a line shows the file
-  and line it was read from.
+- A click on a box selects it: its own lines stay strong and the rest fade.
+  Hovering a line shows the file and line it was read from.
+- The bar above the frame has a search by name, a switch for showing only the
+  selection and what touches it, and a button that shows everything again.
+  The words, sizes and colours of the bar are in `config/map.json`.
 - With Kafka, the broker and its topics are in the middle. Writers and
   readers of each topic are beside them.
 - A dashed line means only that one is started before the other.
+- Folders of separate repositories under one folder are separate projects:
+  what one names in another is not a line.
 - An image viewer shows the first view. Opening and clicking need a browser.
 
 Every thing is in the model once. A service and the code its image is built
 from are one thing, and so is a container and the class its command runs.
 
 File references are read in Python, JavaScript, TypeScript, Java, Kotlin,
-Scala, C#, Swift, Go, Rust, PHP, Ruby, C, C++, shell and Terraform. Kafka
-topics have been tried on a Java project, and on small samples in Python and
-JavaScript. The rules for Go and C# topics have not been tried.
+Scala, C#, Swift, Go, Rust, PHP, Ruby, C, C++, shell, Terraform and
+Dockerfiles. Comments are not read, also when they follow code on the same
+line, but a comment mark inside a quoted string is kept. Kafka topics have
+been read in Java, Go, C# and Kotlin projects, and in small samples in
+Python and JavaScript.
+
+A line between two services comes from an address: a setting of a Compose or
+Kubernetes file, a connection string or client call in code, a gateway
+configuration or a `package.json` proxy.
 
 Limits:
 
 - A name built at run time, such as a topic held in a variable that no file
-  gives a value, is reported or left out.
+  gives a value, or a quoted start joined to a variable as in
+  `"orders-" + region`, is reported and not guessed.
 - Where a name is used without an import line, as inside a Java package, a
-  local variable with the same name as another file's function can make a
-  wrong line.
+  local variable that is called or indexed like another file's function can
+  make a wrong line.
 - A large project gives many lines. Its folders and the click help, but a
   dense view is still hard to follow.
 - A name found only in an example env file is listed under the map and not
   drawn.
 - The browser preview does not show the map.
+
+### How much it finds
+
+A line is drawn only where a file says so: an import, a dependency, a call or
+a setting that names the other side. A name that merely looks the same is not
+a link. So lines can be missing, and more likely in a project that writes its
+addresses or imports in a way no extension describes yet.
+
+Measured on 2026-12-17 on public projects that no rule had been written
+against, each read by hand first. Of the connections between services that the
+files show, the first run found:
+
+| Projects | Found |
+| --- | --- |
+| ewolff/microservice and three Compose samples of docker/awesome-compose | 6 of 13 |
+| three more awesome-compose samples and dockersamples/atsea-sample-shop-app | 5 of 9 |
+
+One invented line came out of this, an nginx server group drawn as a service,
+and it is fixed. The ways of writing that were missing in the first group are
+read now; the figure is what to expect from a project not seen before. The
+method is `tests/measure.py` with the hand written answers in `tests/truth/`.
+
+Known gaps:
+
+- A folder built into two services: its code is given to neither.
+- A topic name or address put together while the program runs.
+- A language or framework that no extension describes.
 
 ## Flow View
 
@@ -531,7 +609,9 @@ The System view shows services, data stores, external services and cloud
 resources for one project. Its legend distinguishes found and inferred
 connections. Source locations, ports and protocols are displayed where
 available. A broker can be drawn as a bus when it meets the configured
-client threshold and fits the layout.
+client threshold and fits the layout. Boxes stand in rows on one grid, as on
+the project map, and a line that passes rows runs in the space between two
+columns, never across a box.
 
 ```bash
 stackscope draw ./my-repo --format system --out system.svg
@@ -543,7 +623,8 @@ The built-in env reader selects example files matching its manifest. It
 does not scan `.env` or `.env.local`. `inventory` and the project map list
 secret files such as `.env` and key files without opening them. Built-in connection readers extract
 details such as host, protocol and port instead of storing raw environment
-values. Credentials in dependency URLs of `package.json` are removed, and
+values. Compose and Kubernetes files, and JSON settings that code reads, are
+read to find addresses; the values are not stored. Credentials in dependency URLs of `package.json` are removed, and
 names from the scanned project are escaped in the browser preview. Blueprints still contain source paths, internal names, and
 architecture details, so review an export before sharing it. The ignored
 directories list is configurable in `scan.json`.
@@ -606,7 +687,9 @@ The suite includes extension manifests and fixtures, expected scan results,
 cloud boundaries, drawing checks, output redaction, and CLI examples from
 this README. The README command test skips vendor downloads and the
 long-running preview server. Links between files are checked for each
-language with the cases in `tests/languages/cases.json`.
+language with the cases in `tests/languages/cases.json`. The test of the map's
+browser script runs when Node is installed. `tests/measure.py` compares a
+scan of a project with the answers in `tests/truth/`.
 
 ## Roadmap
 

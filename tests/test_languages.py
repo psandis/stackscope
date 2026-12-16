@@ -12,8 +12,8 @@ from support import ROOT
 
 from stackscope.render.map_view import build_map
 from stackscope.scan import scan_path
-from stackscope.scan.graph import build_graph
 from stackscope.scan.inventory import take_inventory
+from stackscope.scan.model_store import graph_from
 
 
 CASES = json.loads((ROOT / "tests" / "languages" / "cases.json").read_text(encoding="utf-8"))
@@ -33,7 +33,7 @@ class Languages(unittest.TestCase):
                     self.assertIn(link, found)
                 self.assertEqual([link for link in found if link not in case["links"] and link[1] in case["files"]], [])
                 blueprint = scan_path(project)
-                self.assertEqual(build_graph(blueprint).check(), [])
+                self.assertEqual(graph_from(blueprint).check(), [])
                 shown = [box for box in build_map(blueprint).boxes.values() if not box.hidden]
                 self.assertEqual(len(shown), len({(box.title, box.path) for box in shown}))
                 if "boxes" in case:

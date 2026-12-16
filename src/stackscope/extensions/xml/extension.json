@@ -1,0 +1,27 @@
+{
+  "name": "xml",
+  "title": "XML",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "kind": "config",
+    "types": {
+      ".xml": "XML"
+    },
+    "comments": {
+      "suffixes": [
+        ".csproj",
+        ".xml"
+      ],
+      "block": [
+        [
+          "<!--",
+          "-->"
+        ]
+      ]
+    }
+  }
+}

@@ -10,13 +10,19 @@ import posixpath
 import re
 from pathlib import Path
 
+from ..config import CONFIG
 from ..config.loader import _load
 from ..model import Blueprint, Component, Relationship
 from ..utils import slugify
-from .file_types import kind_of, without_comments
+from .deployment import Setting, addressed, bare_address, framework_settings, read_deployment, setting_reads, workload_part
+from .file_types import kind_of, suffix_of, without_comments
+from .languages import languages
+from ..model.vocabulary import COMPONENT, CONFIDENCE, FILE, META, TAG
 
 
 RULES = _load("relations.json")
+_WORD = re.compile(RULES["word"])
+_IDENTIFIER = re.compile(RULES["identifier"])
 _STARTUP = _load("graph.json")["startup_order"]
 _ADDRESSES = [re.compile(pattern) for pattern in RULES["address_patterns"]]
 _ENVIRONMENT = [re.compile(pattern, re.MULTILINE) for pattern in RULES["environment_patterns"]]
@@ -31,11 +37,11 @@ def add_applications(blueprint: Blueprint, files: list[str]) -> None:
             continue
         folder = posixpath.dirname(name)
         title = posixpath.basename(folder) or blueprint.name
-        sources = [item for item in files if kind_of(item) == "code" and (not folder or item.startswith(f"{folder}/"))]
-        if sources and not any(item.type in ("application", "service") and slugify(item.name) == slugify(title)
+        sources = [item for item in files if kind_of(item) == FILE.code and (not folder or item.startswith(f"{folder}/"))]
+        if sources and not any(item.type in (COMPONENT.application, COMPONENT.service) and slugify(item.name) == slugify(title)
                                for item in blueprint.components.values()):
-            blueprint.add_component(Component(id=slugify(title), name=title, type="application",
-                                              source_path=name, tags=["build-file"], metadata={"sources": [f"{name}:1"]}))
+            blueprint.add_component(Component(id=slugify(title), name=title, type=COMPONENT.application,
+                                              source_path=name, tags=[TAG.build_file], metadata={"sources": [f"{name}:1"]}))
 
 
 def join_built(blueprint: Blueprint, root: Path, files: list[str]) -> None:
@@ -47,7 +53,7 @@ def join_built(blueprint: Blueprint, root: Path, files: list[str]) -> None:
     declared: dict[str, set[str]] = {}
     texts: dict[str, str] = {}
     for name in files:
-        if kind_of(name) != "config":
+        if kind_of(name) != FILE.config:
             continue
         try:
             texts[name] = without_comments(name, (root / name).read_text(encoding="utf-8"))
@@ -74,11 +80,11 @@ def join_built(blueprint: Blueprint, root: Path, files: list[str]) -> None:
 
     services: dict[str, list[str]] = {}
     for key, part in parts.items():
-        if part.type != "application" and part.metadata.get("build"):
+        if part.type != COMPONENT.application and part.metadata.get("build"):
             services.setdefault(str(part.metadata["build"]), []).append(key)
     for key, part in parts.items():
         owners = services.get(posixpath.dirname(part.source_path or ""), [])
-        if part.type == "application" and len(owners) == 1:
+        if part.type == COMPONENT.application and len(owners) == 1:
             blueprint.merge_components(key, owners[0])
 
 
@@ -102,46 +108,175 @@ def link_parts(blueprint: Blueprint, root: Path, files: list[str]) -> None:
               if r.type not in RULES["ignored_link_types"] and not is_startup_order(r)}
     # An address between two that were only said to start in order shows that the order is a connection.
     started = {(r.source, r.target): r for r in blueprint.relationships if is_startup_order(r)}
+    deployment = read_deployment(root, files, RULES["deployment"])
+    _link_settings(blueprint, root, files, deployment, names, folders, linked, started)
+    _link_manifest_addresses(blueprint, names, linked, started)
     environment: dict[str, dict[str, str]] = {}
-    for name in files:
-        kind = kind_of(name)
-        if kind not in ("code", "config"):
+    copied = _copied_configs(root, files)
+    for name in [*files, *sorted(copied - set(files))]:
+        kind = FILE.config if name in copied else kind_of(name)
+        if kind not in (FILE.code, FILE.config):
             continue
         try:
             text = without_comments(name, (root / name).read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError):
             continue
         for owner, block, first_line in _blocks(name, text, names, folders):
-            if kind == "config":
+            if kind == FILE.config:
                 for pattern in _ENVIRONMENT:
                     for match in pattern.finditer(block):
                         environment.setdefault(owner, {}).setdefault(match.group("name"), match.group("value"))
-            for pattern in _ADDRESSES:
+            # What a deployment file says is read from its structure above, not from its lines.
+            in_code = languages().address_calls.get(suffix_of(name), []) if kind == FILE.code else []
+            for pattern in [] if name in deployment.files else [*_ADDRESSES, *in_code]:
                 for match in pattern.finditer(block):
                     target = _target(match, names, blueprint)
-                    if target is None or target == owner or (owner, target) in linked:
+                    if target is None or target == owner:
+                        continue
+                    where = first_line + block.count("\n", 0, match.start())
+                    if (owner, target) in started:
+                        # The pair was only said to start in order; this line shows what passes between them.
+                        earlier = started.pop((owner, target))
+                        earlier.metadata.update({META.address: True, META.source_path: name, META.line: where})
+                        linked.add((owner, target))
+                        continue
+                    if (owner, target) in linked:
                         continue
                     linked.add((owner, target))
-                    if (owner, target) in started:
-                        started[(owner, target)].metadata["address"] = True
-                        continue
                     metadata = {
                         "source_path": name,
-                        "line": first_line + block.count("\n", 0, match.start()),
+                        "line": where,
                         # An address in configuration is set up; one in code is only written there.
-                        "confidence": "found" if kind == "config" else "inferred",
+                        "confidence": CONFIDENCE.found if kind == FILE.config else CONFIDENCE.inferred,
                     }
-                    if match.group("port"):
+                    if match.groupdict().get("port"):
                         metadata["port"] = int(match.group("port"))
                     blueprint.add_relationship(Relationship(source=owner, target=target, type=RULES["link"]["type"],
                                                             label=RULES["link"]["label"], metadata=metadata))
     _confirm_by_calls(blueprint, root, files, names, folders, environment)
 
 
+def _link_settings(blueprint: Blueprint, root: Path, files: list[str], deployment, names: dict, folders: dict,
+                   linked: set, started: dict) -> None:
+    """Links from the addresses the deployment files give to each workload; the rule is in deployment.py."""
+    _mounted(blueprint, root, deployment, names)
+    reads: dict[tuple[str, str], tuple[str, int]] = {}
+    for name, setting, line in setting_reads(root, files):
+        for owner, _, _ in _blocks(name, "", names, folders):
+            reads.setdefault((owner, setting), (name, line))
+    known = framework_settings()
+    given = [(workload_part(workload, names), settings) for workload, settings in deployment.workloads.items()]
+    given += _settings_files(root, names, folders)
+    for owner, settings in given:
+        if not owner or owner not in blueprint.components:
+            continue
+        frameworks = blueprint.components[owner].metadata.get("frameworks", [])
+        by_itself = set().union(*(known.get(item.split()[0], set()) for item in frameworks), set())
+        for variable, setting in settings:
+            hosts = addressed(setting.value, _ADDRESSES) or [
+                (bare_address(variable, setting.value, RULES["deployment"]["bare_name_endings"]), None)]
+            target, port = next(((found, port) for host, port in hosts if host and (found := workload_part(host, names))), ("", None))
+            if not target or target == owner:
+                continue
+            read = reads.get((owner, variable))
+            if not read and setting.shared and variable not in by_itself:
+                continue
+            path, line = read or (setting.file, setting.line)
+            metadata = {META.source_path: path, META.line: line, "confidence": CONFIDENCE.found, META.address: True}
+            if port:
+                metadata["port"] = port
+            # A pair that was only said to start in order, or that an address already joined, is now shown
+            # from the line that holds the address or reads it.
+            earlier = started.get((owner, target)) or next(
+                (item for item in blueprint.relationships
+                 if (item.source, item.target) == (owner, target) and item.metadata.get(META.address)), None)
+            if earlier is not None:
+                earlier.metadata.update(metadata)
+                linked.add((owner, target))
+            elif (owner, target) not in linked:
+                linked.add((owner, target))
+                blueprint.add_relationship(Relationship(source=owner, target=target, type=RULES["link"]["type"],
+                                                        label=RULES["link"]["label"], metadata=metadata))
+
+
+def _link_manifest_addresses(blueprint: Blueprint, names: dict, linked: set, started: dict) -> None:
+    """An address a part's own package file names, such as the development proxy of a web application."""
+    for owner, part in list(blueprint.components.items()):
+        for address in part.metadata.get("connections", []):
+            target = workload_part(address["host"], names)
+            if not target or target == owner or not address["source"].endswith(tuple(RULES["build_files"])):
+                continue
+            metadata = {META.source_path: address["source"], META.line: address["line"], "confidence": CONFIDENCE.found, META.address: True}
+            earlier = started.get((owner, target))
+            if earlier is not None:
+                earlier.metadata.update(metadata)
+                linked.add((owner, target))
+            elif (owner, target) not in linked:
+                linked.add((owner, target))
+                blueprint.add_relationship(Relationship(source=owner, target=target, type=RULES["link"]["type"],
+                                                        label=RULES["link"]["label"], metadata=metadata))
+
+
+def _mounted(blueprint: Blueprint, root: Path, deployment, names: dict) -> None:
+    """A gateway configuration that a service mounts is that service; addresses in mounted and copied
+    configuration files belong to the service."""
+    for path, service in sorted(deployment.mounts.items()):
+        owner = workload_part(service, names)
+        if not owner or owner not in blueprint.components:
+            continue
+        for gateway in [item for item in blueprint.components.values()
+                        if item.type == COMPONENT.gateway and item.source_path == path and item.id != owner]:
+            technology = gateway.technology
+            blueprint.merge_components(gateway.id, owner)
+            blueprint.components[owner].type, blueprint.components[owner].technology = COMPONENT.gateway, technology
+
+
+def _copied_configs(root: Path, files: list[str]) -> set[str]:
+    """Files a Dockerfile copies into the settings of its image, whatever their ending is."""
+    rule, found = RULES["copied_config"], set()
+    for name in files:
+        if posixpath.basename(name) not in rule["files"]:
+            continue
+        try:
+            text = (root / name).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        for match in re.finditer(rule["pattern"], text, flags=re.MULTILINE):
+            path = posixpath.normpath(posixpath.join(posixpath.dirname(name), match.group("source")))
+            if (root / path).is_file():
+                found.add(path)
+    return found
+
+
+def _settings_files(root: Path, names: dict, folders: dict) -> list:
+    """(owner, [(name, Setting)]) for settings written as JSON keys in a part's folder. They count like shared
+    settings: only when the part's code reads the name."""
+    rule, found = RULES["settings_files"], []
+    for folder in sorted(folders):
+        for path in sorted((root / folder).rglob("*")):
+            name = path.relative_to(root).as_posix()
+            if (not name.endswith(tuple(rule["suffixes"])) or path.name in rule["not"] or not path.is_file()
+                    or set(path.relative_to(root).parts) & set(CONFIG["ignored_directories"]) or path.stat().st_size > rule["max_bytes"]):
+                continue
+            found += _setting_keys(root, name, names, folders)
+    return found
+
+
+def _setting_keys(root: Path, name: str, names: dict, folders: dict) -> list:
+    rule = RULES["settings_files"]
+    try:
+        text = (root / name).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return []
+    settings = [(match.group("name"), Setting(match.group("value"), name, text.count("\n", 0, match.start()) + 1, True))
+                for match in re.finditer(rule["pattern"], text)]
+    return [(owner, settings) for owner, _, _ in _blocks(name, "", names, folders) if settings]
+
+
 def _confirm_by_calls(blueprint: Blueprint, root: Path, files: list[str], names: dict, folders: dict, environment: dict) -> None:
     """A call that is given a configured address shows that the code uses it, not only that it is set."""
     for name in files:
-        if kind_of(name) != "code":
+        if kind_of(name) != FILE.code:
             continue
         try:
             text = without_comments(name, (root / name).read_text(encoding="utf-8"))
@@ -150,7 +285,7 @@ def _confirm_by_calls(blueprint: Blueprint, root: Path, files: list[str], names:
         for owner, block, first_line in _blocks(name, text, names, folders):
             bound = _bound_names(block)
             for match in _CALL.finditer(block):
-                for word in re.findall(r"\w+", match.group("arguments")):
+                for word in _WORD.findall(match.group("arguments")):
                     value = environment.get(owner, {}).get(bound.get(word, word))
                     if value is None:
                         continue
@@ -164,12 +299,12 @@ def _confirm_by_calls(blueprint: Blueprint, root: Path, files: list[str], names:
                     existing = [r for r in blueprint.relationships if (r.source, r.target) == (owner, target)
                                 and r.type not in RULES["ignored_link_types"]]
                     for relationship in existing:
-                        relationship.metadata.setdefault("call", evidence)
-                        relationship.metadata["confidence"] = "found"
+                        relationship.metadata.setdefault(META.call, evidence)
+                        relationship.metadata["confidence"] = CONFIDENCE.found
                     if not existing:
                         blueprint.add_relationship(Relationship(
                             source=owner, target=target, type=RULES["link"]["type"], label=RULES["link"]["label"],
-                            metadata={"source_path": name, "line": line, "confidence": "found", "call": evidence}))
+                            metadata={"source_path": name, "line": line, "confidence": CONFIDENCE.found, META.call: evidence}))
 
 
 def _bound_names(text: str) -> dict[str, str]:
@@ -177,7 +312,7 @@ def _bound_names(text: str) -> dict[str, str]:
     bound: dict[str, str] = {}
     for line in text.splitlines():
         for match in _VARIABLE.finditer(line):
-            for word in re.findall(r"[A-Za-z_]\w+", line[: match.start()] + line[match.end():]):
+            for word in _IDENTIFIER.findall(line[: match.start()] + line[match.end():]):
                 bound.setdefault(word, match.group("name"))
     return bound
 
@@ -209,13 +344,13 @@ def _folders(parts: dict[str, Component], files: list[str]) -> dict[str, str]:
     for key, part in parts.items():
         for folder in (posixpath.dirname(part.source_path or ""), str(part.metadata.get("build") or "")):
             folder = "" if folder == "." else folder
-            if folder in built and (part.type in ("application", "service") or part.metadata.get("build")):
+            if folder in built and (part.type in (COMPONENT.application, COMPONENT.service) or part.metadata.get("build")):
                 owners.setdefault(folder, set()).add(key)
     return {folder: next(iter(found)) for folder, found in owners.items() if len(found) == 1}
 
 
 def _has_own_code(part: Component) -> bool:
-    if part.type not in ("application", "service", "gateway"):
+    if part.type not in (COMPONENT.application, COMPONENT.service, COMPONENT.gateway):
         return False
     return bool(part.metadata.get("build")) or not part.metadata.get("image")
 

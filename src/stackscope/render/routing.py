@@ -63,39 +63,74 @@ def route(boxes: dict[str, dict], edges: list[tuple[str, str]], settings: dict) 
             in_x = track[(edge, "enter")]
             points = [start, (out_x, start[1]), (out_x, lane[edge]), (in_x, lane[edge]), (in_x, end[1]), end]
         # A box moved by hand can be in the way of the column route. Then search around it.
-        if _crosses(points, boxes):
-            points = _around(start, end, boxes, settings) or points
-        routes[edge] = points
+        routes[edge] = keep_clear(points, boxes, settings)
     return routes
 
 
-def _blocked(a: tuple[float, float], b: tuple[float, float], boxes: dict[str, dict]) -> bool:
+def keep_clear(points: list[tuple[float, float]], boxes: dict[str, dict], settings: dict) -> list[tuple[float, float]]:
+    """The line as it is when it goes through no box, otherwise a way around the boxes between the same ends.
+    Every view passes each of its lines through here. boxes: id -> x, y, width, height."""
+    return detour(points, boxes, settings) if _crosses(points, boxes, settings["touch"]) else points
+
+
+def detour(points: list[tuple[float, float]], boxes: dict[str, dict], settings: dict) -> list[tuple[float, float]]:
+    """A right-angled way around the boxes between the ends of a line. The line itself when there is none."""
+    out = _outward(points[0], points[1], boxes, settings["touch"])
+    back = _outward(points[-1], points[-2], boxes, settings["touch"])
+    return _around(points[0], points[-1], out, back, boxes, settings) or points
+
+
+def _outward(point: tuple[float, float], neighbour: tuple[float, float], boxes: dict[str, dict],
+             touch: float) -> tuple[int, int]:
+    """Which way a line leaves from this end: away from the side of the box it stands on. An end that is on no
+    box, such as one on a frame, goes towards its next point. touch: how close still counts as on the side."""
+    x, y = point
+    for box in boxes.values():
+        left, top = box["x"], box["y"]
+        right, bottom = left + box["width"], top + box["height"]
+        if left - touch <= x <= right + touch and top - touch <= y <= bottom + touch:
+            for on_side, way in ((abs(x - right) <= touch, (1, 0)), (abs(x - left) <= touch, (-1, 0)),
+                                 (abs(y - bottom) <= touch, (0, 1)), (abs(y - top) <= touch, (0, -1))):
+                if on_side:
+                    return way
+    dx, dy = neighbour[0] - x, neighbour[1] - y
+    if abs(dx) >= abs(dy):
+        return (1 if dx >= 0 else -1, 0)
+    return (0, 1 if dy >= 0 else -1)
+
+
+def _blocked(a: tuple[float, float], b: tuple[float, float], boxes: dict[str, dict], touch: float) -> bool:
     """Whether the straight piece from a to b goes through the inside of a box."""
     return any(
-        min(a[0], b[0]) < box["x"] + box["width"] - 1 and max(a[0], b[0]) > box["x"] + 1
-        and min(a[1], b[1]) < box["y"] + box["height"] - 1 and max(a[1], b[1]) > box["y"] + 1
+        min(a[0], b[0]) < box["x"] + box["width"] - touch and max(a[0], b[0]) > box["x"] + touch
+        and min(a[1], b[1]) < box["y"] + box["height"] - touch and max(a[1], b[1]) > box["y"] + touch
         for box in boxes.values())
 
 
-def _crosses(points: list[tuple[float, float]], boxes: dict[str, dict]) -> bool:
-    return any(_blocked(a, b, boxes) for a, b in zip(points, points[1:]))
+def _crosses(points: list[tuple[float, float]], boxes: dict[str, dict], touch: float) -> bool:
+    return any(_blocked(a, b, boxes, touch) for a, b in zip(points, points[1:]))
 
 
-def _around(start: tuple[float, float], end: tuple[float, float], boxes: dict[str, dict], settings: dict) -> list[tuple[float, float]] | None:
-    """The shortest right-angled way with few bends, on the grid made of the box edges. None if there is none."""
+def _around(start: tuple[float, float], end: tuple[float, float], out: tuple[int, int], back: tuple[int, int],
+            boxes: dict[str, dict], settings: dict) -> list[tuple[float, float]] | None:
+    """The shortest right-angled way with few bends, on the grid made of the box edges. None if there is none.
+    out and back are the ways the line leaves its two ends."""
     gap = settings["clearance"]
-    first, last = (start[0] + gap, start[1]), (end[0] - gap, end[1])
-    if _blocked(start, first, boxes) or _blocked(last, end, boxes):
+    first = (start[0] + out[0] * gap, start[1] + out[1] * gap)
+    last = (end[0] + back[0] * gap, end[1] + back[1] * gap)
+    touch = settings["touch"]
+    if _blocked(start, first, boxes, touch) or _blocked(last, end, boxes, touch):
         return None
     xs = sorted({first[0], last[0]} | {x for box in boxes.values() for x in (box["x"] - gap, box["x"] + box["width"] + gap)})
     ys = sorted({first[1], last[1]} | {y for box in boxes.values() for y in (box["y"] - gap, box["y"] + box["height"] + gap)})
     origin = (xs.index(first[0]), ys.index(first[1]))
     goal = (xs.index(last[0]), ys.index(last[1]))
-    queue = [(0.0, origin, (1, 0), [origin])]
+    queue = [(0.0, origin, out, [origin])]
     seen: set = set()
     while queue:
         cost, node, heading, path = heapq.heappop(queue)
-        if node == goal:
+        # Arriving while moving away from the end would turn the line back on itself.
+        if node == goal and heading != back:
             return _straightened([start, *[(xs[i], ys[j]) for i, j in path], end])
         if (node, heading) in seen:
             continue
@@ -105,7 +140,7 @@ def _around(start: tuple[float, float], end: tuple[float, float], boxes: dict[st
             if step == (-heading[0], -heading[1]) or not (0 <= i < len(xs) and 0 <= j < len(ys)):
                 continue
             here, there = (xs[node[0]], ys[node[1]]), (xs[i], ys[j])
-            if _blocked(here, there, boxes):
+            if _blocked(here, there, boxes, touch):
                 continue
             price = abs(there[0] - here[0]) + abs(there[1] - here[1]) + (settings["bend_cost"] if step != heading else 0)
             heapq.heappush(queue, (cost + price, (i, j), step, [*path, (i, j)]))

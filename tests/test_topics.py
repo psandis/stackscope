@@ -6,9 +6,11 @@ import unittest
 
 from support import cases, prepared
 
-from stackscope.render.map_view import build_map, render_map
+from stackscope.render.map_svg import render_map
+from stackscope.render.map_view import build_map
 from stackscope.scan import scan_path
-from stackscope.scan.graph import build_graph
+from stackscope.model.vocabulary import LINK, NODE
+from stackscope.scan.model_store import graph_from
 
 
 class Topics(unittest.TestCase):
@@ -16,7 +18,7 @@ class Topics(unittest.TestCase):
     def setUpClass(cls) -> None:
         with prepared(dict(cases())["topics"]) as project:
             blueprint = scan_path(project)
-            cls.graph = build_graph(blueprint)
+            cls.graph = graph_from(blueprint)
             cls.svg = render_map(blueprint)
 
     def names(self, kind: str) -> list[tuple[str, str]]:
@@ -24,20 +26,20 @@ class Topics(unittest.TestCase):
         return sorted((nodes[source].name, nodes[target].name) for source, target, found in self.graph.links if found == kind)
 
     def test_writers_readers_and_creators_of_each_topic(self) -> None:
-        self.assertEqual(self.names("writes"), [("OrderSender", "orders"), ("pay", "payments")])
-        self.assertEqual(self.names("reads"), [("orders", "pay"), ("orders", "reader")])
-        self.assertEqual(self.names("creates"), [("setup", "audit-log")])
+        self.assertEqual(self.names(LINK.writes), [("OrderSender", "orders"), ("pay", "payments")])
+        self.assertEqual(self.names(LINK.reads), [("orders", "pay"), ("orders", "reader")])
+        self.assertEqual(self.names(LINK.creates), [("setup", "audit-log")])
 
     def test_a_container_that_runs_a_class_is_that_program(self) -> None:
-        sender = self.graph.nodes[self.graph.index["part:sender"]]
+        sender = self.graph.nodes["sender"]
         self.assertEqual((sender.name, sender.containers), ("OrderSender", ["sender"]))
 
     def test_a_name_that_cannot_be_worked_out_is_reported(self) -> None:
         self.assertEqual(self.graph.unnamed, {"Kafka": ["mail/reader.py:3"]})
 
     def test_the_broker_is_one_node_and_what_it_uses_is_linked(self) -> None:
-        self.assertEqual([node.name for node in self.graph.nodes.values() if node.kind == "broker"], ["broker"])
-        self.assertIn(("broker", "zookeeper"), self.names("uses"))
+        self.assertEqual([node.name for node in self.graph.nodes.values() if node.kind == NODE.broker], ["broker"])
+        self.assertIn(("broker", "zookeeper"), self.names(LINK.uses))
         self.assertEqual(self.svg.count(">orders<"), 1)
 
 
@@ -48,7 +50,7 @@ class Model(unittest.TestCase):
                 continue
             with self.subTest(case=name), prepared(case) as project:
                 blueprint = scan_path(project)
-                self.assertEqual(build_graph(blueprint).check(), [])
+                self.assertEqual(graph_from(blueprint).check(), [])
                 boxes = build_map(blueprint).boxes.values()
                 self.assertEqual(len(boxes), len({(box.title, box.path, box.kind) for box in boxes}))
                 placed = [(box.x, box.y) for box in boxes]

@@ -1,16 +1,11 @@
-"""The one list of file types, config/files.json. Every part that needs to know a type asks here."""
+"""The one list of file types, from the language extensions. Every part that needs to know a type asks here."""
 
 from __future__ import annotations
 
 import posixpath
 
 from ..config import CONFIG
-from ..config.loader import _load
-
-
-KINDS: dict[str, dict[str, str]] = _load("files.json")
-_COMMENTS = _load("comments.json")
-_BY_SUFFIX = {suffix: (kind, name) for kind, types in KINDS.items() for suffix, name in types.items()}
+from .languages import languages
 
 
 def suffix_of(name: str) -> str:
@@ -19,40 +14,80 @@ def suffix_of(name: str) -> str:
 
 def kind_of(name: str) -> str:
     """code, config, data, documentation, or nothing for a type that is not listed."""
-    return _BY_SUFFIX.get(suffix_of(name), ("", ""))[0]
+    found = languages()
+    return (found.by_name.get(posixpath.basename(name)) or found.by_suffix.get(suffix_of(name), ("", "")))[0]
 
 
 def type_of(name: str) -> str:
-    return _BY_SUFFIX.get(suffix_of(name), ("", suffix_of(name) or posixpath.basename(name)))[1]
+    found = languages()
+    return (found.by_name.get(posixpath.basename(name))
+            or found.by_suffix.get(suffix_of(name), ("", suffix_of(name) or posixpath.basename(name))))[1]
 
 
 def without_comments(name: str, text: str) -> str:
-    """The text with its comment lines emptied, so line numbers stay. A comment names nothing.
+    """The text without its comments. Every line stays, so line numbers hold. A comment names nothing.
 
-    Only comments that begin a line are recognised: a marker later on a line may be inside a string.
+    A comment mark inside a quoted string is not a comment: "http://x" keeps its two slashes.
     """
     base, suffix = posixpath.basename(name), suffix_of(name)
-    rules = [rule for rule in _COMMENTS if suffix in rule.get("suffixes", []) or base in rule.get("names", [])]
+    rules = [rule for rule in languages().comments if suffix in rule["suffixes"] or base in rule.get("names", [])]
     if not rules:
         return text
-    prefixes = tuple(prefix for rule in rules for prefix in rule.get("line", []))
-    blocks = [pair for rule in rules for pair in rule.get("block", [])]
-    keep = tuple(prefix for rule in rules for prefix in rule.get("keep", []))
-    lines, closing = text.split("\n"), ""
-    for number, line in enumerate(lines):
-        rest = line.lstrip()
-        if not closing:
-            closing = next((end for start, end in blocks if rest.startswith(start)), "")
-            if not closing:
-                if prefixes and rest.startswith(prefixes) and not (keep and rest.startswith(keep)):
-                    lines[number] = ""
-                continue
-            rest = rest[2:]
-        _, found, after = rest.partition(closing)
-        lines[number] = after if found else ""
-        if found:
-            closing = ""
+    syntax = {
+        "marks": [(mark, rule.get("spaced", False)) for rule in rules for mark in rule.get("line", [])],
+        "blocks": [pair for rule in rules for pair in rule.get("block", [])],
+        "keep": tuple(prefix for rule in rules for prefix in rule.get("keep", [])),
+        "quotes": {quote for rule in rules for quote in rule.get("quotes", [])},
+    }
+    lines, closing = [], ""
+    for line in text.split("\n"):
+        kept, closing = _strip_line(line, closing, syntax)
+        lines.append(kept)
     return "\n".join(lines)
+
+
+def _strip_line(line: str, closing: str, syntax: dict) -> tuple[str, str]:
+    """One line without its comments, and the mark that ends the block comment that is still open."""
+    kept: list[str] = []
+    quote, i = "", 0
+    while i < len(line):
+        if closing:
+            end = line.find(closing, i)
+            if end < 0:
+                return "".join(kept), closing
+            i, closing = end + len(closing), ""
+            # A block comment between two words must not join them.
+            if kept and i < len(line) and not kept[-1].isspace() and not line[i].isspace():
+                kept.append(" ")
+            continue
+        char = line[i]
+        if quote:
+            kept.append(char)
+            if char == "\\" and i + 1 < len(line):
+                kept.append(line[i + 1])
+                i += 1
+            elif char == quote:
+                quote = ""
+            i += 1
+            continue
+        opened = next(((start, end) for start, end in syntax["blocks"] if line.startswith(start, i)), None)
+        if opened is not None:
+            closing, i = opened[1], i + len(opened[0])
+            continue
+        if _starts_comment(line, i, syntax):
+            break
+        if char in syntax["quotes"]:
+            quote = char
+        kept.append(char)
+        i += 1
+    return "".join(kept), closing
+
+
+def _starts_comment(line: str, i: int, syntax: dict) -> bool:
+    """Whether a comment that runs to the end of the line begins at this place."""
+    if syntax["keep"] and line.startswith(syntax["keep"], i):
+        return False
+    return any(line.startswith(mark, i) and (not spaced or i == 0 or line[i - 1].isspace()) for mark, spaced in syntax["marks"])
 
 
 def is_left_out(name: str) -> bool:
@@ -68,4 +103,4 @@ def is_left_out(name: str) -> bool:
 
 
 def is_known(suffix: str) -> bool:
-    return suffix.lower() in _BY_SUFFIX
+    return suffix.lower() in languages().by_suffix

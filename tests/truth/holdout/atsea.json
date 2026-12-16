@@ -1,0 +1,27 @@
+{
+  "project": "dockersamples/atsea-sample-shop-app",
+  "read": "2026-12-17, by hand, BEFORE stackscope was run on it; final check, no rule was written against this project",
+  "components": [
+    "reverse_proxy",
+    "appserver",
+    "database",
+    "payment_gateway"
+  ],
+  "connections": [
+    {
+      "from": "reverse_proxy",
+      "to": "appserver",
+      "kind": "call",
+      "source": "reverse_proxy/nginx.conf:46",
+      "target": "docker-compose.yml:24"
+    },
+    {
+      "from": "appserver",
+      "to": "database",
+      "kind": "database",
+      "source": "app/src/main/resources/application.yml:33",
+      "target": "docker-compose.yml:8"
+    }
+  ],
+  "not_covered": "file references"
+}

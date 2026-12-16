@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import posixpath
 import re
 
 from stackscope.model import Blueprint, Component, Relationship
@@ -48,7 +49,16 @@ def scan(blueprint: Blueprint, source_path: str, text: str, rules: dict) -> None
             )
         )
 
+    # A workflow builds what it names: a folder, or the repository's own package when a command runs at its root.
+    root = source_path.partition(rules["workflow_folder"])[0].rstrip("/")
+    named = {posixpath.normpath(posixpath.join(root, found.rstrip("/"))) for pattern in rules["folder_patterns"]
+             for found in re.findall(pattern, text, flags=re.MULTILINE)} - {".", root or "."}
+    at_root = re.search(rules["root_command_pattern"], text, flags=re.MULTILINE)
     for component in list(blueprint.components.values()):
+        folder = str(component.metadata.get("build") or posixpath.dirname(component.source_path or ""))
+        own_root = folder.strip(".") == root and (component.type == "application" or bool(component.metadata.get("build")))
+        if folder not in named and not (at_root and own_root):
+            continue
         ready_made = component.metadata.get("image") and not component.metadata.get("build")
         if component.type in rules["builds_types"] and not ready_made:
             blueprint.add_relationship(

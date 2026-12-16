@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from ..model import Blueprint
+from ..model.summary import summarised
 
 
 def render_markdown(blueprint: Blueprint) -> str:
+    blueprint = summarised(blueprint)
     lines = [
         f"# Architecture Summary: {blueprint.name}",
         "",

@@ -1,0 +1,36 @@
+{
+  "name": "scala",
+  "title": "Scala",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "kind": "code",
+    "types": {
+      ".scala": "Scala"
+    },
+    "comments": {
+      "line": [
+        "//"
+      ],
+      "block": [
+        [
+          "/*",
+          "*/"
+        ]
+      ],
+      "quotes": [
+        "\"",
+        "'"
+      ]
+    },
+    "declarations": [
+      {
+        "scope": "folder",
+        "pattern": "\\b(?:class|trait|object)\\s+([A-Z]\\w{2,})"
+      }
+    ]
+  }
+}

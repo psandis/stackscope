@@ -34,7 +34,18 @@
       "Ingress": "gateway",
       "ConfigMap": "configuration",
       "Secret": "configuration"
-    }
+    },
+    "kind_precedence": [
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "Job",
+      "CronJob",
+      "Rollout",
+      "Service",
+      "Ingress"
+    ],
+    "technology_prefix": "kubernetes-"
   },
   "facts": [
     {

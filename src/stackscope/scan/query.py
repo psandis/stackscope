@@ -3,18 +3,19 @@
 from __future__ import annotations
 
 from ..model import Blueprint, Component
+from ..model.summary import summarised
 
 
 def query_blueprint(blueprint: Blueprint, query: str) -> list[dict[str, str]]:
     normalized = query.strip().lower()
     if normalized == "components":
-        return [_component_row(component) for component in sorted(blueprint.components.values(), key=lambda item: item.id)]
+        return [_component_row(component) for component in sorted(summarised(blueprint).components.values(), key=lambda item: item.id)]
     if normalized == "topics":
         return _topic_rows(blueprint)
     if normalized == "relationships":
         return [
             {"source": rel.source, "target": rel.target, "type": rel.type, "label": rel.label or ""}
-            for rel in blueprint.relationships
+            for rel in summarised(blueprint).relationships
         ]
     if normalized == "cloud":
         return [_component_row(component) for component in blueprint.components.values() if component.type == "cloud"]

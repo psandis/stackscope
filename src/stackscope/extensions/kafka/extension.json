@@ -1,0 +1,52 @@
+{
+  "name": "kafka",
+  "title": "Kafka",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "queue",
+  "messaging": {
+    "topic_technology": "kafka-topic",
+    "uses_it": [
+      "org.apache.kafka",
+      "springframework.kafka",
+      "@KafkaListener",
+      "KafkaTemplate",
+      "from kafka",
+      "import kafka",
+      "confluent_kafka",
+      "aiokafka",
+      "kafkajs",
+      "IBM/sarama",
+      "Shopify/sarama",
+      "segmentio/kafka-go",
+      "confluent-kafka-go",
+      "Confluent.Kafka"
+    ],
+    "publishes": [
+      "new\\s+ProducerRecord\\s*(?:<[^>()]*>)?\\s*\\(",
+      "\\.to\\s*\\(",
+      "[Kk]afkaTemplate\\s*\\.\\s*send\\s*\\(",
+      "[Pp]roducer\\s*\\.\\s*(?:send|send_and_wait|produce|Produce|ProduceAsync)\\s*\\(",
+      "\\.\\s*produce\\s*\\(",
+      "\\.\\s*ProduceAsync\\s*\\(",
+      "[Pp]roducer\\s*\\.\\s*send\\s*\\(\\s*\\{\\s*topic\\s*:",
+      "(?:WriterConfig|Writer|ProducerMessage)\\s*\\{[^{}]*?\\bTopic\\s*:"
+    ],
+    "consumes": [
+      "[Bb]uilder\\s*\\.\\s*(?:stream|table|globalTable)\\s*(?:<[^>()]*>)?\\s*\\(",
+      "@KafkaListener\\s*\\([^()]*?\\btopics\\s*=",
+      "[Cc]onsumer\\s*\\.\\s*(?:subscribe|Subscribe|SubscribeTopics)\\s*\\(",
+      "[Cc]onsumer\\s*\\.\\s*subscribe\\s*\\(\\s*\\{\\s*topics?\\s*:",
+      "(?:AIO)?KafkaConsumer\\s*\\(",
+      "ReaderConfig\\s*\\{[^{}]*?\\bTopic\\s*:",
+      "ConsumePartition\\s*\\("
+    ],
+    "declares": [
+      "kafka-topics(?:\\.sh)?\\s[^\\n&|;]*?--create[^\\n&|;]*?--topic[= ]",
+      "new\\s+NewTopic\\s*\\(",
+      "TopicBuilder\\s*\\.\\s*name\\s*\\("
+    ]
+  }
+}

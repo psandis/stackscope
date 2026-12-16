@@ -1,6 +1,6 @@
 # Extensions: design
 
-Status: proposed design. The last section says what exists today.
+The first sections describe the design. The last section says what exists today.
 
 ## The model
 
@@ -85,6 +85,36 @@ extensions/rabbitmq/
 | `files`, `order` | with a parser | which files the parser reads, and when |
 | `icon` | | relative SVG path within the extension. Defaults to `icon.svg` |
 | `connection` | | optional default `protocol` and `port` |
+| `facts` | | data only: each entry names a `fact` (such as `dependency`) and a `pattern` that reads it from the files in `files`, optionally inside `within` |
+| `rules` | | settings that the extension's parser reads; free form, owned by the parser |
+| `language` | alone, it is enough | what the extension says about the files of a language, below |
+| `messaging` | alone, it is enough | how code writes to, reads from and creates the topics of a broker, below |
+
+### The language field
+
+A language extension is data only and has no example. Everything the scan knows about a language is here, and nowhere else.
+
+| Key | Meaning |
+| --- | --- |
+| `kind` | `code`, `config`, `data` or `documentation`; with `types` |
+| `types` | file ending to the name shown for it, such as `".py": "Python"` |
+| `comments` | `line` marks, `block` pairs, `quotes`, `spaced`, `keep`; `suffixes` or `names` when they differ from `types` |
+| `declarations` | `pattern` and `scope` (`folder` or `project`): names a file declares, so that a file using the name refers to it |
+| `paths` | `pattern`, `bases`, `drop_trailing`, `names`, `separator`, `endings`: ways of naming a file that this language has, such as `mod` in Rust |
+| `names` | file name to what it is called, for files known by their name, such as `Dockerfile`; with `kind` |
+| `member_imports` | names imported from a package's own modules, as `use crate::{A, B}` in Rust: `pattern` (groups `root`, `path`, `names`), `declares`, `own_roots`, `source_folder`, `package_marker`, `module_files`, `root_files` |
+| `aliases` | `files`, `pattern`, `replace`: shorthands a settings file declares for folders |
+| `root_markers` | files that mark the root of a project of this language |
+| `end_comment` | pattern of a comment that can follow code on a line |
+| `constants` | patterns that give a name a fixed value: groups `name` and `value`, or `alias` for a function that returns it; `setting` for the variable whose value, if a settings file gives one, replaces the default |
+| `address_calls` | patterns, with a group `host`, for the calls that give a client the name of its server |
+| `env_reads` | patterns, with a group `name`, for the places where code reads a setting such as an environment variable |
+
+### The messaging field
+
+`uses_it` lists markers: code is searched for the broker only in a file that has one. `publishes`, `consumes` and `declares` are patterns that end where the topic argument begins. How an argument is written (quotes, constants, lists) is in `config/messaging.json`, for all brokers.
+
+`topic_technology` is the technology that parsers give to the topic components of this broker. With it, the topics a parser finds and the ones the patterns find are the same topics on the project map.
 
 A target that cannot be resolved to a constant or a literal is reported as set at runtime. It is never guessed.
 
@@ -168,19 +198,11 @@ No file outside the folder changes. If one has to, the core is missing a connect
 
 ## Today
 
-In version 0.2.3:
+In version 0.2.4:
 
-- Folders with `extension.json` and `parser.py` exist for Java, Compose, package.json, GitHub Actions, Terraform, nginx, Kubernetes and env examples, and are found automatically. Outputs are unchanged.
-- Kafka is still part of the Java extension.
+- Readers are folders with `extension.json` and `parser.py`: Java, Compose, package.json, GitHub Actions, Terraform, nginx, Kubernetes and env examples. The other readers and the technology detectors are data only.
+- Each language is described by an extension (`language`): file types, comment marks, declarations, ways of naming files, setting reads, client calls and default values. No language is written in the core.
+- Kafka's call patterns are in the `kafka` extension (`messaging`). The Java extension also reads topics in its own way, and the two results are joined.
 - Manifests are checked before any code is imported, a parser is imported only when a file needs it, user code must be allowed, and a failing extension is named and skipped.
 
-Not built: facts as a separate step, `detect`, `patterns` shared across technologies, the `extensions` commands, the `pom.xml` parser, examples per extension.
-
-## Build order
-
-1. Manifest validation and reading before import. Done.
-2. Facts, `detect` and `patterns` in the core.
-3. Kafka moves to its own folder; all outputs must stay identical.
-4. RabbitMQ and JMS as data only. If either needs a core change, step 2 is wrong.
-5. `extensions` commands and the enforcement tests.
-6. `pom.xml` and Spring configuration parsers.
+Not built: the `patterns` field and the `extensions` commands described above, and `detect` for anything other than dependencies, images, environment names and text.

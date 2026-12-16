@@ -30,22 +30,27 @@ class BuiltFolderTests(unittest.TestCase):
         self.assertIn("one_code", parts)
         self.assertNotIn("build", parts["unclear"].metadata)
 
+    def titles(self) -> list[str]:
+        return [box.title for box in self.drawing.boxes.values()]
+
+    def links(self) -> list[tuple[str, str]]:
+        boxes = self.drawing.boxes
+        return [(boxes[source].title, boxes[target].title) for source, target, *_ in self.drawing.routes]
+
     def test_map_has_one_box_for_each_built_folder(self) -> None:
-        drawing = self.drawing
-        self.assertNotIn("part:built__currencyservice", drawing.boxes)
-        self.assertNotIn("folder:currencyservice/server", drawing.boxes)
-        self.assertIn(("folder:front", "folder:currencyservice"), [(source, target) for source, target, *_ in drawing.routes])
+        self.assertEqual(self.titles().count("currencyservice"), 1)
+        self.assertNotIn("server", self.titles())
+        self.assertIn(("front", "currencyservice"), self.links())
 
     def test_comments_and_own_names_make_no_reference(self) -> None:
-        links = [(source, target) for source, target, *_ in self.drawing.routes]
-        self.assertNotIn(("folder:front", "folder:shared"), links)
-        self.assertNotIn(("folder:front", "folder:one"), links)
+        self.assertNotIn(("front", "shared"), self.links())
+        self.assertNotIn(("front", "one"), self.links())
         self.assertEqual([item for item in self.references if item[0].startswith(("options/", "kubernetes/kustomization", "src/front/"))
                           and item[1] != "kubernetes/front.yaml"], [])
 
     def test_settings_folders_are_not_boxes(self) -> None:
-        self.assertNotIn("folder:kubernetes", self.drawing.boxes)
-        self.assertNotIn("folder:options/extra", self.drawing.boxes)
+        self.assertNotIn("kubernetes", self.titles())
+        self.assertNotIn("extra", self.titles())
         self.assertTrue(any("options/extra" in note for note in self.drawing.notes))
 
 

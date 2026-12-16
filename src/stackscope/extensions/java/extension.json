@@ -68,6 +68,66 @@
           "pattern": "\\b\\w*[Cc]onsumer\\.partitionsFor\\(\\s*([^,()]+(?:\\([^()]*\\))?)"
         }
       ]
+    },
+    "framework_settings": {
+      "Spring": [
+        "SPRING_DATASOURCE_URL",
+        "SPRING_KAFKA_BOOTSTRAP_SERVERS",
+        "SPRING_REDIS_HOST",
+        "SPRING_DATA_REDIS_HOST",
+        "SPRING_DATA_MONGODB_URI",
+        "SPRING_RABBITMQ_HOST"
+      ]
     }
+  },
+  "language": {
+    "kind": "code",
+    "types": {
+      ".java": "Java"
+    },
+    "comments": {
+      "line": [
+        "//"
+      ],
+      "block": [
+        [
+          "/*",
+          "*/"
+        ]
+      ],
+      "quotes": [
+        "\"",
+        "'"
+      ]
+    },
+    "declarations": [
+      {
+        "scope": "folder",
+        "pattern": "\\b(?:class|interface|enum|record|@interface)\\s+([A-Z]\\w{2,})"
+      }
+    ],
+    "env_reads": [
+      "getenv\\s*\\(\\s*\"(?P<name>[A-Z][A-Z0-9_]+)",
+      "\\$\\{(?P<name>[A-Z][A-Z0-9_]+)[}:]"
+    ],
+    "paths": [
+      {
+        "pattern": "(?:\\breturn\\s+|addAttribute\\(\\s*\"view\"\\s*,\\s*|view\\(\\)\\.name\\(\\s*)\"([\\w-]+(?:/[\\w-]+)+)\"",
+        "bases": [
+          "{root}/src/main/resources/templates"
+        ]
+      }
+    ],
+    "root_markers": [
+      "pom.xml",
+      "build.gradle",
+      "build.gradle.kts"
+    ],
+    "constants": [
+      "(?P<name>\\b[A-Za-z_]\\w*)\\s*(?::\\s*[\\w.?]+\\s*)?=\\s*[\\w.]*getenv\\s*[\\(\\[]\\s*[\"'](?P<setting>\\w+)[\"']\\s*[\\)\\]]\\s*\\?:\\s*(?P<quote>[\"'])(?P<value>[\\w.-]+)(?P=quote)"
+    ],
+    "address_calls": [
+      "\\$\\{[\\w.-]*(?i:host|url|uri|addr)[\\w.-]*:(?P<host>[A-Za-z][\\w-]*)\\}"
+    ]
   }
 }

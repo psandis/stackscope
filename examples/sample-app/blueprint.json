@@ -71,7 +71,31 @@
           "infra/main.tf:9",
           ".env.example:4"
         ],
-        "region": "eu-west-1"
+        "region": "eu-west-1",
+        "title": "AWS",
+        "extension_type": "saas",
+        "default_protocol": "HTTPS"
+      }
+    },
+    {
+      "id": "folder:.",
+      "name": "sample-app",
+      "type": "folder",
+      "technology": null,
+      "source_path": null,
+      "tags": [],
+      "metadata": {
+        "model_kind": "folder",
+        "model_name": "sample-app",
+        "model_path": ".",
+        "model_files": [
+          "docker-compose.yml",
+          "server.js"
+        ],
+        "model_containers": [],
+        "model_parent": "sample_app",
+        "model_external": false,
+        "model_created": true
       }
     },
     {
@@ -100,7 +124,14 @@
         ],
         "ports": [
           80
-        ]
+        ],
+        "model_kind": "service",
+        "model_name": "nginx",
+        "model_path": "nginx",
+        "model_files": [],
+        "model_containers": [],
+        "model_parent": "sample_app",
+        "model_external": false
       }
     },
     {
@@ -158,11 +189,18 @@
           ".env.example:1"
         ],
         "image": "postgres:18",
-        "version": "18",
+        "image_version": "18",
         "protocol": "PostgreSQL",
         "ports": [
           5432
-        ]
+        ],
+        "model_kind": "service",
+        "model_name": "postgres",
+        "model_path": "",
+        "model_files": [],
+        "model_containers": [],
+        "model_parent": "",
+        "model_external": true
       }
     },
     {
@@ -181,11 +219,18 @@
           ".env.example:2"
         ],
         "image": "redis:8",
-        "version": "8",
+        "image_version": "8",
         "protocol": "Redis",
         "ports": [
           6379
-        ]
+        ],
+        "model_kind": "service",
+        "model_name": "redis",
+        "model_path": "",
+        "model_files": [],
+        "model_containers": [],
+        "model_parent": "",
+        "model_external": true
       }
     },
     {
@@ -207,6 +252,7 @@
           "package.json:2",
           "k8s/deployment.yaml:4"
         ],
+        "build": ".",
         "ports": [
           5123
         ],
@@ -217,7 +263,14 @@
         "version": "1.0.0",
         "frameworks": [
           "Express 5"
-        ]
+        ],
+        "model_kind": "application",
+        "model_name": "sample-app",
+        "model_path": "",
+        "model_files": [],
+        "model_containers": [],
+        "model_parent": "",
+        "model_external": false
       }
     },
     {
@@ -398,12 +451,23 @@
     },
     {
       "source": "sample_app",
+      "target": "cloud_aws",
+      "type": "uses",
+      "label": "uses",
+      "metadata": {
+        "source_path": ".env.example",
+        "confidence": "inferred"
+      }
+    },
+    {
+      "source": "sample_app",
       "target": "stripe",
       "type": "calls",
       "label": "calls",
       "metadata": {
-        "source_path": ".env.example",
-        "confidence": "inferred"
+        "source_path": "server.js",
+        "line": 4,
+        "confidence": "found"
       }
     }
   ],
@@ -413,7 +477,8 @@
       "source_path": ".env.example",
       "details": {
         "name": "database",
-        "component_id": "postgres"
+        "component_id": "postgres",
+        "variable": "DATABASE_URL"
       }
     },
     {
@@ -421,7 +486,8 @@
       "source_path": ".env.example",
       "details": {
         "name": "redis",
-        "component_id": "redis"
+        "component_id": "redis",
+        "variable": "REDIS_URL"
       }
     },
     {
@@ -429,7 +495,8 @@
       "source_path": ".env.example",
       "details": {
         "name": "stripe",
-        "component_id": "stripe"
+        "component_id": "stripe",
+        "variable": "STRIPE_API_KEY"
       }
     },
     {
@@ -437,7 +504,25 @@
       "source_path": ".env.example",
       "details": {
         "name": "aws",
-        "component_id": "cloud_aws"
+        "component_id": "cloud_aws",
+        "variable": "AWS_REGION"
+      }
+    },
+    {
+      "kind": "notes",
+      "source_path": "",
+      "details": {
+        "files": 11,
+        "settings": [
+          ".github/workflows",
+          "infra",
+          "k8s",
+          "nginx"
+        ],
+        "unnamed": {},
+        "only_named": [
+          "stripe"
+        ]
       }
     }
   ]

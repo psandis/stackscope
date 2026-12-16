@@ -8,6 +8,7 @@ import re
 
 from stackscope.config import CONFIG
 from stackscope.model import Blueprint, Component, Relationship
+from stackscope.model.vocabulary import CONFIDENCE, ID, NAME
 from stackscope.utils import line_of, slugify
 
 
@@ -82,7 +83,7 @@ def resolve(blueprint: Blueprint, rules: dict) -> None:
                  "source": where, "technology": kafka["topic_technology"]},
             )
             continue
-        name = f"matching {topic}" if details["is_pattern"] else topic
+        name = f"{NAME.pattern_topic}{topic}" if details["is_pattern"] else topic
         topic_component = blueprint.add_component(
             Component(
                 id=_topic_id(topic, details["is_pattern"]),
@@ -101,7 +102,7 @@ def resolve(blueprint: Blueprint, rules: dict) -> None:
                 target=ends[1],
                 type=direction,
                 label=direction,
-                metadata={"source_path": source, "line": details["line"], "confidence": "found"},
+                metadata={"source_path": source, "line": details["line"], "confidence": CONFIDENCE.found},
             )
         )
 
@@ -109,8 +110,8 @@ def resolve(blueprint: Blueprint, rules: dict) -> None:
 def _topic_id(topic: str, is_pattern: bool) -> str:
     """Patterns differ only in punctuation, so their id is made from a hash of the pattern."""
     if not is_pattern:
-        return f"topic_{slugify(topic)}"
-    return f"topic_pattern_{hashlib.sha1(topic.encode('utf-8')).hexdigest()[:CONFIG['project_id_hash_length']]}"
+        return f"{ID.topic_component}{slugify(topic)}"
+    return f"{ID.topic_pattern_component}{hashlib.sha1(topic.encode('utf-8')).hexdigest()[:CONFIG['project_id_hash_length']]}"
 
 
 def _without_comments(text: str, rules: dict) -> str:

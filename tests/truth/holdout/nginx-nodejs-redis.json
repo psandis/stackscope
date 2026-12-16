@@ -1,0 +1,41 @@
+{
+  "project": "docker/awesome-compose nginx-nodejs-redis",
+  "read": "2026-12-17, by hand, BEFORE stackscope was run on it; final check, no rule was written against this project",
+  "components": [
+    "redis",
+    "web1",
+    "web2",
+    "nginx"
+  ],
+  "connections": [
+    {
+      "from": "web1",
+      "to": "redis",
+      "kind": "database",
+      "source": "web/server.js:6",
+      "target": "compose.yaml:3"
+    },
+    {
+      "from": "web2",
+      "to": "redis",
+      "kind": "database",
+      "source": "web/server.js:6",
+      "target": "compose.yaml:3"
+    },
+    {
+      "from": "nginx",
+      "to": "web1",
+      "kind": "call",
+      "source": "nginx/nginx.conf:2",
+      "target": "compose.yaml:7"
+    },
+    {
+      "from": "nginx",
+      "to": "web2",
+      "kind": "call",
+      "source": "nginx/nginx.conf:3",
+      "target": "compose.yaml:13"
+    }
+  ],
+  "not_covered": "file references"
+}

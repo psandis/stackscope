@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Petri Sandholm", email = "petri.sandholm@gmail.com" }]
-dependencies = []
+dependencies = ["PyYAML>=6"]
 
 [project.scripts]
 stackscope = "stackscope.cli:main"

@@ -1,0 +1,119 @@
+{
+  "project": "laravel/laravel",
+  "read": "2026-12-16, by hand from the sources, before any change to the readers",
+  "components": [],
+  "connections": [],
+  "file_references": [
+    {
+      "from": "bootstrap/app.php",
+      "to": "routes/web.php",
+      "line": 10
+    },
+    {
+      "from": "bootstrap/app.php",
+      "to": "routes/console.php",
+      "line": 11
+    },
+    {
+      "from": "bootstrap/providers.php",
+      "to": "app/Providers/AppServiceProvider.php",
+      "line": 3
+    },
+    {
+      "from": "public/index.php",
+      "to": "bootstrap/app.php",
+      "line": 18
+    },
+    {
+      "from": "routes/web.php",
+      "to": "resources/views/welcome.blade.php",
+      "line": 6
+    },
+    {
+      "from": "resources/views/welcome.blade.php",
+      "to": "resources/js/app.js",
+      "line": 13
+    },
+    {
+      "from": "resources/views/welcome.blade.php",
+      "to": "resources/css/app.css",
+      "line": 13
+    },
+    {
+      "from": "resources/views/welcome.blade.php",
+      "to": "config/app.php",
+      "line": 7
+    },
+    {
+      "from": "vite.config.ts",
+      "to": "resources/js/app.js",
+      "line": 9
+    },
+    {
+      "from": "vite.config.ts",
+      "to": "resources/css/app.css",
+      "line": 9
+    },
+    {
+      "from": "app/Models/User.php",
+      "to": "database/factories/UserFactory.php",
+      "line": 6
+    },
+    {
+      "from": "database/factories/UserFactory.php",
+      "to": "app/Models/User.php",
+      "line": 5
+    },
+    {
+      "from": "database/seeders/DatabaseSeeder.php",
+      "to": "app/Models/User.php",
+      "line": 5
+    },
+    {
+      "from": "config/auth.php",
+      "to": "app/Models/User.php",
+      "line": 3
+    },
+    {
+      "from": "config/cache.php",
+      "to": "storage/framework/cache/data",
+      "line": 52
+    },
+    {
+      "from": "config/filesystems.php",
+      "to": "storage/app/private",
+      "line": 35
+    },
+    {
+      "from": "config/filesystems.php",
+      "to": "storage/app/public",
+      "line": 43
+    },
+    {
+      "from": "config/session.php",
+      "to": "storage/framework/sessions",
+      "line": 63
+    },
+    {
+      "from": "phpunit.xml",
+      "to": "tests/Unit",
+      "line": 9
+    },
+    {
+      "from": "phpunit.xml",
+      "to": "tests/Feature",
+      "line": 12
+    },
+    {
+      "from": "config/cache.php",
+      "to": "storage/framework/cache/locks",
+      "line": 53
+    }
+  ],
+  "must_not": [
+    "database/database.sqlite is not a file of the repository",
+    "the directory mappings of composer.json are not links"
+  ],
+  "not_covered": "tests, what Laravel loads by naming convention without any line that says so",
+  "corrected": "2026-12-16, after the first measurement: references the first reading missed, each checked against its source line"
+}

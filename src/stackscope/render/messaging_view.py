@@ -3,13 +3,15 @@ beside them, on the side where it mostly writes (left) or reads (right)."""
 
 from __future__ import annotations
 
+from ..model.vocabulary import LINK
+
 
 def columns(nodes: list[str], topics: list[str], links: list[tuple[str, str, str]], sweeps: int):
     """(left, middle, right): node ids from top to bottom, ordered to shorten the lines."""
     side: dict[str, int] = {}
     for node in nodes:
-        writes = sum(1 for source, _, kind in links if source == node and kind in ("writes", "creates"))
-        reads = sum(1 for _, target, kind in links if target == node and kind == "reads")
+        writes = sum(1 for source, _, kind in links if source == node and kind in (LINK.writes, LINK.creates))
+        reads = sum(1 for _, target, kind in links if target == node and kind == LINK.reads)
         if writes or reads:
             side[node] = 0 if writes > reads else 1
     near = {node: [] for node in [*nodes, *topics]}

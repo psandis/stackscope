@@ -1,0 +1,46 @@
+{
+  "name": "csharp",
+  "title": "C#",
+  "version": "1.0.0",
+  "publisher": "psandis",
+  "license": "MIT",
+  "requires": ">=0.2.0",
+  "type": "language",
+  "language": {
+    "kind": "code",
+    "types": {
+      ".cs": "C#"
+    },
+    "comments": {
+      "line": [
+        "//"
+      ],
+      "block": [
+        [
+          "/*",
+          "*/"
+        ]
+      ],
+      "quotes": [
+        "\"",
+        "'"
+      ]
+    },
+    "declarations": [
+      {
+        "scope": "project",
+        "pattern": "\\b(?:class|interface|struct|record|enum|protocol)\\s+([A-Z]\\w{2,})"
+      }
+    ],
+    "env_reads": [
+      "GetEnvironmentVariable\\s*\\(\\s*\"(?P<name>[A-Z][A-Z0-9_]+)"
+    ],
+    "address_calls": [
+      "\\b\\w*Redis\\w*(?:Connect|Connection)\\w*\\(\\s*\"(?P<host>[A-Za-z][\\w-]*)\"\\s*[,)]",
+      "\\bConnectionMultiplexer\\.Connect\\w*\\(\\s*\"(?P<host>[A-Za-z][\\w-]*)[\",:]"
+    ],
+    "constants": [
+      "(?P<name>\\b[A-Za-z_]\\w*)\\s*(?::\\s*[\\w.?]+\\s*)?=\\s*[\\w.]*GetEnvironmentVariable\\s*[\\(\\[]\\s*[\"'](?P<setting>\\w+)[\"']\\s*[\\)\\]]\\s*\\?\\?\\s*(?P<quote>[\"'])(?P<value>[\\w.-]+)(?P=quote)"
+    ]
+  }
+}

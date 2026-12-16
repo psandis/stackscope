@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.2.4 - 2026-12-17
+
+### Added
+
+- The project map has a bar above the frame: a search by name, a switch that shows only the selection and what touches it, and a button that shows everything again. Its words, sizes and colours are in `config/map.json`.
+- Every language is described by an extension (`language` field, no code): file types and their names, comment marks, how a file names another, which names it declares, shorthands and root markers. There are 26 new ones, and Java and Terraform describe their files in their own extensions. A user extension can add a language.
+- Kafka's call patterns are the `messaging` field of the new `kafka` extension.
+- The map's model is stored in the blueprint (components, `publishes`, `consumes`, `creates` and `imports` relationships, evidence of references, uses and owners), so a saved blueprint draws the same map without the project. What the model adds is marked and left out of the other views and of `query`, which look the same as before. The JSON export shows everything.
+- Checks that tie the documents to the code: the model document names every kind the code uses, a saved blueprint fits `docs/blueprint.schema.json`, and every field of the extension manifest is described in `docs/extensions.md`.
+
+### Changed
+
+- Compose and Kubernetes settings are read as YAML, and PyYAML is now a dependency. A workload is linked to another when a setting of its own holds an address whose host is exactly that name, and its code reads the setting, or the setting is written for it, or its framework reads a setting of that name. A shared ConfigMap entry that a workload does not read makes no link. The link names the line of the code that reads the setting.
+- Code that gives a client the name of its server, such as `Redis(host="redis")` or a connection string `Server=db;`, is a link, named from that line. The calls are written for each language in its extension (`address_calls`).
+- The `links` of a Compose service are read, also with an alias. Like `depends_on` they say only a start order.
+- A string or word is no longer taken for a file or package only because the names match: a package name counts on an import line or in a package file, a plain path has to be the path itself or, outside code or with three or more parts, end exactly one folder, and a declared class or function name counts where it is used as a type or called. The parent of a Maven module is not taken for its name. Spring view names, Laravel path, view and config helpers, Flask templates, Rust `use` lists, `__dirname` paths, class names in properties files and what a Dockerfile copies and starts are read.
+- A topic whose name has a default, as in `getenv("KAFKA_TOPIC") ?: "orders"` in Kotlin, C#, Python, JavaScript or a Go function, is found; a settings file that gives the variable a value replaces the default. `listOf(topic)` is read. A constant of another repository no longer names a topic.
+- Nothing is linked on a guess: a GitHub workflow builds only what it names or what its package command runs on at the repository root; a dependency or example setting of another package's folder is not the application's; a service known from an example env file is called only when the code reads its variable; a host in a sentence is not a technology.
+- A second `nginx.conf` in another folder is a gateway of its own, two packages with alike names in different folders stay two, test and example folders are left out of every view, and only what runs is said to run as a Kubernetes workload.
+- Also read: a host that is the default of a placeholder such as `${x.host:customer}`, a default `host` parameter in Python, a gateway configuration that a Compose service mounts or its Dockerfile copies (it is that service), the `proxy` of a `package.json`, and a JSON setting the code reads.
+- An nginx upstream of several servers is no longer a part of its own: the gateway is linked to each server.
+- A host of another domain, such as `api.example.com`, is no longer taken for a part called `api`.
+- What runs (a Deployment, StatefulSet or similar) says what a thing is, before a Service or a volume claim of the same name.
+- Comments are removed per line and string by string: a comment that follows code is not read, and a comment mark inside a quoted string, such as `"http://x"`, is kept.
+- A topic name that is joined to something at run time, as in `"orders-" + region`, is reported and not guessed.
+- Folders of separate repositories under one folder are separate projects. What one names in another is not a line.
+- The System view lays out its boxes on the same grid as the map, in place of its own layout. A line that passes rows runs in the space between two columns, and the lines into a bus end straight above it.
+- The words for kinds, links and files are one vocabulary in `config/graph.json`, and the System and Flow views use it. Texts and measures that were written in their code are in `config/diagram.json`.
+- A file that declares names is read once. The scan code is in smaller modules: the model (`graph.py`), how it is built (`build.py`), where a path belongs (`grouping.py`, `placement.py`), programs and topics (`programs.py`), links (`links.py`), and the map in `map_data.py`, `map_view.py`, `map_layout.py` and `map_svg.py`.
+
+### Removed
+
+- `config/files.json` and `config/comments.json`: file types and comment marks are in the language extensions.
+- `docs/v1-scope.md`, which described a scope long passed.
+
+### Fixed
+
+- The same project drawn twice could give two different pictures: two lines of one box that lead to the same column changed places. They are now ordered by name.
+- The project map left out topics that only the Java reader could name, such as the topics of the bundled event-flow example. It now shows every topic of the blueprint, each once, and lists the places where a topic is named only when the program runs.
+- No line of the map, System, Flow or SVG view goes through a box: a line that would is taken around the boxes by one shared router, set in `routing` in `config/style.json`.
+- A call that stands in a comment after code was counted as a call in Java, Python, JavaScript, Go and C#, and gave topics that do not exist.
+- Two repositories under one folder were joined by a relative import.
+- A topic named in a command, as in `kafka-topics --create --topic`, was read with its quotes.
+
 ## 0.2.3 - 2026-12-14 23:02 CET
 
 ### Added

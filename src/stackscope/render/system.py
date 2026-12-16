@@ -7,13 +7,17 @@ from datetime import date
 from html import escape
 from pathlib import Path
 from string import Template
+from types import SimpleNamespace
 
 from .. import __version__
-from ..config import DIAGRAM
+from ..config import DIAGRAM, STYLE
 from ..model import Blueprint, Component
-from .layout import place
+from ..model.vocabulary import CONFIDENCE, COMPONENT, LINK, TAG
+from .layout import place_grid
 from .paint import paint
+from .routing import keep_clear
 from .style import component_display_name, icon_data_uri, is_message_broker
+from ..model.summary import summarised
 
 
 VIEW = DIAGRAM["system_view"]
@@ -23,6 +27,7 @@ SHAPES = Path(__file__).resolve().parents[1] / "templates" / "shapes"
 INK, MUTED, FAINT, LINE = "§ink§", "§muted§", "§faint§", "§line§"
 TEXT = VIEW["texts"]
 BOX = VIEW["box"]
+ROLE = SimpleNamespace(**VIEW["roles"])
 
 
 @dataclass
@@ -79,6 +84,7 @@ class Drawing:
 
 
 def build_system(blueprint: Blueprint) -> Drawing:
+    blueprint = summarised(blueprint)
     projects = {component.metadata.get("project") for component in blueprint.components.values()} - {None}
     if len(projects) > 1:
         raise ValueError(f"The system view shows one system, but {len(projects)} projects were found. Scan one project.")
@@ -86,16 +92,16 @@ def build_system(blueprint: Blueprint) -> Drawing:
     cards, hosting = _cards(blueprint)
     links = _links(blueprint, cards)
     actor = _actor(blueprint, cards, links)
-    inside = [card for card in cards.values() if card.category != "external" and card is not actor]
-    external = [card for card in cards.values() if card.category == "external"]
+    inside = [card for card in cards.values() if card.category != ROLE.outside and card is not actor]
+    external = [card for card in cards.values() if card.category == ROLE.outside]
     inner_ids = {card.id for card in inside}
     internal = [link for link in links if link.source in inner_ids and link.target in inner_ids]
 
     bus = _bus(blueprint, inner_ids, internal)
-    placement = place(
+    placement = place_grid(
         [card.id for card in inside],
         [(link.source, link.target) for link in internal],
-        last={card.id for card in inside if card.category == "data"},
+        last={card.id for card in inside if card.category == ROLE.stores},
         first={card.id for card in inside if card.row == 0},
         size=SIZE,
         bus=bus,
@@ -123,56 +129,14 @@ def build_system(blueprint: Blueprint) -> Drawing:
     for index, card in enumerate(external):
         card.x, card.y = side_x, offset_y + index * (CARD_HEIGHT + SIZE["external_gap"])
     if actor:
-        entry = cards[next(link.target for link in links if link.source == actor.id)]
-        actor.x, actor.y = entry.x, TOP
-        link = next(link for link in links if link.source == actor.id)
-        x = entry.x + CARD_WIDTH / 2
-        routes.append((link, [(x, actor.y + CARD_HEIGHT), (x, entry.y)]))
+        routes.append(_actor_route(cards, links, actor))
+    routes += _routes_to_outside(links, cards, inside, inner_ids, system_x + system_width)
+    clouds = _clouds(hosting, external, side_x, system_y)
+    boxes = {card.id: {"x": card.x, "y": card.y, "width": card.width, "height": card.height} for card in cards.values()}
+    boxes.update({cloud.id: dict(zip(("x", "y", "width", "height"), box)) for cloud, _, box in clouds})
+    routes = [(link, keep_clear(points, boxes, STYLE["routing"])) for link, points in routes]
+    labels = _labels(routes, cards, system_y)
 
-    lane = 0
-    for link in links:
-        if cards[link.target].category != "external" or link.source not in inner_ids:
-            continue
-        source, target = cards[link.source], cards[link.target]
-        turn = system_x + system_width + SIZE["turn_inset"] + lane * SIZE["turn_step"]
-        lane += 1
-        end = (target.x, target.y + CARD_HEIGHT / 2)
-        rightmost = not any(other.y == source.y and other.x > source.x for other in inside)
-        if rightmost:
-            start = (source.x + CARD_WIDTH, source.y + CARD_HEIGHT / 2)
-            points = [start, (turn, start[1]), (turn, end[1]), end]
-        else:
-            below = source.y + CARD_HEIGHT + SIZE["detour_drop"] + lane * SIZE["detour_step"]
-            start = (source.x + CARD_WIDTH - SIZE["detour_inset"], source.y + CARD_HEIGHT)
-            points = [start, (start[0], below), (turn, below), (turn, end[1]), end]
-        routes.append((link, points))
-
-    incoming: dict[str, list[tuple[Link, list[tuple[float, float]]]]] = {}
-    for link, points in routes:
-        if cards[link.target].bus:
-            continue  # the bus names the protocol and port once, on itself
-        incoming.setdefault(link.target, []).append((link, points))
-    labels: list[Label] = []
-    for key, group in incoming.items():
-        target = cards[key]
-        # One label per target. Different verbs are all named, none is dropped.
-        verb = " / ".join(dict.fromkeys(link.verb for link, _ in group))
-        detail = " / ".join(dict.fromkeys(link.detail for link, _ in group if link.detail))
-        width = max(len(verb) * SIZE["verb_char"], len(detail) * SIZE["detail_char"]) + SIZE["label_padding"]
-        if target.category == "external":
-            centre, middle = target.x - width / 2 - SIZE["label_padding"], target.y + CARD_HEIGHT / 2
-        elif group[0][0].source == "actor":
-            centre, middle = group[0][1][-1][0], system_y - SIZE["actor_label_rise"]
-        else:
-            centre, middle = group[0][1][-1][0], target.y - SIZE["target_label_rise"]
-        labels.append(Label(centre - width / 2, middle - SIZE["label_height"] / 2, width, SIZE["label_height"], verb, detail))
-
-    clouds = []
-    cloud_y = max([system_y] + [card.y + CARD_HEIGHT + SIZE["external_gap"] for card in external])
-    for cloud, resources in hosting:
-        height = SIZE["cloud_base_height"] + SIZE["resource_step"] * len(resources)
-        clouds.append((cloud, resources, (side_x, cloud_y, CARD_WIDTH + SIZE["cloud_extra_width"], height)))
-        cloud_y += height + SIZE["external_gap"]
     right = max([system_x + system_width] + [card.x + CARD_WIDTH for card in external] + ([side_x + CARD_WIDTH + SIZE["cloud_extra_width"]] if clouds else []))
     bottom = max(system_y + system_height, max((box[1] + box[3] for _, _, box in clouds), default=0))
     return Drawing(
@@ -186,7 +150,76 @@ def build_system(blueprint: Blueprint) -> Drawing:
     )
 
 
+def _actor_route(cards: dict[str, Card], links: list[Link], actor: Card) -> tuple[Link, list[tuple[float, float]]]:
+    """The line from the actor down to the entry it calls."""
+    link = next(link for link in links if link.source == actor.id)
+    entry = cards[link.target]
+    actor.x, actor.y = entry.x, TOP
+    x = entry.x + CARD_WIDTH / 2
+    return link, [(x, actor.y + CARD_HEIGHT), (x, entry.y)]
+
+
+def _routes_to_outside(links: list[Link], cards: dict[str, Card], inside: list[Card], inner_ids: set[str],
+                       system_right: float) -> list[tuple[Link, list[tuple[float, float]]]]:
+    """Lines from the system to what is outside it, each in a lane of its own at the system's right edge."""
+    routes = []
+    lane = 0
+    for link in links:
+        if cards[link.target].category != ROLE.outside or link.source not in inner_ids:
+            continue
+        source, target = cards[link.source], cards[link.target]
+        turn = system_right + SIZE["turn_inset"] + lane * SIZE["turn_step"]
+        lane += 1
+        end = (target.x, target.y + CARD_HEIGHT / 2)
+        rightmost = not any(other.y == source.y and other.x > source.x for other in inside)
+        if rightmost:
+            start = (source.x + CARD_WIDTH, source.y + CARD_HEIGHT / 2)
+            points = [start, (turn, start[1]), (turn, end[1]), end]
+        else:
+            below = source.y + CARD_HEIGHT + SIZE["detour_drop"] + lane * SIZE["detour_step"]
+            start = (source.x + CARD_WIDTH - SIZE["detour_inset"], source.y + CARD_HEIGHT)
+            points = [start, (start[0], below), (turn, below), (turn, end[1]), end]
+        routes.append((link, points))
+    return routes
+
+
+def _labels(routes: list[tuple[Link, list[tuple[float, float]]]], cards: dict[str, Card], system_y: float) -> list[Label]:
+    """One label for each target, naming every verb and detail of the lines that arrive there."""
+    incoming: dict[str, list[tuple[Link, list[tuple[float, float]]]]] = {}
+    for link, points in routes:
+        if cards[link.target].bus:
+            continue  # the bus names the protocol and port once, on itself
+        incoming.setdefault(link.target, []).append((link, points))
+    labels: list[Label] = []
+    for key, group in incoming.items():
+        target = cards[key]
+        verb = " / ".join(dict.fromkeys(link.verb for link, _ in group))
+        detail = " / ".join(dict.fromkeys(link.detail for link, _ in group if link.detail))
+        width = max(len(verb) * SIZE["verb_char"], len(detail) * SIZE["detail_char"]) + SIZE["label_padding"]
+        if target.category == ROLE.outside:
+            centre, middle = target.x - width / 2 - SIZE["label_padding"], target.y + CARD_HEIGHT / 2
+        elif group[0][0].source == ROLE.actor:
+            centre, middle = group[0][1][-1][0], system_y - SIZE["actor_label_rise"]
+        else:
+            centre, middle = group[0][1][-1][0], target.y - SIZE["target_label_rise"]
+        labels.append(Label(centre - width / 2, middle - SIZE["label_height"] / 2, width, SIZE["label_height"], verb, detail))
+    return labels
+
+
+def _clouds(hosting: list, external: list[Card], side_x: float, system_y: float) -> list:
+    """One box for each cloud provider, under the external services."""
+    clouds = []
+    cloud_y = max([system_y] + [card.y + CARD_HEIGHT + SIZE["external_gap"] for card in external])
+    for cloud, resources in hosting:
+        height = SIZE["cloud_base_height"] + SIZE["resource_step"] * len(resources)
+        clouds.append((cloud, resources, (side_x, cloud_y, CARD_WIDTH + SIZE["cloud_extra_width"], height)))
+        cloud_y += height + SIZE["external_gap"]
+    return clouds
+
+
+
 def render_system(blueprint: Blueprint) -> str:
+    blueprint = summarised(blueprint)
     drawing = build_system(blueprint)
     out: list[str] = []
     heading = BOX["heading"]
@@ -197,7 +230,7 @@ def render_system(blueprint: Blueprint) -> str:
     _text(out, MARGIN, heading["title_y"], f"{blueprint.name}: {TEXT['title']}", heading["title_size"], BOX["bold"])
     _text(out, MARGIN, heading["subtitle_y"], TEXT["subtitle"], heading["subtitle_size"], fill=MUTED)
     x, y, width, height = drawing.system
-    if any(card.category not in ("external", "actor") for card in drawing.cards.values()):
+    if any(card.category not in (ROLE.outside, ROLE.actor) for card in drawing.cards.values()):
         out.append(_shape("group", x=x, y=y, width=width, height=height, fill="§system_fill§", stroke="§system_stroke§",
                           label_x=x + group["label_x"], label_y=y + group["label_y"], label_colour=LINE,
                           label=escape(f"{blueprint.name}  [{TEXT['system']}]")))
@@ -219,7 +252,7 @@ def render_system(blueprint: Blueprint) -> str:
                           detail_y=label.y + label_box["detail_y"]))
     for cloud, resources, box in drawing.clouds:
         users = sorted({blueprint.components[r.source].name for r in blueprint.relationships
-                        if r.target == cloud.id and r.type != "hosted_on" and r.source in blueprint.components})
+                        if r.target == cloud.id and r.type != LINK.hosted_on and r.source in blueprint.components})
         _draw_cloud(out, cloud, resources, box, f"{TEXT['used_by']} {', '.join(users)}" if users else TEXT["unconnected"])
     _draw_key(out, drawing.cards, bool(drawing.clouds), drawing.height - BOX["key"]["rise"], drawing.width)
 
@@ -254,12 +287,12 @@ def _bus(blueprint: Blueprint, inner: set[str], links: list[Link]) -> str | None
 
 def _cards(blueprint: Blueprint) -> tuple[dict[str, Card], list[tuple[Component, list[Component]]]]:
     components = blueprint.components
-    hosted = {rel.source for rel in blueprint.relationships if rel.type == "hosted_on"}
+    hosted = {rel.source for rel in blueprint.relationships if rel.type == LINK.hosted_on}
     hosting = [
         (cloud, sorted((components[rel.source] for rel in blueprint.relationships
-                        if rel.type == "hosted_on" and rel.target == cloud.id and rel.source in components),
+                        if rel.type == LINK.hosted_on and rel.target == cloud.id and rel.source in components),
                        key=lambda item: item.id))
-        for cloud in sorted(components.values(), key=lambda item: item.id) if cloud.type == "cloud"
+        for cloud in sorted(components.values(), key=lambda item: item.id) if cloud.type == COMPONENT.cloud
     ]
     annotations: dict[str, list[str]] = {}
     absorbed: set[str] = set()
@@ -277,7 +310,7 @@ def _cards(blueprint: Blueprint) -> tuple[dict[str, Card], list[tuple[Component,
         if component.metadata.get("kind_title") and component.technology not in VIEW["technology_kinds"]:
             kind["title"] = component.metadata["kind_title"]
         notes = annotations.get(component.id, [])
-        if "kubernetes" in component.tags:
+        if TAG.kubernetes in component.tags and component.technology in VIEW["workload_technologies"]:
             notes = [TEXT["kubernetes_note"], *notes]
         cards[component.id] = Card(
             id=component.id,
@@ -288,7 +321,7 @@ def _cards(blueprint: Blueprint) -> tuple[dict[str, Card], list[tuple[Component,
             description=kind["description"],
             source=_source(component),
             notes=notes,
-            inferred=kind["category"] == "external",
+            inferred=kind["category"] == ROLE.outside,
             row=kind["row"],
             icon=icon_data_uri(component),
         )
@@ -312,16 +345,16 @@ def _source(component: Component) -> str:
 def _links(blueprint: Blueprint, cards: dict[str, Card]) -> list[Link]:
     links: dict[tuple[str, str], Link] = {}
     # A proxy rule says more than a plain dependency between the same two services.
-    for rel in sorted(blueprint.relationships, key=lambda item: item.type not in ("proxies_to", "routes_to")):
+    for rel in sorted(blueprint.relationships, key=lambda item: item.type not in (LINK.proxies_to, LINK.routes_to)):
         if rel.source not in cards or rel.target not in cards or rel.type not in VIEW["verbs"]:
             continue
         protocol = rel.metadata.get("protocol")
         port = rel.metadata.get("port")
         detail = f"{protocol or ''} {f':{port}' if port else ''}".strip()
         verb = VIEW["verbs"][rel.type]
-        if rel.type == "depends_on":
+        if rel.type == LINK.depends_on:
             verb = VIEW["protocol_verbs"].get(protocol or "", verb)
-        link = Link(rel.source, rel.target, verb, detail, rel.metadata.get("confidence") == "inferred")
+        link = Link(rel.source, rel.target, verb, detail, rel.metadata.get("confidence") == CONFIDENCE.inferred)
         # The same pair found twice (upstream and proxy_pass) is one connection.
         links.setdefault((rel.source, rel.target), link)
     return list(links.values())
@@ -331,10 +364,10 @@ def _actor(blueprint: Blueprint, cards: dict[str, Card], links: list[Link]) -> C
     targets = {link.target for link in links}
     for key, card in cards.items():
         ports = blueprint.components[key].metadata.get("ports") or []
-        if blueprint.components[key].type != "gateway" or key in targets or not ports:
+        if blueprint.components[key].type != COMPONENT.gateway or key in targets or not ports:
             continue
         spec = VIEW["actor"]
-        actor = Card("actor", "actor", spec["title"], spec["name"], spec["technology"], spec["description"], TEXT["inferred_source"], inferred=True)
+        actor = Card(ROLE.actor, ROLE.actor, spec["title"], spec["name"], spec["technology"], spec["description"], TEXT["inferred_source"], inferred=True)
         cards[actor.id] = actor
         protocol = blueprint.components[key].metadata.get("protocol", "")
         links.append(Link(actor.id, key, spec["verb"], f"{protocol} :{ports[0]}".strip(), True))
@@ -397,7 +430,7 @@ def _draw_cloud(out: list[str], cloud: Component, resources: list[Component], bo
 def _draw_key(out: list[str], cards: dict[str, Card], has_cloud: bool, y: float, width: float) -> None:
     at = BOX["key"]
     line = BOX["line"]
-    used = {card.category for card in cards.values()} | ({"cloud"} if has_cloud else set())
+    used = {card.category for card in cards.values()} | ({ROLE.cloud} if has_cloud else set())
     _rect(out, MARGIN, y, at["width"], at["height"])
     _text(out, MARGIN + at["pad"], y + at["title_y"], TEXT["key"], at["title_size"], BOX["bold"])
     x = MARGIN + at["pad"]
@@ -426,4 +459,4 @@ def _text(out: list[str], x: float, y: float, value: str, size: int, weight: int
 
 
 def _clip(value: str, length: int) -> str:
-    return value if len(value) <= length else value[: length - 1] + "…"
+    return value if len(value) <= length else value[: length - 1] + BOX["ellipsis"]

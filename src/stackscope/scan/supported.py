@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from ..config import CONFIG
 from ..extensions import extensions
-from .file_types import KINDS
+from .languages import languages
 from .inventory import RULES, _manifest_names
 
 
 def supported() -> dict:
     return {
-        "file_types": {kind: sorted(set(types.values())) for kind, types in KINDS.items()},
+        "file_types": {kind: sorted(set(types.values())) for kind, types in languages().kinds.items()},
         "searched_for_text_signals": CONFIG["signal_files"]["kinds"],
         "package_files": sorted(_manifest_names()),
         "extensions": [

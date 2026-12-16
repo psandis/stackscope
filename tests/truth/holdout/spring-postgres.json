@@ -1,0 +1,18 @@
+{
+  "project": "docker/awesome-compose spring-postgres",
+  "read": "2026-12-17, by hand, BEFORE stackscope was run on it; final check, no rule was written against this project",
+  "components": [
+    "backend",
+    "db"
+  ],
+  "connections": [
+    {
+      "from": "backend",
+      "to": "db",
+      "kind": "database",
+      "source": "backend/src/main/resources/application.properties:4",
+      "target": "compose.yaml:10"
+    }
+  ],
+  "not_covered": "file references"
+}
