@@ -2,12 +2,36 @@
 
 from __future__ import annotations
 
+import re
+
 import yaml
 
 
 def documents(text: str) -> list:
     """The top level mappings of a YAML text. Raises yaml.YAMLError when the text is not YAML."""
     return [node for node in yaml.compose_all(text, Loader=yaml.SafeLoader) if isinstance(node, yaml.MappingNode)]
+
+
+TEMPLATED = "__templated__"
+
+
+def written_documents(text: str) -> list:
+    """documents(), also for a file that a template tool fills in, such as a Helm chart.
+
+    Lines that only steer the template are left out and each filled-in value is marked TEMPLATED. A
+    template that still is not YAML has nothing to read: it is a template, not a broken file.
+    """
+    try:
+        return documents(text)
+    except yaml.YAMLError:
+        if "{{" not in text:
+            raise
+    kept = "\n".join("" if re.match(r"\s*\{\{.*\}\}\s*$", line) else re.sub(r"\{\{.*?\}\}", TEMPLATED, line)
+                     for line in text.split("\n"))
+    try:
+        return documents(kept)
+    except yaml.YAMLError:
+        return []
 
 
 def mapping(node, ancestors: frozenset[int] = frozenset()) -> dict:

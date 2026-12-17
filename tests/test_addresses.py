@@ -1,8 +1,13 @@
 """Where an address is written decides whether it is a connection."""
 
+import tempfile
 import unittest
+from pathlib import Path
 
 from test_compose import drawn
+
+from stackscope.scan import scan_path
+from stackscope.scan.model_store import graph_from
 
 
 def project(files: dict) -> set:
@@ -63,6 +68,33 @@ class SettingsTest(unittest.TestCase):
                  "shop/pom.xml": "<project/>\n",
                  "shop/src/main/resources/application.properties": "stock.url=http://api.shop.local/stock\n"}
         self.assertEqual(drawn(files)[1], {("shop", "gateway"), ("gateway", "stock")})
+
+
+class OwnSettingsTest(unittest.TestCase):
+    COMPOSE = "services:\n  web:\n    build: ./web\n  db:\n    image: postgres\n"
+    SETTING = "db.url=postgres://db:5432/shop\n"
+
+    def test_only_the_standard_place_holds_a_parts_own_settings(self):
+        for place, lines in (("web/src/main/resources/application.properties", {("web", "db")}),
+                             ("web/src/main/resources/shared/application.properties", set())):
+            with self.subTest(place=place):
+                files = {"docker-compose.yml": self.COMPOSE, "web/pom.xml": "<project/>\n", place: self.SETTING}
+                self.assertEqual(drawn(files)[1], lines)
+
+
+class BuildPathTest(unittest.TestCase):
+    def test_saying_what_an_image_is_built_from_links_nothing(self):
+        compose = "services:\n  cart:\n    build: services/cart\n  search:\n    build: external/search\n"
+        files = {"shop/docker-compose.yml": compose, "shop/services/cart/a.py": "x = 1\n",
+                 "shop/external/search/b.py": "y = 2\n"}
+        with tempfile.TemporaryDirectory() as folder:
+            for name, text in files.items():
+                path = Path(folder) / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+            graph = graph_from(scan_path(folder))
+        pairs = {(graph.nodes[s].name, graph.nodes[t].name) for s, t, _ in graph.links}
+        self.assertNotIn(("search", "cart"), pairs)
 
 
 class GatewayFileTest(unittest.TestCase):

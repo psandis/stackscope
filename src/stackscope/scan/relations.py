@@ -118,7 +118,7 @@ def link_parts(blueprint: Blueprint, root: Path, files: list[str]) -> None:
     copied = _copied_configs(root, files)
     for name in [*files, *sorted(copied - set(files))]:
         kind = FILE.config if name in copied else kind_of(name)
-        if kind not in (FILE.code, FILE.config):
+        if kind not in (FILE.code, FILE.config) or _for_someone_else(name, folders):
             continue
         try:
             if name in copied and (root / name).stat().st_size > INVENTORY["max_text_bytes"]:
@@ -294,12 +294,22 @@ def _copied_configs(root: Path, files: list[str]) -> set[str]:
     return found
 
 
+def _for_someone_else(name: str, folders: dict) -> bool:
+    """A settings file of a framework that is not in the standard place, such as one a configuration server
+    hands out: it says nothing about the part whose folder it is in."""
+    rule, parent = RULES["own_settings"], posixpath.dirname(name)
+    return (bool(re.match(rule["name"], posixpath.basename(name)))
+            and parent not in folders and not re.search(rule["places"], parent))
+
+
 def _own_settings(root: Path, files: list[str], names: dict, folders: dict) -> list:
     """(owner, [(name, Setting)]) for the addresses in a framework's settings file in a part's own folder. It is
     written for that part, so it needs no reading line."""
     rule, found = RULES["own_settings"], []
     for name in files:
         if not re.match(rule["name"], posixpath.basename(name)) or is_left_out(name):
+            continue
+        if _for_someone_else(name, folders):
             continue
         try:
             if (root / name).stat().st_size > rule["max_bytes"]:

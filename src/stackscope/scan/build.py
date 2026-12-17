@@ -45,7 +45,7 @@ def build_graph(blueprint: Blueprint) -> Graph:
     _loose_files(graph, placement, opened)
     _folder_nodes(graph, blueprint, members, placement)
     known = set(files)
-    _imports(graph, inventory, known, root, placement)
+    _imports(graph, inventory, known, root, placement, _build_paths(blueprint))
     _technologies(graph, blueprint, parts, known, placement)
     scope = topic_scope(root)
     topics(graph, root, parts, servers, uses, placement, scope)
@@ -117,15 +117,27 @@ def _folder_nodes(graph: Graph, blueprint: Blueprint, members: dict, placement: 
             owner.files += rest
 
 
-def _imports(graph: Graph, inventory: dict, known: set, root: Path, placement: Placement) -> None:
+def _build_paths(blueprint: Blueprint) -> set[tuple[str, str]]:
+    """(deployment file, folder) where the file only says what an image is built from."""
+    found = set()
+    for part in blueprint.components.values():
+        folder = part.metadata.get("build")
+        if folder:
+            found |= {(source.rpartition(":")[0], folder) for source in part.metadata.get("sources", [])}
+    return found
+
+
+def _imports(graph: Graph, inventory: dict, known: set, root: Path, placement: Placement, builds: set = frozenset()) -> None:
     """A file that names another file uses it, unless the two belong to different projects."""
     project_of = project_lookup(root)
     for source, target, line, token in inventory["references"]:
         # What one repository names in another is not a link: projects stay apart.
         if source in known and project_of(source, False) == project_of(target, target not in known):
             graph.references.append((source, target, f"{source}:{line} {token}", target not in known))
-            graph.link(placement.of(source), placement.of(target, folder=target not in known), LINK.imports,
-                       f"{source}:{line} {token}")
+            # Saying where an image is built from is not one service using another.
+            if (source, target) not in builds:
+                graph.link(placement.of(source), placement.of(target, folder=target not in known), LINK.imports,
+                           f"{source}:{line} {token}")
 
 
 def _technologies(graph: Graph, blueprint: Blueprint, parts: dict, known: set, placement: Placement) -> None:

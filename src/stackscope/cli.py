@@ -41,7 +41,14 @@ def build_parser() -> argparse.ArgumentParser:
     draw_parser.add_argument("--agent", "-agent", nargs="?", const="local", metavar="PROVIDER[:MODEL]",
                              help="Polish a map offline by default. Choose openai, claude, gemini, grok or ollama "
                                   "to send numbered graph topology to a model")
-    draw_parser.add_argument("--agent-mode", choices=["polish"])
+    draw_parser.add_argument("--agent-mode", choices=["polish", "discover", "full"],
+                             help="Order the map (default), investigate connections, or do both")
+    draw_parser.add_argument("--agent-report", help="Write the agent JSON report to a file")
+    draw_parser.add_argument("--accept", action="append", default=[], metavar="ID",
+                             help="Apply a reviewed discovery suggestion (repeat for more)")
+    draw_parser.add_argument("--agent-share-code", action="store_true",
+                             help="Send matching call and assignment lines to the selected model")
+    draw_parser.add_argument("--bundle-out", help="Save the drawn blueprint and view as a replayable bundle")
     draw_parser.add_argument("--agent-model", "--model", help="Model identifier for the selected provider")
     draw_parser.add_argument("--agent-iterations", type=int, choices=range(1, 6), help="Maximum passes (local 3, model 1)")
     draw_parser.add_argument("--view-out", help="Save the reusable map view as JSON")
@@ -83,10 +90,18 @@ def main() -> int:
         args.format = args.format or ("map" if args.agent else "mermaid")
         if (args.agent or args.view_out) and args.format != "map":
             parser.error("--agent and --view-out require --format map")
-        if (args.agent_mode or args.agent_iterations or args.agent_model) and not args.agent:
+        if (args.agent_mode or args.agent_iterations or args.agent_model or args.agent_report) and not args.agent:
             parser.error("agent options require --agent")
-        if args.view_out and args.out and Path(args.view_out).resolve() == Path(args.out).resolve():
-            parser.error("--out and --view-out must be different files")
+        discovery = args.agent_mode in ("discover", "full")
+        if (args.accept or args.agent_share_code) and not discovery:
+            parser.error("--accept and --agent-share-code require discover or full mode")
+        if discovery and not Path(args.source).is_dir():
+            parser.error("discovery requires a project directory")
+        if args.agent_mode == "discover" and args.agent_iterations:
+            parser.error("--agent-iterations controls layout in polish or full mode")
+        outputs = [Path(path).resolve() for path in (args.out, args.view_out, args.bundle_out, args.agent_report) if path]
+        if len(set(outputs)) != len(outputs):
+            parser.error("choose a different file for each output")
         if args.agent:
             from .agent import polish, select_model
 
@@ -94,6 +109,8 @@ def main() -> int:
                 provider, model = select_model(args.agent, args.agent_model)
             except ValueError as error:
                 parser.error(str(error))
+            if args.agent_share_code and provider == "local":
+                parser.error("--agent-share-code requires a model provider")
             iterations = args.agent_iterations or (3 if provider == "local" else 1)
     if args.command == "supported":
         print(supported_text())
@@ -143,13 +160,25 @@ def main() -> int:
     if args.command == "draw":
         if args.agent:
             try:
-                view_state, report = polish(blueprint, view_state, provider, iterations, model)
+                if discovery:
+                    from .agent.discovery import discover
+
+                    blueprint, report = discover(blueprint, provider, model, args.accept, args.agent_share_code)
+                    if args.agent_mode == "full":
+                        view_state, report["layout"] = polish(blueprint, view_state, provider, iterations, model)
+                else:
+                    view_state, report = polish(blueprint, view_state, provider, iterations, model)
             except ValueError as error:
                 raise SystemExit(f"stackscope: {error}") from error
-            print(json.dumps(report), file=sys.stderr)
+            if args.agent_report:
+                _write_output(Path(args.agent_report), json.dumps(report, indent=2))
+            else:
+                print(json.dumps(report), file=sys.stderr)
         rendered = _render_output(blueprint, args.format, view_state)
         if args.view_out:
             save_view_state(args.view_out, view_state)
+        if args.bundle_out:
+            _write_output(Path(args.bundle_out), _render_bundle(blueprint, view_state))
         if args.out:
             _write_output(Path(args.out), rendered)
         else:

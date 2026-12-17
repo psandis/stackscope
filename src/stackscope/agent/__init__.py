@@ -1,4 +1,4 @@
-"""Reorder map cards without changing the architecture or its evidence."""
+"""Optional map layout and connection discovery. Layout preserves architecture and evidence."""
 
 from dataclasses import replace
 from itertools import combinations, islice, pairwise

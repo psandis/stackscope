@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.6 - 2026-12-17
+
+### Added
+
+- `--agent-mode discover` looks in the code for calls to a known service or topic that the map does not have, and lists each with its file and line. `full` does that and then orders the map. Nothing is added unless it is accepted with `--accept`. `--agent-report` writes the report and `--bundle-out` saves the drawn result. Offline it suggested none of about 35 missing connections on 20 projects.
+- `--agent-share-code` sends the matching lines to the model, with every quoted text and unquoted value hidden except the name of the target.
+
+### Fixed
+
+- A Helm chart or other templated Kubernetes file no longer prints an error for every template. What is written in it is read; a name that the template fills in makes no box.
+- Saying where a Compose service is built from no longer makes a line between services.
+- A framework's settings file makes lines only from its standard place. One deeper down, such as a file that a configuration server hands out, says nothing about that server.
+
 ## 0.2.5 - 2026-12-17
 
 ### Added

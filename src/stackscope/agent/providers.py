@@ -42,6 +42,10 @@ def select_model(spec: str, model: str | None) -> tuple[str, str | None]:
 
 
 def propose(provider: str, payload: dict, model: str) -> list:
+    return request_json(provider, payload, model, INSTRUCTIONS, "lanes")
+
+
+def request_json(provider: str, payload: dict, model: str, instructions: str, field: str) -> list:
     base, variable = PROVIDERS[provider]
     headers = {"Content-Type": "application/json"}
     if variable:
@@ -52,7 +56,7 @@ def propose(provider: str, payload: dict, model: str) -> list:
     body = {
         "model": model,
         "messages": [
-            {"role": "system", "content": INSTRUCTIONS},
+            {"role": "system", "content": instructions},
             {"role": "user", "content": json.dumps(payload)},
         ],
     }
@@ -67,12 +71,12 @@ def propose(provider: str, payload: dict, model: str) -> list:
         if choice.get("finish_reason") != "stop":
             raise ValueError("incomplete response")
         proposal = json.loads(choice["message"]["content"])
-        if set(proposal) != {"lanes"}:
+        if not isinstance(proposal, dict) or set(proposal) != {field} or not isinstance(proposal[field], list):
             raise ValueError("unexpected operations")
-        return proposal["lanes"]
+        return proposal[field]
     except HTTPError as error:
         raise ValueError(f"{provider} request failed (HTTP {error.code})") from error
     except (HTTPException, OSError) as error:
         raise ValueError(f"could not connect to {provider}") from error
     except (AttributeError, IndexError, KeyError, TypeError, ValueError) as error:
-        raise ValueError(f"{provider} returned an incomplete or invalid layout") from error
+        raise ValueError(f"{provider} returned an incomplete or invalid {field} response") from error

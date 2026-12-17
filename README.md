@@ -42,7 +42,7 @@ and `src/stackscope/`.
 │   └── stackscope/
 │       ├── __init__.py
 │       ├── __main__.py
-│       ├── agent/         optional ordering of the map, offline or by a model
+│       ├── agent/         optional map layout and connection discovery
 │       ├── cli.py
 │       ├── config/        rules and settings that belong to no one language or technology
 │       ├── extensions/    one folder for each reader, technology, language and broker
@@ -398,11 +398,53 @@ stackscope draw blueprint.json --format html --view view.json
 stackscope draw bundle.json --format svg --out architecture.svg
 ```
 
-### `--agent`: order the boxes of the map
+### Optional map agent
 
-`--agent` orders the boxes of the project map so that the picture is easier to
-read. It does nothing else: it does not read your code, look for connections, add
-or remove anything, or look at the drawing as an image. `-agent` is the same.
+`--agent` and `-agent` are equivalent. The default mode, `polish`, only
+reorders map boxes. Use `discover` to investigate missing connections or
+`full` to investigate, review and then polish the resulting map.
+
+#### Find connections
+
+```bash
+stackscope draw ./my-repo --agent --agent-mode discover --agent-report findings.json --out map.svg
+```
+
+Open `findings.json` and check each suggestion against its `source_path`,
+`line` and any assignment lines in `bindings`. The report also lists graph
+issues and topics missing a publisher or consumer under `review`. Without
+`--agent-report`, JSON goes to stderr.
+
+To accept a suggestion, substitute its actual `id` for `ID` in
+`stackscope draw ./my-repo --agent --agent-mode full --accept ID --bundle-out reviewed.json --out reviewed.svg`.
+Repeat `--accept` for each connection you want. A changed source file invalidates
+its IDs. Approval applies to this run. Replay with
+`stackscope draw reviewed.json --format map --out replay.svg`. The bundle
+contains the blueprint and view. A view alone cannot store new connections.
+
+Discovery needs a project directory. It checks scanned code for calls using
+URLs, host names and messaging topics that match a unique known target in
+the project. Python analysis handles simple module constants, string addition
+and f-strings. Other languages use single-line patterns. Dynamic routing,
+indirect calls and undeclared services can be missed. A matching name can also
+be incidental. Only explicitly accepted suggestions change the graph.
+
+Measured on 20 public projects that together had about 35 connections missing
+from the map: offline discovery suggested none of them. Model review has been
+tested with simulated replies only.
+
+For model review use e.g. `--agent openai:MODEL --agent-mode discover`.
+By default the model sees numbered candidates with connection and match types,
+and flags for variable resolution and startup dependencies. It cannot inspect
+the actual call without `--agent-share-code`. That option also checks custom
+calls such as `client.invoke("billing")` and shows those only with model support.
+It sends the matching call and assignment lines, up to 400 characters each, with
+every quoted text and unquoted `NAME=value` hidden; only the name of the target
+stays. Names of functions and variables are sent, so use a trusted provider.
+You can approve the resulting IDs offline. Each batch of up to 40 candidates
+makes one request. Model support is advisory and never grants approval.
+
+#### Polish the layout
 
 ```bash
 stackscope draw ./my-repo --agent --out map.svg
@@ -437,7 +479,7 @@ The counts before and after are printed as JSON on stderr. Set
 | grok | XAI_API_KEY | GROK_MODEL |
 | ollama | Local server on 127.0.0.1:11434 | OLLAMA_MODEL |
 
-A model receives numbered rows of boxes, the lines between those numbers and the
+For layout, a model receives numbered rows of boxes, the lines between those numbers and the
 crossing count. Project names, paths, code and evidence are not sent. Each pass
 makes at most one request, and a request to a cloud provider may cost money on
 your account with that provider. A reply that is not a reordering of the same
@@ -683,9 +725,9 @@ names from the scanned project are escaped in the browser preview. Blueprints st
 architecture details, so review an export before sharing it. The ignored
 directories list is configurable in `scan.json`.
 
-Stackscope sends nothing anywhere unless `--agent` names a cloud provider. Then
-the provider receives the numbered layout of the map, its edges and the crossing
-count, with the API key of that provider.
+The built-in local agent runs offline. Selecting a model sends layout data
+or discovery metadata to that provider. Only `--agent-share-code` enables
+source snippets. Keep reports and bundles private as they include project details.
 
 ## Preview and Editing Workflow
 

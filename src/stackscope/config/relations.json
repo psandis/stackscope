@@ -129,7 +129,8 @@
     "name_endings": [
       "host"
     ],
-    "max_bytes": 200000
+    "max_bytes": 200000,
+    "places": "(?:^|/)(?:resources|resources/config|config)$"
   },
   "address_in_code": {
     "quotes": "\"'`",

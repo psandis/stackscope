@@ -1,17 +1,17 @@
 from __future__ import annotations
 
 from stackscope.model import Blueprint, Component
-from stackscope.scan.yaml_tree import documents, mapping, text as value_of
+from stackscope.scan.yaml_tree import TEMPLATED, mapping, text as value_of, written_documents
 from stackscope.utils import located, slugify
 
 
 def scan(blueprint: Blueprint, source_path: str, text: str, rules: dict) -> None:
-    for document in documents(text):
+    for document in written_documents(text):
         fields = mapping(document)
         kind = value_of(fields["kind"][1]) if "kind" in fields else ""
         metadata = mapping(fields["metadata"][1]) if "metadata" in fields else {}
         resource_name = value_of(metadata["name"][1]) if "name" in metadata else ""
-        if not kind or not resource_name:
+        if not kind or not resource_name or TEMPLATED in resource_name:
             continue
         namespace = value_of(metadata["namespace"][1]) if "namespace" in metadata else ""
         component_id = slugify(resource_name)
