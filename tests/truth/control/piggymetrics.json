@@ -1,0 +1,217 @@
+{
+ "project": "sqshq/piggymetrics",
+ "read": "2026-12-17, by hand, before stackscope was run on it; control, no rule was written against it",
+ "components": [
+  "rabbitmq",
+  "config",
+  "registry",
+  "gateway",
+  "auth-service",
+  "account-service",
+  "statistics-service",
+  "notification-service",
+  "monitoring",
+  "turbine-stream-service",
+  "auth-mongodb",
+  "account-mongodb",
+  "statistics-mongodb",
+  "notification-mongodb"
+ ],
+ "connections": [
+  {
+   "from": "registry",
+   "to": "config",
+   "source": "registry/src/main/resources/bootstrap.yml:6"
+  },
+  {
+   "from": "gateway",
+   "to": "config",
+   "source": "gateway/src/main/resources/bootstrap.yml:6"
+  },
+  {
+   "from": "auth-service",
+   "to": "config",
+   "source": "auth-service/src/main/resources/bootstrap.yml:6"
+  },
+  {
+   "from": "account-service",
+   "to": "config",
+   "source": "account-service/src/main/resources/bootstrap.yml:6"
+  },
+  {
+   "from": "statistics-service",
+   "to": "config",
+   "source": "statistics-service/src/main/resources/bootstrap.yml:6"
+  },
+  {
+   "from": "notification-service",
+   "to": "config",
+   "source": "notification-service/src/main/resources/bootstrap.yml:6"
+  },
+  {
+   "from": "monitoring",
+   "to": "config",
+   "source": "monitoring/src/main/resources/bootstrap.yml:6"
+  },
+  {
+   "from": "turbine-stream-service",
+   "to": "config",
+   "source": "turbine-stream-service/src/main/resources/bootstrap.yml:6"
+  },
+  {
+   "from": "account-service",
+   "to": "account-mongodb",
+   "source": "config/src/main/resources/shared/account-service.yml"
+  },
+  {
+   "from": "auth-service",
+   "to": "auth-mongodb",
+   "source": "config/src/main/resources/shared/auth-service.yml"
+  },
+  {
+   "from": "statistics-service",
+   "to": "statistics-mongodb",
+   "source": "config/src/main/resources/shared/statistics-service.yml"
+  },
+  {
+   "from": "notification-service",
+   "to": "notification-mongodb",
+   "source": "config/src/main/resources/shared/notification-service.yml"
+  },
+  {
+   "from": "account-service",
+   "to": "auth-service",
+   "source": "config/src/main/resources/shared/account-service.yml:6"
+  },
+  {
+   "from": "notification-service",
+   "to": "auth-service",
+   "source": "config/src/main/resources/shared/notification-service.yml:6"
+  },
+  {
+   "from": "statistics-service",
+   "to": "auth-service",
+   "source": "config/src/main/resources/shared/statistics-service.yml:6"
+  },
+  {
+   "from": "account-service",
+   "to": "statistics-service",
+   "source": "account-service/src/main/java/com/piggymetrics/account/client/StatisticsServiceClient.java:10"
+  },
+  {
+   "from": "notification-service",
+   "to": "account-service",
+   "source": "notification-service/src/main/java/com/piggymetrics/notification/client/AccountServiceClient.java:9"
+  },
+  {
+   "from": "gateway",
+   "to": "auth-service",
+   "source": "config/src/main/resources/shared/gateway.yml"
+  },
+  {
+   "from": "gateway",
+   "to": "account-service",
+   "source": "config/src/main/resources/shared/gateway.yml"
+  },
+  {
+   "from": "gateway",
+   "to": "statistics-service",
+   "source": "config/src/main/resources/shared/gateway.yml"
+  },
+  {
+   "from": "gateway",
+   "to": "notification-service",
+   "source": "config/src/main/resources/shared/gateway.yml"
+  }
+ ],
+ "shared_settings": [
+  [
+   "registry",
+   "rabbitmq"
+  ],
+  [
+   "registry",
+   "auth-service"
+  ],
+  [
+   "gateway",
+   "registry"
+  ],
+  [
+   "gateway",
+   "rabbitmq"
+  ],
+  [
+   "gateway",
+   "auth-service"
+  ],
+  [
+   "auth-service",
+   "registry"
+  ],
+  [
+   "auth-service",
+   "rabbitmq"
+  ],
+  [
+   "account-service",
+   "registry"
+  ],
+  [
+   "account-service",
+   "rabbitmq"
+  ],
+  [
+   "account-service",
+   "auth-service"
+  ],
+  [
+   "statistics-service",
+   "registry"
+  ],
+  [
+   "statistics-service",
+   "rabbitmq"
+  ],
+  [
+   "statistics-service",
+   "auth-service"
+  ],
+  [
+   "notification-service",
+   "registry"
+  ],
+  [
+   "notification-service",
+   "rabbitmq"
+  ],
+  [
+   "notification-service",
+   "auth-service"
+  ],
+  [
+   "monitoring",
+   "registry"
+  ],
+  [
+   "monitoring",
+   "rabbitmq"
+  ],
+  [
+   "monitoring",
+   "auth-service"
+  ],
+  [
+   "turbine-stream-service",
+   "registry"
+  ],
+  [
+   "turbine-stream-service",
+   "rabbitmq"
+  ],
+  [
+   "turbine-stream-service",
+   "auth-service"
+  ]
+ ]
+}

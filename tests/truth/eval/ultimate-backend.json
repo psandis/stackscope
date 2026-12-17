@@ -1,0 +1,102 @@
+{
+ "project": "juicycleff/ultimate-backend",
+ "read": "2026-12-17, by hand, before stackscope was run on it",
+ "components": [
+  "service-account",
+  "service-access",
+  "service-billing",
+  "service-notification",
+  "service-role",
+  "service-tenant",
+  "service-webhook",
+  "api-admin",
+  "consul",
+  "nats",
+  "mongo",
+  "redis",
+  "eventstore"
+ ],
+ "connections": [
+  {
+   "from": "service-account",
+   "to": "consul",
+   "source": "docker-compose.dev.yml:16"
+  },
+  {
+   "from": "service-account",
+   "to": "nats",
+   "source": "docker-compose.dev.yml:17"
+  },
+  {
+   "from": "service-access",
+   "to": "consul",
+   "source": "docker-compose.dev.yml:38"
+  },
+  {
+   "from": "service-access",
+   "to": "nats",
+   "source": "docker-compose.dev.yml:39"
+  },
+  {
+   "from": "service-billing",
+   "to": "consul",
+   "source": "docker-compose.dev.yml:60"
+  },
+  {
+   "from": "service-billing",
+   "to": "nats",
+   "source": "docker-compose.dev.yml:61"
+  },
+  {
+   "from": "service-notification",
+   "to": "consul",
+   "source": "docker-compose.dev.yml:82"
+  },
+  {
+   "from": "service-notification",
+   "to": "nats",
+   "source": "docker-compose.dev.yml:83"
+  },
+  {
+   "from": "service-role",
+   "to": "consul",
+   "source": "docker-compose.dev.yml:104"
+  },
+  {
+   "from": "service-role",
+   "to": "nats",
+   "source": "docker-compose.dev.yml:105"
+  },
+  {
+   "from": "service-tenant",
+   "to": "consul",
+   "source": "docker-compose.dev.yml:126"
+  },
+  {
+   "from": "service-tenant",
+   "to": "nats",
+   "source": "docker-compose.dev.yml:127"
+  },
+  {
+   "from": "service-webhook",
+   "to": "consul",
+   "source": "docker-compose.dev.yml:148"
+  },
+  {
+   "from": "service-webhook",
+   "to": "nats",
+   "source": "docker-compose.dev.yml:149"
+  },
+  {
+   "from": "api-admin",
+   "to": "consul",
+   "source": "docker-compose.dev.yml:170"
+  },
+  {
+   "from": "api-admin",
+   "to": "nats",
+   "source": "docker-compose.dev.yml:171"
+  }
+ ],
+ "not_covered": "mongo, redis and eventstore addresses come from consul while running; docker-compose.yml is the same services for a cluster"
+}

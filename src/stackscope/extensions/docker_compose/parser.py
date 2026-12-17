@@ -5,145 +5,122 @@ import re
 
 from stackscope.config import CONFIG
 from stackscope.model import Blueprint, Component, Relationship
+from stackscope.scan.yaml_tree import documents, items, line, mapping, text as value_of
 from stackscope.utils import located, slugify
 
 
 def scan(blueprint: Blueprint, source_path: str, text: str, rules: dict) -> None:
+    """Every service of a Compose file. The file is read as YAML, so its layout does not matter."""
+    for document in documents(text):
+        services = mapping(document).get(rules["keys"]["services"])
+        if services is None:
+            continue
+        for name, (number, node) in mapping(services[1]).items():
+            _service(blueprint, source_path, name, number, mapping(node), node, rules)
+
+
+def _service(blueprint: Blueprint, source_path: str, name: str, number: int, settings: dict, node, rules: dict) -> None:
     keys, patterns = rules["keys"], rules["patterns"]
-    in_services = False
-    current_service: str | None = None
-    in_depends_on = False
-    in_ports = False
-    in_build = False
-    component: Component | None = None
+    technology = _technology_by_name(name, rules)
+    component = blueprint.add_component(
+        Component(
+            id=slugify(name),
+            name=name,
+            type="datastore" if technology in CONFIG["datastore_technologies"] else "service",
+            technology=technology,
+            source_path=source_path,
+            tags=["docker-compose"],
+            metadata=located(source_path, number),
+        )
+    )
 
-    for number, raw_line in enumerate(text.splitlines(), start=1):
-        line = raw_line.rstrip()
-        stripped = line.strip()
+    image = value_of(settings[keys["image"]][1]) if keys["image"] in settings else ""
+    if image:
+        component.metadata["image"] = image
+        repository = image.split("@")[0].rsplit("/", 1)[-1].split(":")[0].lower()
+        known = rules["technologies_by_image"].get(repository)
+        if known:
+            component.technology = known
+            if known in CONFIG["datastore_technologies"]:
+                component.type = "datastore"
+        tag = re.search(patterns["image_tag"], image)
+        if tag:
+            component.metadata["image_version"] = tag.group(1)
 
-        if stripped == keys["services"]:
-            in_services = True
-            current_service = None
-            in_depends_on = False
-            continue
+    if keys["build"] in settings:
+        build = settings[keys["build"]][1]
+        context = mapping(build).get(keys["build_context"])
+        folder = value_of(context[1]) if context else value_of(build)
+        if folder:
+            component.metadata["build"] = _folder(source_path, folder)
 
-        if in_services and line and not line[0].isspace() and not line.startswith("#"):
-            in_services = False
-
-        if not in_services:
-            continue
-
-        service_match = re.match(patterns["service"], line)
-        if service_match:
-            current_service = service_match.group(1)
-            in_depends_on = False
-            in_ports = False
-            in_build = False
-            technology = _technology_by_name(current_service, rules)
-            service_type = "datastore" if technology in CONFIG["datastore_technologies"] else "service"
-            component = blueprint.add_component(
-                Component(
-                    id=slugify(current_service),
-                    name=current_service,
-                    type=service_type,
-                    technology=technology,
-                    source_path=source_path,
-                    tags=["docker-compose"],
-                    metadata=located(source_path, number),
-                )
-            )
-            continue
-
-        if current_service is None:
-            continue
-
-        image_match = re.match(patterns["image"], stripped)
-        if image_match and component is not None:
-            image = image_match.group(1)
-            component.metadata["image"] = image
-            repository = image.split("@")[0].rsplit("/", 1)[-1].split(":")[0].lower()
-            technology = rules["technologies_by_image"].get(repository)
-            if technology:
-                component.technology = technology
-                if technology in CONFIG["datastore_technologies"]:
-                    component.type = "datastore"
-            tag_match = re.search(patterns["image_tag"], image)
-            if tag_match:
-                component.metadata["image_version"] = tag_match.group(1)
-
-        build_match = re.match(patterns["build"], stripped)
-        if build_match and component is not None:
-            in_build = not build_match.group(1)
-            if build_match.group(1):
-                component.metadata["build"] = _folder(source_path, build_match.group(1))
-            continue
-        if in_build and component is not None and stripped.startswith(keys["build_context"]):
-            component.metadata["build"] = _folder(source_path, stripped.split(":", 1)[1])
-            in_build = False
-
-        connection = _address(stripped, patterns)
-        if connection and component is not None:
+    for number, value in _named_values(node, patterns, set()):
+        connection = _address(value, patterns)
+        if connection:
             component.metadata.setdefault("connections", []).append({**connection, "source": source_path, "line": number})
 
-        if stripped == keys["ports"]:
-            in_ports, in_depends_on = True, False
-            continue
+    if keys["ports"] in settings:
+        for item in items(settings[keys["ports"]][1]):
+            port = re.match(patterns["port"], value_of(item))
+            if port:
+                component.metadata.setdefault("ports", []).append(int(port.group(1)))
 
-        if in_ports:
-            port_match = re.match(patterns["port"], stripped)
-            if port_match and component is not None:
-                component.metadata.setdefault("ports", []).append(int(port_match.group(1)))
-                continue
-            in_ports = False
+    for key in (keys["depends_on"], keys["links"]):
+        if key in settings:
+            _depends(blueprint, source_path, name, settings[key][1], patterns)
 
-        indent = len(line) - len(line.lstrip())
-        if stripped.startswith(keys["depends_on"]) or stripped == keys["links"]:
-            in_depends_on = True
-            depends_indent, child_indent = indent, None
-            continue
 
-        if in_depends_on:
-            if not stripped or stripped.startswith("#"):
-                continue
-            if indent > depends_indent or stripped.startswith("- "):
-                child_indent = indent if child_indent is None else child_indent
-                if indent > child_indent:
-                    continue  # settings of one dependency, such as condition
-            else:
-                in_depends_on = False
-                continue
-            dep_match = re.match(patterns["dependency"], stripped)
-            if dep_match:
-                dependency = slugify(dep_match.group(1) or dep_match.group(2))
-                blueprint.add_relationship(
-                    Relationship(
-                        source=slugify(current_service),
-                        target=dependency,
-                        type="depends_on",
-                        label="depends_on",
-                        metadata={"source_path": source_path, "line": number, "confidence": "found"},
-                    )
+def _depends(blueprint: Blueprint, source_path: str, name: str, node, patterns: dict) -> None:
+    """A list of names, or a mapping of name to conditions. A link may give a second name after a colon."""
+    named = [(value_of(item), line(item)) for item in items(node)]
+    named += [(key, number) for key, (number, _) in mapping(node).items()]
+    for value, number in named:
+        match = re.match(patterns["dependency"], value)
+        if match:
+            blueprint.add_relationship(
+                Relationship(
+                    source=slugify(name),
+                    target=slugify(match.group(1)),
+                    type="depends_on",
+                    label="depends_on",
+                    metadata={"source_path": source_path, "line": number, "confidence": "found"},
                 )
-                continue
-            in_depends_on = False
+            )
+
+
+def _named_values(node, patterns: dict, seen: set):
+    """(line, value) of every setting written as NAME: value or NAME=value, at any depth of a service."""
+    if id(node) in seen:
+        return
+    seen.add(id(node))
+    for key, (number, value) in mapping(node).items():
+        if value_of(value) and re.fullmatch(patterns["setting_name"], key):
+            yield number, value_of(value)
+        else:
+            yield from _named_values(value, patterns, seen)
+    for item in items(node):
+        setting = re.match(patterns["setting_item"], value_of(item))
+        if setting:
+            yield line(item), setting.group(1)
+        else:
+            yield from _named_values(item, patterns, seen)
 
 
 def _folder(source_path: str, value: str) -> str:
     """A build folder relative to the scan root."""
-    return posixpath.normpath(posixpath.join(posixpath.dirname(source_path), value.strip().strip("\"'")))
+    return posixpath.normpath(posixpath.join(posixpath.dirname(source_path), value.strip()))
 
 
-def _address(line: str, patterns: dict) -> dict | None:
-    """Where an environment entry points to. The value itself, and any password in it, is not kept."""
-    match = re.match(patterns["environment"], line)
-    if not match:
+def _address(value: str, patterns: dict) -> dict | None:
+    """Where a setting points to. The value itself, and any password in it, is not kept."""
+    words = value.split()
+    if not words:
         return None
-    value = match.group(1)
-    url = re.match(patterns["url"], value)
+    url = re.match(patterns["url"], words[0])
     if url:
         scheme, host, port = url.groups()
     else:
-        plain = re.match(patterns["host_port"], value)
+        plain = re.match(patterns["host_port"], words[0])
         if not plain:
             return None
         scheme, host, port = None, plain.group(1), plain.group(2)

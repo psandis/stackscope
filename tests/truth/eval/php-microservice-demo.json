@@ -1,0 +1,35 @@
+{
+ "project": "Jochen-z/php-microservice-demo",
+ "read": "2026-12-17, by hand, before stackscope was run on it",
+ "components": [
+  "consul-server-leader",
+  "microservice-1",
+  "microservice-2",
+  "app"
+ ],
+ "connections": [
+  {
+   "from": "app",
+   "to": "consul-server-leader",
+   "source": "www/web/config/autoload/services.php:13"
+  },
+  {
+   "from": "microservice-1",
+   "to": "consul-server-leader",
+   "source": "www/microservice-1/config/autoload/consul.php:4"
+  },
+  {
+   "from": "microservice-2",
+   "to": "consul-server-leader",
+   "source": "www/microservice-2/config/autoload/consul.php:4"
+  }
+ ],
+ "start_order": [
+  {
+   "from": "app",
+   "to": "microservice-1",
+   "source": "docker-compose.yml:80"
+  }
+ ],
+ "not_covered": "app calls the two services by a service name looked up in consul while running; no address in any file"
+}

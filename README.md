@@ -43,6 +43,7 @@ and `src/stackscope/`.
 │   └── stackscope/
 │       ├── __init__.py
 │       ├── __main__.py
+│       ├── agent/         optional ordering of the map, offline or by a model
 │       ├── cli.py
 │       ├── config/        rules and settings that belong to no one language or technology
 │       ├── extensions/    one folder for each reader, technology, language and broker
@@ -193,11 +194,11 @@ the Kafka call patterns. Multiple extensions can read the same file.
 
 | Input | What Stackscope reads |
 | --- | --- |
-| Docker Compose | Services, images, published ports, `depends_on`, `links`, environment settings and mounted configuration |
+| Docker Compose | `docker-compose*.yml` and `compose*.yaml` files, not test or development container ones: services, images, published ports, `depends_on`, `links`, environment settings, commands and mounted configuration |
 | GitHub Actions | Workflows and references to actions |
 | Kubernetes | Resources and workloads in YAML under `k8s` or `kubernetes` paths; settings of workloads, including ConfigMaps |
 | Terraform | Providers and resources declared in `.tf` files |
-| nginx | Upstream targets and proxy routes in `nginx.conf`; a configuration that a service mounts or copies belongs to it |
+| nginx | Upstream targets, proxy routes and server names in any file that is written as an nginx configuration, whatever it is called; a configuration that a service mounts or copies belongs to it |
 | Example env files | Integration clues from filenames containing `env` and ending in `.example`, `.sample` or `.template` |
 | Java | Kafka producers and consumers, common topic expressions, and selected Spring and Kafka Streams signals |
 | npm | Application metadata and runtime dependencies from `package.json` |
@@ -400,6 +401,58 @@ stackscope draw blueprint.json --format html --view view.json
 stackscope draw bundle.json --format svg --out architecture.svg
 ```
 
+### Optional map polish
+
+In this version the agent orders the boxes of the project map and does nothing
+else. It does this:
+
+1. Draws the overview of the map and counts the lines that pass through a box,
+   the places where two lines cross, and the total length of the lines.
+2. Proposes another order of the boxes within their rows or columns. Offline it
+   tries swapping two boxes at a time; with a model, the model proposes an order.
+3. Draws the proposal and keeps it only if it is better: no more lines through
+   boxes, no more crossings, and better in one of the three numbers.
+4. Repeats until nothing gets better or the passes are used up.
+
+It does not read your code, look for connections, add or remove anything, or
+open the drawing as a picture. The model providers have been tested with
+simulated replies, not yet with a real service. A request to a cloud provider
+may cost money on your account with that provider.
+
+Run after the source argument. A bare `--agent` selects the local optimizer and map output.
+It works offline with no API key or extra dependencies. Ordinary `draw` commands keep
+their existing defaults. The optimizer tries up to 100 swaps per pass on the overview.
+
+```bash
+stackscope draw ./my-repo --agent --out map.svg --view-out map-view.json
+stackscope draw ./my-repo --format map --view map-view.json --out replay.svg
+```
+
+For a model, use `stackscope draw . --agent openai:MODEL --out map.svg`, replacing
+`MODEL` with the model identifier. Equivalently use `--agent openai --model MODEL`.
+An explicit model overrides the environment default. The alias `-agent` also works.
+
+| Provider | API key variable | Default model variable |
+| --- | --- | --- |
+| openai | OPENAI_API_KEY | OPENAI_MODEL |
+| claude | ANTHROPIC_API_KEY | CLAUDE_MODEL |
+| gemini | GEMINI_API_KEY | GEMINI_MODEL |
+| grok | XAI_API_KEY | GROK_MODEL |
+| ollama | Local server on 127.0.0.1:11434 | OLLAMA_MODEL |
+
+A model receives numbered lanes, edge endpoints and the crossing count. Project names,
+paths, code and evidence stay local. Each pass makes at most one model request.
+Set `--agent-iterations` to 1–5 (default 3 offline, 1 for models). The only mode is
+`polish`. A proposal must be a permutation within each lane. Stackscope reroutes
+the lines locally and stops when the score stops improving. It prioritizes fewer
+routes through boxes, then fewer crossings, then shorter lines. Crossings count
+strict intersections of line segments, with curves sampled. The JSON report on
+stderr includes the provider, model, number of attempts and before/after scores.
+
+The saved view keeps the overview order in `metadata.map_order`. HTML and static
+SVG use the separate node coordinates. The map recalculates spacing and routes
+when replaying the order. Reopen the original blueprint without the view to undo.
+
 ### `preview`
 
 Serves the browser architecture preview. By default it binds to `127.0.0.1:5123`.
@@ -423,8 +476,8 @@ Current preview features:
 - hide/show tools
 - zoom
 - drag-to-move node layout; lines go around the boxes you move
-- Export View for updated `view.json`, and Export JSON for the blueprint
-  and current layout together
+- Export View for updated `view.json`, and Export JSON for the current selection,
+  and Full bundle for the complete blueprint with the current view, including hidden components
 - Export Mermaid and Export HTML for the displayed diagram
 
 ### `inventory`
@@ -550,7 +603,8 @@ Limits:
 - A large project gives many lines. Its folders and the click help, but a
   dense view is still hard to follow.
 - A name found only in an example env file is listed under the map and not
-  drawn.
+  drawn. An example file of a settings file that a service asks for and that is
+  not in the project gives the values of the names the code reads.
 - The browser preview does not show the map.
 
 ### How much it finds
@@ -560,22 +614,23 @@ a setting that names the other side. A name that merely looks the same is not
 a link. So lines can be missing, and more likely in a project that writes its
 addresses or imports in a way no extension describes yet.
 
-Measured on 2026-12-17 on public projects that no rule had been written
-against, each read by hand first. Of the connections between services that the
-files show, the first run found:
+Measured on 2026-12-17 on five public projects that no rule had been written
+against, picked by a fixed rule and read by hand before the scan:
 
-| Projects | Found |
+| Version | Connections between services found |
 | --- | --- |
-| ewolff/microservice and three Compose samples of docker/awesome-compose | 6 of 13 |
-| three more awesome-compose samples and dockersamples/atsea-sample-shop-app | 5 of 9 |
+| 0.2.4 | 26 of 48 |
+| 0.2.5 | 34 of 48 |
 
-One invented line came out of this, an nginx server group drawn as a service,
-and it is fixed. The ways of writing that were missing in the first group are
-read now; the figure is what to expect from a project not seen before. The
-method is `tests/measure.py` with the hand written answers in `tests/truth/`.
+One of the five projects holds half of the connections and both versions find
+all of it. On the other four, 0.2.4 found 2 of 24 and 0.2.5 finds 10 of 24. Some
+drawn lines are not true. So expect a starting point to complete, not a finished
+picture. The method is `tests/measure.py`; the hand written answers are in
+`tests/truth/`.
 
 Known gaps:
 
+- Settings that a configuration server hands out to other services.
 - A folder built into two services: its code is given to neither.
 - A topic name or address put together while the program runs.
 - A language or framework that no extension describes.
@@ -628,6 +683,10 @@ read to find addresses; the values are not stored. Credentials in dependency URL
 names from the scanned project are escaped in the browser preview. Blueprints still contain source paths, internal names, and
 architecture details, so review an export before sharing it. The ignored
 directories list is configurable in `scan.json`.
+
+Stackscope sends nothing anywhere unless `--agent` names a cloud provider. Then
+the provider receives the numbered layout of the map, its edges and the crossing
+count, with the API key of that provider.
 
 ## Preview and Editing Workflow
 

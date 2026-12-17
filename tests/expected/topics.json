@@ -7,7 +7,9 @@
     "sender": {}
   },
   "relationships": {
-    "broker depends_on zookeeper": {}
+    "broker depends_on zookeeper": {},
+    "setup uses broker": {},
+    "sender uses broker": {}
   },
   "repositories": [
     "."

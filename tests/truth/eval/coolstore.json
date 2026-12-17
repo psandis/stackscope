@@ -1,0 +1,99 @@
+{
+ "project": "vietnam-devs/coolstore-microservices",
+ "read": "2026-12-17, by hand, before stackscope was run on it",
+ "components": [
+  "webapp",
+  "postgresql",
+  "placement",
+  "webapigatewayapp",
+  "identityapp",
+  "inventoryapp",
+  "productcatalogapp",
+  "shoppingcartapp",
+  "saleapp",
+  "webapigatewayapp-dapr",
+  "identityapp-dapr",
+  "inventoryapp-dapr",
+  "productcatalogapp-dapr",
+  "shoppingcartapp-dapr",
+  "saleapp-dapr"
+ ],
+ "connections": [
+  {
+   "from": "webapigatewayapp",
+   "to": "inventoryapp",
+   "source": "docker-compose.override.yml:19"
+  },
+  {
+   "from": "webapigatewayapp",
+   "to": "productcatalogapp",
+   "source": "docker-compose.override.yml:20"
+  },
+  {
+   "from": "webapigatewayapp",
+   "to": "shoppingcartapp",
+   "source": "docker-compose.override.yml:21"
+  },
+  {
+   "from": "webapigatewayapp",
+   "to": "saleapp",
+   "source": "docker-compose.override.yml:22"
+  },
+  {
+   "from": "webapigatewayapp",
+   "to": "webapp",
+   "source": "docker-compose.override.yml:23"
+  },
+  {
+   "from": "productcatalogapp",
+   "to": "inventoryapp",
+   "source": "docker-compose.override.yml:74"
+  },
+  {
+   "from": "inventoryapp",
+   "to": "postgresql",
+   "source": "docker-compose.override.yml:55"
+  },
+  {
+   "from": "productcatalogapp",
+   "to": "postgresql",
+   "source": "docker-compose.override.yml:70"
+  },
+  {
+   "from": "shoppingcartapp",
+   "to": "productcatalogapp",
+   "source": "src/dotnet/shopping-cart/Infrastructure/Gateways/ProductCatalogGateway.cs:26"
+  },
+  {
+   "from": "webapigatewayapp-dapr",
+   "to": "placement",
+   "source": "docker-compose.yml:39"
+  },
+  {
+   "from": "identityapp-dapr",
+   "to": "placement",
+   "source": "docker-compose.yml:63"
+  },
+  {
+   "from": "inventoryapp-dapr",
+   "to": "placement",
+   "source": "docker-compose.yml:88"
+  },
+  {
+   "from": "productcatalogapp-dapr",
+   "to": "placement",
+   "source": "docker-compose.yml:113"
+  },
+  {
+   "from": "shoppingcartapp-dapr",
+   "to": "placement",
+   "source": "docker-compose.yml:138"
+  },
+  {
+   "from": "saleapp-dapr",
+   "to": "placement",
+   "source": "docker-compose.yml:163"
+  }
+ ],
+ "not_covered": "deploys/linkerd (the same services under other names); addresses the browser uses"
+}

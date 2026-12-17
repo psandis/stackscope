@@ -18,13 +18,6 @@
     ]
   },
   "rules": {
-    "patterns": {
-      "kind": "^\\s*kind:\\s*([A-Za-z]+)",
-      "name": "^\\s*name:\\s*([A-Za-z0-9._-]+)",
-      "selector_block": "selector:\\s*\\n((?:\\s{4,}.+\\n?)*)",
-      "selector_entry": "^\\s{2,}([A-Za-z0-9._/-]+):\\s*([A-Za-z0-9._-]+)\\s*$"
-    },
-    "document_separator": "---",
     "selector_kind": "Service",
     "default_type": "infrastructure",
     "kinds": {

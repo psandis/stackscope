@@ -15,10 +15,11 @@ from pathlib import Path
 
 import yaml
 
-from ..extensions import extensions
+from ..extensions import extensions, matches_file
 from .file_types import suffix_of, without_comments
 from .languages import languages
-from ..utils import slugify
+from .yaml_tree import documents, items as _items, mapping as _mapping, text as _text
+from ..utils import project_file, slugify
 
 
 @dataclass
@@ -27,52 +28,42 @@ class Setting:
     file: str
     line: int
     shared: bool  # it came with a whole map of settings, not written for this workload
+    example: bool = False  # from an example settings file that stands in for one that is not in the project
 
 
 @dataclass
 class Deployment:
-    workloads: dict = field(default_factory=dict)  # workload name -> [(setting name, Setting)]
+    workloads: dict = field(default_factory=dict)  # (namespace or None, workload name) -> [(setting name, Setting)]
     files: set = field(default_factory=set)  # the files that were read and understood
+    excluded: set = field(default_factory=set)  # Compose documents outside the extension selection
     mounts: dict = field(default_factory=dict)  # file of the project -> the compose service it is mounted into
 
 
 def read_deployment(root: Path, files: list[str], rules: dict) -> Deployment:
     """Every workload of the Compose and Kubernetes files with the settings it is given."""
     result = Deployment()
-    documents = []
+    parsed = []
+    compose_rule = next((extension.files for extension in extensions() if extension.name == "docker_compose"), {})
     for name in files:
         if not name.endswith(tuple(rules["suffixes"])):
             continue
         try:
-            text = (root / name).read_text(encoding="utf-8")
-            found = [node for node in yaml.compose_all(text, Loader=yaml.SafeLoader) if isinstance(node, yaml.MappingNode)]
+            found = [_mapping(node) for node in documents((root / name).read_text(encoding="utf-8"))]
         except (OSError, UnicodeDecodeError, yaml.YAMLError, RecursionError):
             continue  # a template, or not YAML: the line based reading still looks at it
-        documents += [(name, _mapping(node)) for node in found]
-    maps = _config_maps(documents, rules)
-    for name, document in documents:
+        parsed.extend((name, document) for document in found)
+    maps = _config_maps(parsed, rules)
+    for name, document in parsed:
         if "services" in document and "kind" not in document:
-            result.files.add(name)
-            _compose(result, name, document)
+            if matches_file(compose_rule, name, root.name):
+                result.files.add(name)
+                _compose(result, root, name, document, rules)
+            else:
+                result.excluded.add(name)
         elif "kind" in document and "apiVersion" in document:
             result.files.add(name)
             _kubernetes(result, name, document, maps, rules)
     return result
-
-
-def _mapping(node) -> dict:
-    """Key -> (line of the key, value node). Merge keys bring in the mapping they name."""
-    found: dict = {}
-    if not isinstance(node, yaml.MappingNode):
-        return found
-    for key, value in node.value:
-        if isinstance(key, yaml.ScalarNode) and key.value == "<<":
-            for merged in value.value if isinstance(value, yaml.SequenceNode) else [value]:
-                for inner, item in _mapping(merged).items():
-                    found.setdefault(inner, item)
-        elif isinstance(key, yaml.ScalarNode):
-            found[key.value] = (key.start_mark.line + 1, value)
-    return found
 
 
 def _value(mapping: dict, *path: str):
@@ -86,60 +77,137 @@ def _value(mapping: dict, *path: str):
     return node
 
 
-def _items(node) -> list:
-    return node.value if isinstance(node, yaml.SequenceNode) else []
-
-
-def _text(node) -> str:
-    return node.value if isinstance(node, yaml.ScalarNode) else ""
-
-
-def _compose(result: Deployment, name: str, document: dict) -> None:
+def _compose(result: Deployment, root: Path, name: str, document: dict, rules: dict) -> None:
     for service, (_, node) in _mapping(document["services"][1]).items():
-        settings = result.workloads.setdefault(service, [])
-        volumes = _mapping(node).get("volumes")
+        settings = result.workloads.setdefault((None, service), [])
+        fields = _mapping(node)
+        volumes = fields.get("volumes")
         for item in _items(volumes[1]) if volumes else []:
             entry = _mapping(item)
             source = _text(entry["source"][1]) if "source" in entry else _text(item).partition(":")[0]
             if source.startswith("."):
                 result.mounts[posixpath.normpath(posixpath.join(posixpath.dirname(name), source))] = service
-        environment = _mapping(node).get("environment")
-        if environment is None:
+        for key in rules["command_keys"]:
+            if key in fields:
+                _, value = fields[key]
+                for item in _items(value) or [value]:
+                    settings.append((key, Setting(_text(item), name, item.start_mark.line + 1, False)))
+        variables = dict(_example_settings(root, name, fields.get("env_file"), rules))
+        environment = fields.get("environment")
+        if environment is not None:
+            variables.update((key, Setting(_text(value), name, line, False))
+                             for key, (line, value) in _mapping(environment[1]).items())
+            for item in _items(environment[1]):
+                key, _, value = _text(item).partition("=")
+                variables[key] = Setting(value, name, item.start_mark.line + 1, False)
+        settings.extend(variables.items())
+
+
+def _example_settings(root: Path, compose: str, entry, rules: dict) -> list:
+    """A service asks for a settings file that is not in the project: its example says which names it holds.
+
+    The real file is never opened. Such a setting counts only when the service's code reads it.
+    """
+    if entry is None:
+        return []
+    found = []
+    for item in _items(entry[1]) or [entry[1]]:
+        wanted = _text(_mapping(item)["path"][1]) if "path" in _mapping(item) else _text(item)
+        path = posixpath.normpath(posixpath.join(posixpath.dirname(compose), wanted))
+        if not wanted or Path(path).is_absolute() or (root / path).exists():
             continue
-        for key, (line, value) in _mapping(environment[1]).items():
-            settings.append((key, Setting(_text(value), name, line, False)))
-        for item in _items(environment[1]):
-            key, _, value = _text(item).partition("=")
-            settings.append((key, Setting(value, name, item.start_mark.line + 1, False)))
+        example = next((path + suffix for suffix in rules["example_suffixes"] if project_file(root, path + suffix)), "")
+        try:
+            lines = (root / example).read_text(encoding="utf-8").splitlines() if example else []
+        except (OSError, UnicodeDecodeError):
+            continue
+        for number, text in enumerate(lines, start=1):
+            key, separator, value = text.strip().partition("=")
+            if separator and not key.startswith("#"):
+                found.append((key.strip(), Setting(value.strip().strip("\"'"), example, number, True, True)))
+    return found
 
 
 def _config_maps(documents: list, rules: dict) -> dict:
-    """Name of a config map -> [(folder, {setting: (value, line, file)})]."""
+    """(Namespace, name) -> [(folder, {setting: (value, line, file)})]."""
     maps: dict = {}
     for name, document in documents:
         if _text(_value(document, "kind")) != rules["config_kind"]:
             continue
         data = {key: (_text(value), line, name) for key, (line, value) in _mapping(_value(document, "data")).items()}
-        maps.setdefault(_text(_value(document, "metadata", "name")), []).append((posixpath.dirname(name), data))
+        namespace = _text(_value(document, "metadata", "namespace")) or "default"
+        key = (namespace, _text(_value(document, "metadata", "name")))
+        maps.setdefault(key, []).append((posixpath.dirname(name), data))
     return maps
 
 
-def _config_map(maps: dict, name: str, folder: str) -> dict:
+def _config_map(maps: dict, namespace: str, name: str, folder: str) -> dict:
     """The map of that name in the same folder, else the only one there is."""
-    found = maps.get(name, [])
+    found = maps.get((namespace, name), [])
     near = [data for where, data in found if where == folder]
     if len(near) == 1:
         return near[0]
     return found[0][1] if len(found) == 1 else {}
 
 
+def _mounted_paths(containers: list) -> dict[str, set[str]]:
+    """Collect every static mount of a volume. An empty path mounts the whole volume."""
+    mounted: dict[str, set[str]] = {}
+    for container in containers:
+        for mount in _items(_value(_mapping(container), "volumeMounts")):
+            fields = _mapping(mount)
+            name = _text(_value(fields, "name"))
+            expression = _text(_value(fields, "subPathExpr"))
+            if not name or "$(" in expression:
+                continue
+            path = expression or _text(_value(fields, "subPath"))
+            mounted.setdefault(name, set()).add(posixpath.normpath(path) if path else ".")
+    return mounted
+
+
+def _mounted_keys(reference: dict, entries: dict, paths: set[str]) -> set[str]:
+    """Match subPath against the projected file path, which items can rename."""
+    items = _items(_value(reference, "items"))
+    projected = [(key, key) for key in entries]
+    if items:
+        projected = []
+        for item in items:
+            fields = _mapping(item)
+            projected.append((_text(_value(fields, "key")), _text(_value(fields, "path"))))
+    return {key for key, path in projected
+            if path and any(base == "." or path == base or path.startswith(base + "/") for base in paths)}
+
+
 def _kubernetes(result: Deployment, name: str, document: dict, maps: dict, rules: dict) -> None:
     if _text(_value(document, "kind")) not in rules["workload_kinds"]:
         return
-    settings = result.workloads.setdefault(_text(_value(document, "metadata", "name")), [])
+    namespace = _text(_value(document, "metadata", "namespace")) or "default"
+    workload = _text(_value(document, "metadata", "name"))
+    if not workload:
+        return
+    settings = result.workloads.setdefault((namespace, workload), [])
     folder = posixpath.dirname(name)
-    for container in _items(_value(document, "spec", "template", "spec", "containers")):
+    pod = _mapping(_value(document, "spec", "template", "spec"))
+    containers = [container for key in ("containers", "initContainers") for container in _items(_value(pod, key))]
+    mounted = _mounted_paths(containers)
+    for volume in _items(_value(pod, "volumes")):
+        fields = _mapping(volume)
+        reference = _mapping(_value(fields, "configMap"))
+        paths = mounted.get(_text(_value(fields, "name")))
+        if paths and "name" in reference:
+            entries = _config_map(maps, namespace, _text(reference["name"][1]), folder)
+            keys = _mounted_keys(reference, entries, paths)
+            for key, (value, line, where) in entries.items():
+                if key not in keys:
+                    continue
+                for offset, text in enumerate(value.split("\n"), start=1 if "\n" in value else 0):
+                    if not text.lstrip().startswith(("#", "//")):
+                        settings.append((key, Setting(text, where, line + offset, False)))
+    for container in containers:
         entry = _mapping(container)
+        for key in rules["command_keys"]:
+            for item in _items(entry[key][1]) if key in entry else []:
+                settings.append((key, Setting(_text(item), name, item.start_mark.line + 1, False)))
         for item in _items(entry["env"][1]) if "env" in entry else []:
             variable = _mapping(item)
             key = _text(_value(variable, "name"))
@@ -148,14 +216,14 @@ def _kubernetes(result: Deployment, name: str, document: dict, maps: dict, rules
                 settings.append((key, Setting(_text(variable["value"][1]), name, line, False)))
                 continue
             reference = _mapping(_value(variable, "valueFrom", "configMapKeyRef"))
-            found = _config_map(maps, _text(_value(reference, "name")), folder).get(_text(_value(reference, "key")))
+            found = _config_map(maps, namespace, _text(_value(reference, "name")), folder).get(_text(_value(reference, "key")))
             if found:
                 settings.append((key, Setting(found[0], name, line, False)))
         for item in _items(entry["envFrom"][1]) if "envFrom" in entry else []:
             reference = _mapping(_value(_mapping(item), "configMapRef"))
             if "name" not in reference:
                 continue
-            for key, (value, _, _) in _config_map(maps, _text(reference["name"][1]), folder).items():
+            for key, (value, _, _) in _config_map(maps, namespace, _text(reference["name"][1]), folder).items():
                 settings.append((key, Setting(value, name, reference["name"][0], True)))
 
 
@@ -196,6 +264,9 @@ def bare_address(name: str, value: str, endings: list[str]) -> str:
     return value if name.endswith(tuple(endings)) and re.fullmatch(r"[A-Za-z][\w-]*", value) else ""
 
 
-def workload_part(name: str, names: dict[str, set[str]]) -> str:
-    found = names.get(slugify(name), set())
+def workload_part(name: str, names: dict[str, set[str]], namespace: str | None = None) -> str:
+    hostname = name.removesuffix(".cluster.local") if name.endswith(".svc.cluster.local") else name
+    if namespace is not None and "." not in hostname:
+        hostname = f"{hostname}.{namespace}.svc"
+    found = names.get(slugify(hostname), set())
     return next(iter(found)) if len(found) == 1 else ""

@@ -19,11 +19,15 @@ from .map_data import BOX, VIEW, VIEW_ID, Box, Map
 from .map_layout import around_broker, layered
 
 
-def build_map(blueprint: Blueprint) -> Map:
+def build_map(blueprint: Blueprint, view_state=None, *, overview_only=False) -> Map:
     graph = graph_from(blueprint)
     texts = VIEW["texts"]
     boxes = {key: _box(graph, node) for key, node in graph.nodes.items()}
     links = dict(graph.links)
+    if view_state and view_state.hidden_components:
+        hidden = set(view_state.hidden_components)
+        boxes = {key: box for key, box in boxes.items() if key not in hidden}
+        links = {edge: evidence for edge, evidence in links.items() if edge[0] in boxes and edge[1] in boxes}
     # The frame stands for the whole project only when none of its own things is related to it.
     for source, target, _ in links:
         for end, other in ((source, target), (target, source)):
@@ -35,8 +39,8 @@ def build_map(blueprint: Blueprint) -> Map:
     if graph.settings:
         notes.append(texts["settings"].format(count=len(graph.settings), list=", ".join(graph.settings)))
     connected = {end for source, target, _ in links for end in (source, target)}
-    topics = [key for key, node in graph.nodes.items() if node.kind == NODE.topic]
-    brokers = [key for key, node in graph.nodes.items() if node.kind == NODE.broker]
+    topics = [key for key, node in graph.nodes.items() if key in boxes and node.kind == NODE.topic]
+    brokers = [key for key, node in graph.nodes.items() if key in boxes and node.kind == NODE.broker]
     # What belongs to the project is drawn whether or not anything relates to it.
     boxes = {key: box for key, box in boxes.items()
              if key in connected or key in brokers or not (box.external or box.hidden)}
@@ -46,10 +50,20 @@ def build_map(blueprint: Blueprint) -> Map:
         notes.append(texts["unnamed"].format(broker=broker, count=len(places), list=", ".join(places)))
     problems = graph.check()
     notes += [texts["problem"].format(problem=problem) for problem in problems]
-    drawing = around_broker(boxes, links, topics, brokers) if brokers else layered(blueprint.name, boxes, links)
+    rank = None
+    if view_state:
+        order = view_state.metadata.get("map_order", [])
+        if isinstance(order, list) and all(isinstance(key, str) for key in order):
+            rank = {key: index for index, key in enumerate(order)}
+    if len(brokers) == 1:
+        drawing = around_broker(boxes, links, topics, brokers, rank)
+    else:
+        drawing = layered(blueprint.name, boxes, links, rank)
     drawing.notes, drawing.files, drawing.problems = notes, graph.files, problems
     drawing.height += VIEW["footer_line"] * (len(notes) + 1) + VIEW["margin"]
     drawing.title = blueprint.name
+    if overview_only:
+        return drawing
     for key, node in graph.nodes.items():
         if key in drawing.boxes and len(node.files) > 1:
             drawing.boxes[key].opens = _view(graph, drawing.views, node, node.files, plain(node.path), "")

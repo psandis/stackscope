@@ -16,6 +16,7 @@ from .template import fill_fragment, fill_preview, script_json
 
 
 def render_html(blueprint: Blueprint, view_state: ViewState | None = None) -> str:
+    full_blueprint = script_json(blueprint.to_dict())
     blueprint = summarised(blueprint)
     title = escape(f"Stackscope Architecture: {blueprint.name}")
     summary = escape(
@@ -96,6 +97,7 @@ def render_html(blueprint: Blueprint, view_state: ViewState | None = None) -> st
             "blueprint_root_display": blueprint_root_display,
             "blueprint_root_json": blueprint_root_json,
             "component_items": component_items,
+            "full_blueprint": full_blueprint,
             "component_payload": component_payload,
             "evidence_payload": evidence_payload,
             "heading": escape(blueprint.name),

@@ -1,0 +1,11 @@
+{
+ "project": "ThreeMammals/Ocelot",
+ "read": "2026-12-17, by hand, before stackscope was run on it; control, no rule was written against it",
+ "components": [
+  "tests",
+  "benchmarks",
+  "manual-test"
+ ],
+ "connections": [],
+ "not_covered": "samples"
+}

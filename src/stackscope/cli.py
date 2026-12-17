@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import tempfile
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -32,10 +33,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     draw_parser = subparsers.add_parser("draw", help="Draw the inferred architecture")
     draw_parser.add_argument("source", help="Directory to scan or saved blueprint/bundle JSON to load")
-    draw_parser.add_argument("--format", choices=["mermaid", "markdown", "html", "svg", "system", "flow", "map"], default="mermaid")
+    draw_parser.add_argument("--format", choices=["mermaid", "markdown", "html", "svg", "system", "flow", "map"], help="Default: mermaid, or map with --agent")
     draw_parser.add_argument("--view", help="Optional view-state JSON to load")
     draw_parser.add_argument("--out", help="Write the rendered output to a file")
     draw_parser.add_argument("--declare", help="Declarations file, instead of stackscope.json in the project")
+
+    draw_parser.add_argument("--agent", "-agent", nargs="?", const="local", metavar="PROVIDER[:MODEL]",
+                             help="Polish a map offline by default. Choose openai, claude, gemini, grok or ollama "
+                                  "to send numbered graph topology to a model")
+    draw_parser.add_argument("--agent-mode", choices=["polish"])
+    draw_parser.add_argument("--agent-model", "--model", help="Model identifier for the selected provider")
+    draw_parser.add_argument("--agent-iterations", type=int, choices=range(1, 6), help="Maximum passes (local 3, model 1)")
+    draw_parser.add_argument("--view-out", help="Save the reusable map view as JSON")
 
     export_parser = subparsers.add_parser("export", help="Export a rendered blueprint")
     export_parser.add_argument("source", help="Directory to scan or saved blueprint/bundle JSON to load")
@@ -70,6 +79,22 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
+    if args.command == "draw":
+        args.format = args.format or ("map" if args.agent else "mermaid")
+        if (args.agent or args.view_out) and args.format != "map":
+            parser.error("--agent and --view-out require --format map")
+        if (args.agent_mode or args.agent_iterations or args.agent_model) and not args.agent:
+            parser.error("agent options require --agent")
+        if args.view_out and args.out and Path(args.view_out).resolve() == Path(args.out).resolve():
+            parser.error("--out and --view-out must be different files")
+        if args.agent:
+            from .agent import polish, select_model
+
+            try:
+                provider, model = select_model(args.agent, args.agent_model)
+            except ValueError as error:
+                parser.error(str(error))
+            iterations = args.agent_iterations or (3 if provider == "local" else 1)
     if args.command == "supported":
         print(supported_text())
         return 0
@@ -88,9 +113,9 @@ def main() -> int:
         return 0
     try:
         blueprint = _load_source(args.source, getattr(args, "declare", None))
+        view_state = _load_view_state_arg(args.source, getattr(args, "view", None), blueprint)
     except ValueError as error:
         raise SystemExit(f"stackscope: {error}") from error
-    view_state = _load_view_state_arg(args.source, getattr(args, "view", None), blueprint)
 
     if args.command == "scan":
         if args.json_out:
@@ -116,7 +141,15 @@ def main() -> int:
         return 0
 
     if args.command == "draw":
+        if args.agent:
+            try:
+                view_state, report = polish(blueprint, view_state, provider, iterations, model)
+            except ValueError as error:
+                raise SystemExit(f"stackscope: {error}") from error
+            print(json.dumps(report), file=sys.stderr)
         rendered = _render_output(blueprint, args.format, view_state)
+        if args.view_out:
+            save_view_state(args.view_out, view_state)
         if args.out:
             _write_output(Path(args.out), rendered)
         else:
@@ -155,7 +188,7 @@ def _render_output(blueprint, output_format: str, view_state=None) -> str:
     if output_format == "html":
         return render_html(blueprint, view_state)
     if output_format == "map":
-        return render_map(blueprint)
+        return render_map(blueprint, view_state)
     if output_format in ("system", "flow"):
         try:
             return render_flow(blueprint) if output_format == "flow" else render_system(blueprint)
@@ -183,6 +216,8 @@ def _serve_preview(blueprint, view_state, host: str, port: int) -> int:
 def _load_source(source: str, declarations: str | None = None):
     source_path = Path(source)
     if source_path.is_file() and source_path.suffix.lower() == ".json":
+        if declarations is not None:
+            raise ValueError("--declare requires a project directory")
         return load_blueprint(source_path)
     return scan_path(source, declarations)
 
@@ -193,7 +228,7 @@ def _load_view_state_arg(source: str, view_path: str | None, blueprint):
     source_path = Path(source)
     if source_path.is_file() and source_path.suffix.lower() == ".json":
         loaded = load_view_state(source_path)
-        if loaded.nodes:
+        if loaded.nodes or loaded.hidden_components or loaded.metadata.get("map_order"):
             return loaded
     return build_default_view_state(blueprint)
 

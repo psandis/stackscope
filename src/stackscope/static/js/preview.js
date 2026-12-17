@@ -1,6 +1,7 @@
     const components = __component_payload__;
     const relationships = __relationship_payload__;
     const evidence = __evidence_payload__;
+    const fullBlueprint = __full_blueprint__;
     const initialView = __initial_view_payload__;
     const style = __style_config__;
     const colour = style.colours;
@@ -18,6 +19,7 @@
     const exportMermaidButton = document.getElementById("export-mermaid");
     const exportHtmlButton = document.getElementById("export-html");
     const exportViewButton = document.getElementById("export-view");
+    const exportBundleButton = document.getElementById("export-bundle");
     const exportJsonButton = document.getElementById("export-json");
     const zoomOutButton = document.getElementById("zoom-out");
     const zoomInButton = document.getElementById("zoom-in");
@@ -35,6 +37,7 @@
     const params = new URLSearchParams(window.location.search);
     const cloneSeedMap = (source) => new Map(Array.from(source.entries()).map(([id, node]) => [id, { ...node }]));
     const initialNodeSeeds = new Map((initialView.nodes || []).map((node) => [node.id, { ...node }]));
+    const hiddenIds = new Set(initialView.hidden_components || []);
     let seededViewNodes = cloneSeedMap(initialNodeSeeds);
     let selectedComponentId = params.get("component");
     let activeTypeFilter = params.get("type");
@@ -52,7 +55,7 @@
     const blueprintName = __blueprint_name_json__;
     const blueprintRootPath = __blueprint_root_json__;
     let statusTimer = null;
-    let zoomLevel = Number.parseFloat(params.get("zoom") || "1");
+    let zoomLevel = Number.parseFloat(params.get("zoom") || initialView.metadata?.zoom || "1");
     if (!Number.isFinite(zoomLevel) || zoomLevel <= 0) zoomLevel = 1;
 
     function setStatus(message) {
@@ -208,7 +211,7 @@
         const matchesSource = !activeSourceFilter || component.tags.includes(activeSourceFilter);
         const matchesLibraries = !hideLibrariesToggle.checked || !style.preview_filters.libraries.includes(component.type);
         const matchesDelivery = !hideDeliveryToggle.checked || !style.preview_filters.delivery.includes(component.type);
-        return matchesSearch && matchesType && matchesSource && matchesLibraries && matchesDelivery;
+        return !hiddenIds.has(component.id) && matchesSearch && matchesType && matchesSource && matchesLibraries && matchesDelivery;
       });
     }
 
@@ -219,14 +222,6 @@
     function visibleRelationships() {
       const visibleIds = filteredComponentIds();
       return relationships.filter((relationship) => visibleIds.has(relationship.source) && visibleIds.has(relationship.target));
-    }
-
-    function visibleEvidence() {
-      const visibleIds = filteredComponentIds();
-      return evidence.filter((item) => {
-        const componentId = item.details && item.details.component_id;
-        return !componentId || visibleIds.has(componentId);
-      });
     }
 
     function buildGraphDefinition() {
@@ -279,37 +274,26 @@
     }
 
     function currentViewStatePayload() {
+      const nodes = cloneSeedMap(seededViewNodes);
+      for (const [id, position] of layoutPositions) {
+        nodes.set(id, { ...nodes.get(id), id, x: position.x, y: position.y });
+      }
+      const visible = filteredComponentIds();
+      const hidden = new Set(hiddenIds);
+      for (const component of components) {
+        if (!visible.has(component.id)) hidden.add(component.id);
+      }
       return {
         blueprint_name: blueprintName,
         root_path: blueprintRootPath,
-        nodes: Array.from(layoutPositions.entries()).map(([id, position]) => ({
-          id,
-          x: position.x,
-          y: position.y,
-        })),
-        hidden_components: [],
-        metadata: {
-          exported_from: "preview",
-          zoom: zoomLevel,
-        },
-      };
-    }
-
-    function currentViewPayload() {
-      return {
-        name: blueprintName,
-        root_path: blueprintRootPath,
-        components: filteredComponents(),
-        relationships: visibleRelationships(),
-        evidence: visibleEvidence(),
+        nodes: Array.from(nodes.values()),
+        hidden_components: Array.from(hidden),
+        metadata: { ...initialView.metadata, exported_from: "preview", zoom: zoomLevel },
       };
     }
 
     function currentViewBundle() {
-      return {
-        blueprint: currentViewPayload(),
-        view_state: currentViewStatePayload(),
-      };
+      return { blueprint: fullBlueprint, view_state: currentViewStatePayload() };
     }
 
     function componentClasses(component) {
@@ -908,6 +892,7 @@ ${Object.entries(style.cloud_colours).filter(([name]) => name !== "generic").map
       activeTypeFilter = null;
       activeSourceFilter = null;
       isSidebarCollapsed = false;
+      hiddenIds.clear();
       seededViewNodes = cloneSeedMap(initialNodeSeeds);
       searchInput.value = "";
       hideLibrariesToggle.checked = false;
@@ -928,8 +913,24 @@ ${Object.entries(style.cloud_colours).filter(([name]) => name !== "generic").map
       downloadFile("view.json", JSON.stringify(currentViewStatePayload(), null, 2), "application/json;charset=utf-8");
       setStatus("View exported");
     });
+    exportBundleButton.addEventListener("click", () => {
+      downloadFile("stackscope-full.json", JSON.stringify(currentViewBundle(), null, 2), "application/json;charset=utf-8");
+      setStatus("Full blueprint and view exported");
+    });
     exportJsonButton.addEventListener("click", () => {
-      downloadFile("stackscope-view.json", JSON.stringify(currentViewBundle(), null, 2), "application/json;charset=utf-8");
+      const ids = filteredComponentIds();
+      const selection = {
+        name: blueprintName,
+        root_path: blueprintRootPath,
+        components: filteredComponents(),
+        relationships: visibleRelationships(),
+        evidence: evidence.filter(item => !item.details?.component_id || ids.has(item.details.component_id)),
+      };
+      const view = currentViewStatePayload();
+      view.nodes = view.nodes.filter(node => ids.has(node.id));
+      view.hidden_components = [];
+      const bundle = { blueprint: selection, view_state: view };
+      downloadFile("stackscope-view.json", JSON.stringify(bundle, null, 2), "application/json;charset=utf-8");
       setStatus("JSON exported");
     });
     zoomOutButton.addEventListener("click", () => {

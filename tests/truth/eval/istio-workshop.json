@@ -1,0 +1,39 @@
+{
+ "project": "retroryan/istio-workshop",
+ "read": "2026-12-17, by hand, before stackscope was run on it",
+ "components": [
+  "guestbook-ui",
+  "guestbook-ui-v2",
+  "guestbook-service",
+  "helloworld-service-v1",
+  "helloworld-service-v2",
+  "mysql",
+  "redis",
+  "front-envoy",
+  "service1",
+  "service2"
+ ],
+ "connections": [
+  {
+   "from": "guestbook-ui",
+   "to": "guestbook-service",
+   "source": "kubernetes/guestbook-ui-deployment.yaml:43"
+  },
+  {
+   "from": "guestbook-ui-v2",
+   "to": "guestbook-service",
+   "source": "kubernetes-v2/guestbook-ui-deployment-v2.yaml:44"
+  },
+  {
+   "from": "front-envoy",
+   "to": "service1",
+   "source": "envoy-front-proxy/front-envoy.yaml:39"
+  },
+  {
+   "from": "front-envoy",
+   "to": "service2",
+   "source": "envoy-front-proxy/front-envoy.yaml:48"
+  }
+ ],
+ "not_covered": "exercise folders; the Java services are images without source here"
+}

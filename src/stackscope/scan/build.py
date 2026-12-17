@@ -12,11 +12,11 @@ from .facts import _matches, existing_technology, image_owners
 from .file_types import is_left_out, kind_of, suffix_of
 from .graph import RULES, Graph
 from .grouping import grouping, homes, open_folders, plain, same_name
-from .inventory import take_inventory
+from .inventory import RULES as INVENTORY, take_inventory
 from .links import belonging, link_relations
 from .messaging import Use, brokers as message_brokers, find_messaging, parsed_messaging
 from .placement import Placement
-from .programs import brokers, programs, topics
+from .programs import brokers, programs, topic_key, topic_scope, topics
 from .projects import project_lookup
 from .relations import RULES as RELATIONS
 
@@ -37,7 +37,8 @@ def build_graph(blueprint: Blueprint) -> Graph:
     members.pop("", None)
     opened = open_folders(members, home, group)
 
-    uses = _messaging(blueprint, root, every)
+    readable = [entry["path"] for entry in inventory["files"] if entry["read"] == INVENTORY["read_labels"]["text"]]
+    uses = _messaging(blueprint, root, readable)
     servers = brokers(blueprint, parts, root, uses)
     placement = Placement(graph, parts, home, group, servers)
     placement.program_of.update(programs(graph, blueprint, parts, home, group, uses, files))
@@ -46,10 +47,12 @@ def build_graph(blueprint: Blueprint) -> Graph:
     known = set(files)
     _imports(graph, inventory, known, root, placement)
     _technologies(graph, blueprint, parts, known, placement)
-    topics(graph, root, parts, servers, uses, placement)
-    _same_topics(graph, blueprint)
+    scope = topic_scope(root)
+    topics(graph, root, parts, servers, uses, placement, scope)
+    _same_topics(graph, blueprint, scope)
     link_relations(graph, [item for item in blueprint.relationships if item.source in parts and item.target in parts],
                    placement.part)
+    _declared_services(blueprint, parts, placement)
     belonging(graph, parts, home, group)
     graph.owner = placement.owner
     return graph
@@ -65,11 +68,11 @@ def _messaging(blueprint: Blueprint, root: Path, every: list[str]) -> list[Use]:
     return sorted(set(found), key=lambda use: (use.broker, use.topic, use.role, use.file, use.line))
 
 
-def _same_topics(graph: Graph, blueprint: Blueprint) -> None:
+def _same_topics(graph: Graph, blueprint: Blueprint, scope) -> None:
     """A topic that a parser added as a component is that component, not a second one beside it."""
     broker_of = {rules["topic_technology"]: name for name, rules in message_brokers().items() if "topic_technology" in rules}
     for key, item in blueprint.components.items():
-        node = graph.index.get(f"{KEY.topic}:{broker_of.get(item.technology)}/{item.name}")
+        node = graph.index.get(topic_key(scope(item.source_path or ""), broker_of.get(item.technology, ""), item.name))
         if item.type == COMPONENT.topic and node:
             graph.bind(graph.nodes[node], f"{KEY.part}:{key}")
 
@@ -81,6 +84,13 @@ def _parts(blueprint: Blueprint, graph: Graph) -> dict:
     only_named = [key for key, item in parts.items() if item.tags and set(item.tags) <= set(RULES["only_named_tags"])]
     graph.only_named = sorted(parts.pop(key).name for key in only_named)
     return parts
+
+
+def _declared_services(blueprint: Blueprint, parts: dict, placement: Placement) -> None:
+    """A service that a deployment file declares is a thing of the project also when nothing names it."""
+    for key, part in parts.items():
+        if part.type in RULES["declared_types"] and set(part.tags) & set(RULES["declaring_tags"]):
+            placement.part(key)
 
 
 def _loose_files(graph: Graph, placement: Placement, opened: list[str]) -> None:

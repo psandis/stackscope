@@ -1,0 +1,36 @@
+{
+ "project": "kreta/Kreta",
+ "read": "2026-12-17, by hand, before stackscope was run on it",
+ "components": [
+  "db",
+  "rabbitmq",
+  "php",
+  "node",
+  "nginx",
+  "redis",
+  "elasticsearch"
+ ],
+ "connections": [
+  {
+   "from": "nginx",
+   "to": "php",
+   "source": "etc/docker/nginx/Dockerfile:21"
+  },
+  {
+   "from": "nginx",
+   "to": "node",
+   "source": "etc/docker/nginx/compositeui.template:13"
+  },
+  {
+   "from": "php",
+   "to": "db",
+   "source": "TaskManager/parameters.yml.dist:17"
+  },
+  {
+   "from": "php",
+   "to": "rabbitmq",
+   "source": "TaskManager/parameters.yml.dist:28"
+  }
+ ],
+ "not_covered": "redis and elasticsearch: the settings point at localhost or give no host"
+}

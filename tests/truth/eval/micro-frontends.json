@@ -1,0 +1,29 @@
+{
+ "project": "neuland/micro-frontends",
+ "read": "2026-12-17, by hand, before stackscope was run on it",
+ "components": [
+  "nginx",
+  "team_blue",
+  "team_green",
+  "team_red"
+ ],
+ "connections": [
+  {
+   "from": "nginx",
+   "to": "team_blue",
+   "source": "2-composition-universal/nginx/nginx.conf:2"
+  },
+  {
+   "from": "nginx",
+   "to": "team_green",
+   "source": "2-composition-universal/nginx/nginx.conf:6"
+  },
+  {
+   "from": "nginx",
+   "to": "team_red",
+   "source": "2-composition-universal/nginx/nginx.conf:10"
+  }
+ ],
+ "scope": "2-composition-universal; 3-data-fetching is a later copy of the same services",
+ "not_covered": "fragments included through nginx (SSI) are requests through nginx, not service to service"
+}

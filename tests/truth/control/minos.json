@@ -1,0 +1,142 @@
+{
+ "project": "minos-framework/minos-python",
+ "read": "2026-12-17, by hand, before stackscope was run on it; control, no rule was written against it",
+ "components": [
+  "product",
+  "cart",
+  "microservice-checkout",
+  "microservice-currency",
+  "microservice-payment",
+  "microservice-shipping",
+  "microservice-notifier",
+  "postgres",
+  "zookeeper",
+  "kafka",
+  "apigateway",
+  "discovery",
+  "redis"
+ ],
+ "connections": [
+  {
+   "from": "product",
+   "to": "postgres",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "product",
+   "to": "kafka",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "product",
+   "to": "discovery",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "cart",
+   "to": "postgres",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "cart",
+   "to": "kafka",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "cart",
+   "to": "discovery",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "microservice-checkout",
+   "to": "postgres",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "microservice-checkout",
+   "to": "kafka",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "microservice-checkout",
+   "to": "discovery",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "microservice-currency",
+   "to": "postgres",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "microservice-currency",
+   "to": "kafka",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "microservice-currency",
+   "to": "discovery",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "microservice-payment",
+   "to": "postgres",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "microservice-payment",
+   "to": "kafka",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "microservice-payment",
+   "to": "discovery",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "microservice-shipping",
+   "to": "postgres",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "microservice-shipping",
+   "to": "kafka",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "microservice-shipping",
+   "to": "discovery",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "microservice-notifier",
+   "to": "postgres",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "microservice-notifier",
+   "to": "kafka",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "microservice-notifier",
+   "to": "discovery",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "kafka",
+   "to": "zookeeper",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "apigateway",
+   "to": "discovery",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  },
+  {
+   "from": "discovery",
+   "to": "redis",
+   "source": "tutorials/eboutique/docker-compose.yml"
+  }
+ ],
+ "scope": "tutorials/eboutique; the compose files under tests are not the project"
+}

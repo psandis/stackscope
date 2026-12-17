@@ -1,0 +1,290 @@
+{
+ "project": "nashtech-garage/yas",
+ "read": "2026-12-17, by hand, before stackscope was run on it",
+ "components": [
+  "nginx",
+  "identity",
+  "backoffice",
+  "backoffice-nextjs",
+  "storefront",
+  "storefront-nextjs",
+  "media",
+  "product",
+  "customer",
+  "cart",
+  "rating",
+  "order",
+  "payment",
+  "location",
+  "inventory",
+  "promotion",
+  "tax",
+  "sampledata",
+  "swagger-ui",
+  "postgres",
+  "pgadmin",
+  "zookeeper",
+  "kafka",
+  "kafka-connect",
+  "kafka-ui",
+  "redis"
+ ],
+ "connections": [
+  {
+   "from": "nginx",
+   "to": "media",
+   "source": "nginx/templates/default.conf.template:8"
+  },
+  {
+   "from": "nginx",
+   "to": "swagger-ui",
+   "source": "nginx/templates/default.conf.template:11"
+  },
+  {
+   "from": "nginx",
+   "to": "product",
+   "source": "nginx/templates/default.conf.template:14"
+  },
+  {
+   "from": "nginx",
+   "to": "customer",
+   "source": "nginx/templates/default.conf.template:17"
+  },
+  {
+   "from": "nginx",
+   "to": "cart",
+   "source": "nginx/templates/default.conf.template:20"
+  },
+  {
+   "from": "nginx",
+   "to": "rating",
+   "source": "nginx/templates/default.conf.template:23"
+  },
+  {
+   "from": "nginx",
+   "to": "order",
+   "source": "nginx/templates/default.conf.template:26"
+  },
+  {
+   "from": "nginx",
+   "to": "location",
+   "source": "nginx/templates/default.conf.template:29"
+  },
+  {
+   "from": "nginx",
+   "to": "inventory",
+   "source": "nginx/templates/default.conf.template:32"
+  },
+  {
+   "from": "nginx",
+   "to": "tax",
+   "source": "nginx/templates/default.conf.template:35"
+  },
+  {
+   "from": "nginx",
+   "to": "promotion",
+   "source": "nginx/templates/default.conf.template:38"
+  },
+  {
+   "from": "nginx",
+   "to": "payment",
+   "source": "nginx/templates/default.conf.template:46"
+  },
+  {
+   "from": "nginx",
+   "to": "sampledata",
+   "source": "nginx/templates/default.conf.template:53"
+  },
+  {
+   "from": "nginx",
+   "to": "backoffice",
+   "source": "nginx/templates/default.conf.template:64"
+  },
+  {
+   "from": "nginx",
+   "to": "storefront",
+   "source": "nginx/templates/default.conf.template:71"
+  },
+  {
+   "from": "nginx",
+   "to": "pgadmin",
+   "source": "nginx/templates/default.conf.template:78"
+  },
+  {
+   "from": "nginx",
+   "to": "identity",
+   "source": "nginx/templates/default.conf.template:86"
+  },
+  {
+   "from": "nginx",
+   "to": "kafka",
+   "source": "nginx/templates/default.conf.template:127"
+  },
+  {
+   "from": "identity",
+   "to": "postgres",
+   "source": "docker-compose.yml:21"
+  },
+  {
+   "from": "media",
+   "to": "postgres",
+   "source": "docker-compose.yml:104"
+  },
+  {
+   "from": "product",
+   "to": "postgres",
+   "source": "docker-compose.yml:132"
+  },
+  {
+   "from": "customer",
+   "to": "postgres",
+   "source": "docker-compose.yml:159"
+  },
+  {
+   "from": "cart",
+   "to": "postgres",
+   "source": "docker-compose.yml:186"
+  },
+  {
+   "from": "rating",
+   "to": "postgres",
+   "source": "docker-compose.yml:214"
+  },
+  {
+   "from": "order",
+   "to": "postgres",
+   "source": "docker-compose.yml:244"
+  },
+  {
+   "from": "payment",
+   "to": "postgres",
+   "source": "docker-compose.yml:277"
+  },
+  {
+   "from": "location",
+   "to": "postgres",
+   "source": "docker-compose.yml:308"
+  },
+  {
+   "from": "inventory",
+   "to": "postgres",
+   "source": "docker-compose.yml:335"
+  },
+  {
+   "from": "promotion",
+   "to": "postgres",
+   "source": "docker-compose.yml:364"
+  },
+  {
+   "from": "tax",
+   "to": "postgres",
+   "source": "docker-compose.yml:392"
+  },
+  {
+   "from": "sampledata",
+   "to": "postgres",
+   "source": "docker-compose.yml:420"
+  },
+  {
+   "from": "product",
+   "to": "nginx",
+   "source": "product/src/main/resources/application.properties:15"
+  },
+  {
+   "from": "customer",
+   "to": "nginx",
+   "source": "customer/src/main/resources/application.properties:15"
+  },
+  {
+   "from": "cart",
+   "to": "nginx",
+   "source": "cart/src/main/resources/application.properties:10"
+  },
+  {
+   "from": "rating",
+   "to": "nginx",
+   "source": "rating/src/main/resources/application.properties:15"
+  },
+  {
+   "from": "order",
+   "to": "nginx",
+   "source": "order/src/main/resources/application.properties:14"
+  },
+  {
+   "from": "payment",
+   "to": "nginx",
+   "source": "payment/src/main/resources/application.properties:15"
+  },
+  {
+   "from": "inventory",
+   "to": "nginx",
+   "source": "inventory/src/main/resources/application.properties:15"
+  },
+  {
+   "from": "promotion",
+   "to": "nginx",
+   "source": "promotion/src/main/resources/application.properties:15"
+  },
+  {
+   "from": "tax",
+   "to": "nginx",
+   "source": "tax/src/main/resources/application.properties:14"
+  },
+  {
+   "from": "backoffice",
+   "to": "identity",
+   "source": "backoffice-bff/src/main/resources/application.yaml:16"
+  },
+  {
+   "from": "backoffice",
+   "to": "redis",
+   "source": "backoffice-bff/src/main/resources/application.yaml:25"
+  },
+  {
+   "from": "backoffice",
+   "to": "nginx",
+   "source": "backoffice-bff/src/main/resources/application-prod.yaml:10"
+  },
+  {
+   "from": "backoffice",
+   "to": "backoffice-nextjs",
+   "source": "backoffice-bff/src/main/resources/application-prod.yaml:18"
+  },
+  {
+   "from": "storefront",
+   "to": "identity",
+   "source": "storefront-bff/src/main/resources/application.yaml:16"
+  },
+  {
+   "from": "storefront",
+   "to": "redis",
+   "source": "storefront-bff/src/main/resources/application.yaml:25"
+  },
+  {
+   "from": "storefront",
+   "to": "nginx",
+   "source": "storefront-bff/src/main/resources/application-prod.yaml:10"
+  },
+  {
+   "from": "storefront",
+   "to": "storefront-nextjs",
+   "source": "storefront-bff/src/main/resources/application-prod.yaml:18"
+  },
+  {
+   "from": "kafka",
+   "to": "zookeeper",
+   "source": ".env:32"
+  },
+  {
+   "from": "kafka-connect",
+   "to": "kafka",
+   "source": "docker-compose.yml:576"
+  },
+  {
+   "from": "kafka-ui",
+   "to": "kafka",
+   "source": "docker-compose.yml:587"
+  }
+ ],
+ "not_covered": "docker-compose.search.yml and o11y; a call to api.yas.local is counted as a connection to the gateway nginx, not to the service behind it"
+}

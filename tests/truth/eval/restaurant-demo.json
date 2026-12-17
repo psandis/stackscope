@@ -1,0 +1,22 @@
+{
+ "project": "fraktalio/restaurant-demo",
+ "read": "2026-12-17, by hand, before stackscope was run on it",
+ "components": [
+  "restaurant",
+  "postgres-restaurant",
+  "axonserver"
+ ],
+ "connections": [
+  {
+   "from": "restaurant",
+   "to": "postgres-restaurant",
+   "source": ".k8s/base/app-configmap.yml:5"
+  },
+  {
+   "from": "restaurant",
+   "to": "axonserver",
+   "source": ".k8s/base/app-configmap.yml:4"
+  }
+ ],
+ "not_covered": "the observability overlay"
+}

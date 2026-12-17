@@ -8,29 +8,29 @@
   "type": "runtime",
   "order": 10,
   "files": {
-    "names": [
-      "docker-compose.yml",
-      "docker-compose.yaml",
-      "compose.yml",
-      "compose.yaml"
+    "path_excludes": [
+      ".devcontainer/"
+    ],
+    "name_patterns": [
+      "^(?:docker-)?compose(?![\\w.-]*[._-](?:test|tests|ci|e2e)[._-])(?:[._-][\\w.-]+)?\\.ya?ml$"
     ]
   },
   "rules": {
     "keys": {
-      "services": "services:",
-      "depends_on": "depends_on:",
-      "ports": "ports:",
-      "build_context": "context:",
-      "links": "links:"
+      "services": "services",
+      "image": "image",
+      "build": "build",
+      "build_context": "context",
+      "ports": "ports",
+      "depends_on": "depends_on",
+      "links": "links"
     },
     "patterns": {
-      "service": "^  ([A-Za-z0-9_-]+):\\s*$",
-      "image": "^image:\\s*[\"']?([^\"'\\s]+)",
       "image_tag": ":v?(\\d+(?:\\.\\d+)*)",
-      "build": "^build:\\s*(\\S*)$",
-      "port": "^-\\s*[\"']?(?:[\\d.]+:)*?(\\d+)(?:/\\w+)?[\"']?$",
-      "dependency": "^(?:-\\s*[\"']?([A-Za-z0-9_-]+)(?::[A-Za-z0-9_-]+)?[\"']?|([A-Za-z0-9_-]+):)\\s*$",
-      "environment": "^(?:-\\s*)?[A-Z][A-Z0-9_]*(?:\\s*:\\s*|=)[\"']?([^\"'\\s]+)",
+      "port": "^(?:[\\d.]+:)*?(\\d+)(?:/\\w+)?$",
+      "dependency": "^([A-Za-z0-9_.-]+)(?::[A-Za-z0-9_.-]+)?$",
+      "setting_name": "[A-Z][A-Z0-9_]*",
+      "setting_item": "^[A-Z][A-Z0-9_]*=(.+)$",
       "url": "^(?:jdbc:)?([a-z][a-z0-9+]*)://(?:[^@/]*@)?([A-Za-z0-9_.-]+)(?::(\\d+))?",
       "host_port": "^([A-Za-z][A-Za-z0-9_.-]*):(\\d+)(?:,|$)"
     },

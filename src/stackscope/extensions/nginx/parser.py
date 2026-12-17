@@ -4,11 +4,15 @@ import posixpath
 import re
 
 from stackscope.model import Blueprint, Component, Relationship
+from stackscope.scan.file_types import kind_of
 from stackscope.utils import line_of, located, slugify
 
 
 def scan(blueprint: Blueprint, source_path: str, text: str, rules: dict) -> None:
     patterns = rules["patterns"]
+    # A configuration may be called anything, so it is recognised by what it says.
+    if posixpath.basename(source_path) not in rules["always"] and not _is_nginx(source_path, text, rules):
+        return
     # A second configuration in another folder is another gateway.
     gateway_id, folder = rules["id"], posixpath.dirname(source_path)
     first = blueprint.components.get(gateway_id)
@@ -26,7 +30,8 @@ def scan(blueprint: Blueprint, source_path: str, text: str, rules: dict) -> None
             technology=rules["technology"],
             source_path=source_path,
             tags=["nginx"],
-            metadata={**located(source_path, first_line), "ports": [int(match.group(1)) for match in listens]},
+            metadata={**located(source_path, first_line), "ports": [int(match.group(1)) for match in listens],
+                      "aliases": _server_names(text, patterns)},
         )
     )
 
@@ -65,8 +70,13 @@ def scan(blueprint: Blueprint, source_path: str, text: str, rules: dict) -> None
             Relationship(source=gateway_id, target=upstream_id, type="routes_to", label="routes_to", metadata=link)
         )
 
+    variables = dict(re.findall(patterns["variable"], text))
     for match in re.finditer(patterns["proxy_pass"], text):
         host, _, explicit = match.group(1).partition(":")
+        if host.startswith("$"):
+            host = variables.get(host[1:], "")
+            if not host:
+                continue  # given while the gateway runs
         target_id = slugify(host)
         if target_id in groups:
             continue
@@ -75,6 +85,19 @@ def scan(blueprint: Blueprint, source_path: str, text: str, rules: dict) -> None
         blueprint.add_relationship(
             Relationship(source=gateway_id, target=target_id, type="proxies_to", label="proxies_to", metadata=link)
         )
+
+
+def _is_nginx(source_path: str, text: str, rules: dict) -> bool:
+    """A server or upstream block that listens or passes requests on. Code and documents only talk about one."""
+    if kind_of(source_path) in rules["not_kinds"] or len(text) > rules["max_bytes"]:
+        return False
+    return bool(re.search(rules["patterns"]["is_nginx"], text))
+
+
+def _server_names(text: str, patterns: dict) -> list[str]:
+    """Full names the gateway answers to. A plain word is left out: it is usually another service's name."""
+    found = re.findall(patterns["server_name"], text)
+    return sorted({name for line in found for name in line.split() if "." in name and name[0].isalnum()})
 
 
 def _link(source_path: str, line: int, port: int | None, rules: dict) -> dict:

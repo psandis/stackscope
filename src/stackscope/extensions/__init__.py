@@ -57,6 +57,22 @@ class Extension:
         return getattr(self.parser, "resolve", None) if self.has_parser else None
 
 
+def matches_file(rule: dict, relative: str, root_name: str) -> bool:
+    """Whether an extension's manifest selects this project-relative file."""
+    relative = relative.lower()
+    name = relative.rsplit("/", 1)[-1]
+    return bool(
+        rule
+        and ("names" not in rule or name in rule["names"])
+        and ("suffixes" not in rule or name.endswith(tuple(rule["suffixes"])))
+        and ("name_patterns" not in rule or any(re.search(pattern, name) for pattern in rule["name_patterns"]))
+        and ("path_contains" not in rule or any(part in relative or part == root_name.lower()
+                                                 for part in rule["path_contains"]))
+        and not any(part in relative for part in rule.get("path_excludes", []))
+        and ("name_contains" not in rule or any(part in name for part in rule["name_contains"]))
+    )
+
+
 def check(folder: Path) -> list[str]:
     """What is wrong with an extension folder. An empty list means it can be loaded."""
     try:

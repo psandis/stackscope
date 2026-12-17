@@ -59,6 +59,14 @@
   ],
   "overview_boxes": 28,
   "dominant_share": 0.5,
+  "declaring_tags": [
+    "docker-compose",
+    "kubernetes"
+  ],
+  "declared_types": [
+    "service",
+    "datastore"
+  ],
   "only_named_tags": [
     "env"
   ],

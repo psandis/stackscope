@@ -51,7 +51,8 @@ def _layers(nodes: list[str], edges: list[tuple[str, str]]) -> dict[str, int]:
 
 
 def place_grid(nodes: list[str], edges: list[tuple[str, str]], last: set[str], size: dict,
-               below: set[str] = frozenset(), first: set[str] = frozenset(), bus: str | None = None) -> Placement:
+               below: set[str] = frozenset(), first: set[str] = frozenset(), bus: str | None = None,
+               rank: dict[str, int] | None = None) -> Placement:
     """Rows on a common column grid. A line that passes rows runs straight down the space between
     two columns. Every space is made as wide or high as the lines in it need.
 
@@ -101,6 +102,11 @@ def place_grid(nodes: list[str], edges: list[tuple[str, str]], last: set[str], s
     for _ in range(size["order_sweeps"]):
         for row in rows:
             row.sort(key=lambda node: (node not in first, _average([column_of[n] for n in neighbours.get(node, [])], column_of[node])))
+            settle(row)
+
+    if rank:
+        for row in rows:
+            row.sort(key=lambda key: rank.get(key, len(rank)))
             settle(row)
 
     # The space number g is left of column g; the last one is right of the last column.

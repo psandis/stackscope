@@ -1,0 +1,191 @@
+{
+ "project": "apache/dubbo-admin",
+ "read": "2026-12-17, by hand, before stackscope was run on it",
+ "components": [
+  "dubbo-admin",
+  "nacos",
+  "grafana",
+  "prometheus-k8s",
+  "jaeger",
+  "otel-collector",
+  "prometheus-adapter",
+  "prometheus-operator",
+  "blackbox-exporter",
+  "kube-state-metrics",
+  "shop-frontend",
+  "shop-order-v1",
+  "shop-order-v2",
+  "shop-user",
+  "shop-detail-v1",
+  "shop-detail-v2",
+  "shop-comment-v1",
+  "shop-comment-v2",
+  "shop-user-gray",
+  "shop-order-v1-gray",
+  "shop-detail-v1-gray",
+  "shop-comment-v1-gray"
+ ],
+ "connections": [
+  {
+   "from": "dubbo-admin",
+   "to": "grafana",
+   "source": "release/kubernetes/dubbo-system/dubbo-admin.yaml:105"
+  },
+  {
+   "from": "dubbo-admin",
+   "to": "prometheus-k8s",
+   "source": "release/kubernetes/dubbo-system/dubbo-admin.yaml:106"
+  },
+  {
+   "from": "dubbo-admin",
+   "to": "jaeger",
+   "source": "release/kubernetes/dubbo-system/dubbo-admin.yaml:107"
+  },
+  {
+   "from": "dubbo-admin",
+   "to": "nacos",
+   "source": "release/kubernetes/dubbo-system/dubbo-admin.yaml:140"
+  },
+  {
+   "from": "shop-frontend",
+   "to": "nacos",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:90"
+  },
+  {
+   "from": "shop-frontend",
+   "to": "otel-collector",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:96"
+  },
+  {
+   "from": "shop-order-v1",
+   "to": "nacos",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:135"
+  },
+  {
+   "from": "shop-order-v1",
+   "to": "otel-collector",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:143"
+  },
+  {
+   "from": "shop-order-v2",
+   "to": "nacos",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:184"
+  },
+  {
+   "from": "shop-order-v2",
+   "to": "otel-collector",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:191"
+  },
+  {
+   "from": "shop-user",
+   "to": "nacos",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:230"
+  },
+  {
+   "from": "shop-user",
+   "to": "otel-collector",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:237"
+  },
+  {
+   "from": "shop-detail-v1",
+   "to": "nacos",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:277"
+  },
+  {
+   "from": "shop-detail-v1",
+   "to": "otel-collector",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:285"
+  },
+  {
+   "from": "shop-detail-v2",
+   "to": "nacos",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:326"
+  },
+  {
+   "from": "shop-detail-v2",
+   "to": "otel-collector",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:334"
+  },
+  {
+   "from": "shop-comment-v1",
+   "to": "nacos",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:375"
+  },
+  {
+   "from": "shop-comment-v1",
+   "to": "otel-collector",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:383"
+  },
+  {
+   "from": "shop-comment-v2",
+   "to": "nacos",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:424"
+  },
+  {
+   "from": "shop-comment-v2",
+   "to": "otel-collector",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:432"
+  },
+  {
+   "from": "shop-user-gray",
+   "to": "nacos",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:469"
+  },
+  {
+   "from": "shop-user-gray",
+   "to": "otel-collector",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:477"
+  },
+  {
+   "from": "shop-order-v1-gray",
+   "to": "nacos",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:517"
+  },
+  {
+   "from": "shop-order-v1-gray",
+   "to": "otel-collector",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:525"
+  },
+  {
+   "from": "shop-detail-v1-gray",
+   "to": "nacos",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:564"
+  },
+  {
+   "from": "shop-detail-v1-gray",
+   "to": "otel-collector",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:572"
+  },
+  {
+   "from": "shop-comment-v1-gray",
+   "to": "nacos",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:611"
+  },
+  {
+   "from": "shop-comment-v1-gray",
+   "to": "otel-collector",
+   "source": "release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml:619"
+  },
+  {
+   "from": "grafana",
+   "to": "prometheus-k8s",
+   "source": "release/kubernetes/monitoring/grafana-dashboardDatasources.yaml:38"
+  },
+  {
+   "from": "grafana",
+   "to": "jaeger",
+   "source": "release/kubernetes/monitoring/grafana-dashboardDatasources.yaml:48"
+  },
+  {
+   "from": "otel-collector",
+   "to": "jaeger",
+   "source": "release/kubernetes/monitoring/otelCollector-configuration.yaml:60"
+  },
+  {
+   "from": "prometheus-adapter",
+   "to": "prometheus-k8s",
+   "source": "release/kubernetes/monitoring/prometheusAdapter-deployment.yaml:53"
+  }
+ ],
+ "not_covered": "what prometheus finds through ServiceMonitor objects"
+}

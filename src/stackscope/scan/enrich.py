@@ -15,7 +15,7 @@ from .facts import detect_technologies, other_package_between
 from ..model.vocabulary import COMPONENT, CONFIDENCE, LINK, META, TAG
 
 
-def enrich(blueprint: Blueprint, declarations: Path | None = None) -> None:
+def enrich(blueprint: Blueprint, root: Path, files: list[str], declarations: Path | None) -> None:
     _merge_built_in_gateways(blueprint)
     for extension in extensions():
         if extension.resolve:
@@ -23,7 +23,7 @@ def enrich(blueprint: Blueprint, declarations: Path | None = None) -> None:
     if declarations is not None:
         apply_declarations(blueprint, declarations)
     detect_technologies(blueprint)
-    _link_env_only_services(blueprint)
+    _link_env_only_services(blueprint, root, files)
     _describe_connections(blueprint)
     _apply_addresses(blueprint)
 
@@ -72,7 +72,7 @@ def _apply_addresses(blueprint: Blueprint) -> None:
                 relationship.metadata = {**relationship.metadata, **extra}
 
 
-def _link_env_only_services(blueprint: Blueprint) -> None:
+def _link_env_only_services(blueprint: Blueprint, root: Path, files: list[str]) -> None:
     """A service known from an env example is used by the application when its code reads that variable."""
     applications = [item for item in blueprint.components.values() if item.type == COMPONENT.application]
     if len(applications) != 1:
@@ -82,9 +82,8 @@ def _link_env_only_services(blueprint: Blueprint) -> None:
     for item in blueprint.evidence:
         if item["kind"] == "env_reference":
             variables.setdefault(item["details"]["component_id"], set()).add(item["details"].get("variable", ""))
-    root = Path(blueprint.root_path)
     wanted = {name for names in variables.values() for name in names}
-    reads = {setting: (path, line) for path, setting, line in _reads(root, applications[0], wanted)}
+    reads = {setting: (path, line) for path, setting, line in _reads(root, files, applications[0], wanted)}
     for component in blueprint.components.values():
         if component.type == COMPONENT.integration and component.tags == [TAG.env] and component.id not in linked:
             read = next((reads[name] for name in sorted(variables.get(component.id, ())) if name in reads), None)
@@ -101,12 +100,13 @@ def _link_env_only_services(blueprint: Blueprint) -> None:
             )
 
 
-def _reads(root: Path, application: Component, wanted: set[str]) -> list[tuple[str, str, int]]:
+def _reads(root: Path, files: list[str], application: Component, wanted: set[str]) -> list[tuple[str, str, int]]:
     """Where the application's own code reads one of these variables."""
+    if not wanted:
+        return []
     folder = posixpath.dirname(application.source_path or "")
-    files = [path.relative_to(root).as_posix() for path in sorted((root / folder).rglob("*"))
-             if path.is_file() and not set(path.relative_to(root).parts) & set(CONFIG["ignored_directories"])]
-    return [found for found in setting_reads(root, files) if found[1] in wanted
+    owned = [path for path in files if not folder or path.startswith(f"{folder}/")]
+    return [found for found in setting_reads(root, owned) if found[1] in wanted
             and not other_package_between(root, found[0], application)]
 
 

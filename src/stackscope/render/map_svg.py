@@ -14,8 +14,8 @@ from .map_data import FONT, FRAME, OFFSET, SHAPE, STYLE, VIEW, VIEW_ID, WEIGHT, 
 from .map_view import build_map
 
 
-def render_map(blueprint: Blueprint) -> str:
-    drawing = build_map(blueprint)
+def render_map(blueprint: Blueprint, view_state=None) -> str:
+    drawing = build_map(blueprint, view_state)
     colours, arrow = VIEW["colours"], VIEW["arrow"]
     size = arrow["size"]
     out = [

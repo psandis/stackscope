@@ -7,7 +7,6 @@ Settings are in config/inventory.json.
 
 from __future__ import annotations
 
-import fnmatch
 import os
 import posixpath
 import re
@@ -17,7 +16,7 @@ from pathlib import Path
 from ..config import CONFIG
 from ..config.loader import _load
 from ..extensions import extensions
-from .file_types import is_known, kind_of, suffix_of, type_of, without_comments
+from .file_types import is_secret, is_known, kind_of, suffix_of, type_of, without_comments
 from .languages import languages
 from ..model.vocabulary import FILE
 
@@ -46,24 +45,29 @@ def take_inventory(root: str | Path, progress=None) -> dict:
 
     index = _Index([name for name, _ in files])
     manifests = _manifest_names()
-    for name, _ in files:
-        if posixpath.basename(name) in manifests:
-            index.add_package(name, _text(root_path / name) or "")
-    # A file that declares names must be read before any file is searched for them. It is read once
-    # here, and the main pass takes its text from here.
-    declaring: dict[str, tuple[str, str | None]] = {}
+    # Resolve package names, aliases and declarations before scanning references.
+    indexed: dict[str, tuple[str, str | None]] = {}
     for name, size in files:
-        for names, pattern, replace in languages().aliases:
-            if posixpath.basename(name) in names:
-                index.add_aliases(name, _text(root_path / name) or "", pattern, replace)
-        if suffix_of(name) in index.declaring:
-            declaring[name] = _read(root_path / name, name, size)
-            index.add_declarations(name, declaring[name][1] or "")
+        base = posixpath.basename(name)
+        aliases = [(pattern, replace) for names, pattern, replace in languages().aliases if base in names]
+        declares = suffix_of(name) in index.declaring
+        if base not in manifests and not aliases and not declares:
+            continue
+        indexed[name] = _read(root_path / name, name, size)
+        text = indexed[name][1]
+        if text is None:
+            continue
+        if base in manifests:
+            index.add_package(name, text)
+        for pattern, replace in aliases:
+            index.add_aliases(name, text, pattern, replace)
+        if declares:
+            index.add_declarations(name, text)
     entries, references = [], []
     total, done = sum(size for _, size in files), 0
     started = time.monotonic()
     for number, (name, size) in enumerate(files, start=1):
-        kind, text = declaring.pop(name, None) or _read(root_path / name, name, size)
+        kind, text = indexed.pop(name, None) or _read(root_path / name, name, size)
         entry = {"path": name, "bytes": size, "type": type_of(name), "read": kind, "lines": 0}
         if text is not None:
             entry["lines"] = text.count("\n") + 1
@@ -133,16 +137,14 @@ def _walk(root: Path) -> tuple[list[tuple[str, int]], list[str]]:
         subdirectories[:] = sorted(name for name in subdirectories if name not in skip)
         for name in sorted(names):
             path = Path(directory) / name
-            if path.is_file() and not path.is_symlink():
+            if not path.is_symlink() and path.is_file():
                 files.append(((relative / name).as_posix(), path.stat().st_size))
     return files, sorted(not_entered)
 
 
 def _read(path: Path, name: str, size: int) -> tuple[str, str | None]:
     """How the file was treated, and its text if it was read."""
-    base = posixpath.basename(name)
-    if any(fnmatch.fnmatch(base, pattern) for pattern in RULES["secret_files"]) and not any(
-            fnmatch.fnmatch(base, pattern) for pattern in RULES["secret_exceptions"]):
+    if is_secret(name):
         return RULES["read_labels"]["secret"], None
     if size > RULES["max_text_bytes"]:
         return RULES["read_labels"]["large"], None

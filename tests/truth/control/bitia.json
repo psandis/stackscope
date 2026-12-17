@@ -1,0 +1,21 @@
+{
+ "project": "bitia-org/examples-microservices-authentication",
+ "read": "2026-12-17, by hand, before stackscope was run on it; control, no rule was written against it",
+ "components": [
+  "gw",
+  "auth",
+  "app"
+ ],
+ "connections": [
+  {
+   "from": "gw",
+   "to": "auth",
+   "source": "gw/nginx.conf:10"
+  },
+  {
+   "from": "gw",
+   "to": "app",
+   "source": "gw/nginx.conf:14"
+  }
+ ]
+}

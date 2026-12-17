@@ -1,8 +1,9 @@
 {
   "address_patterns": [
-    "(?<![\\w.+-])(?P<scheme>(?:jdbc:)?[a-z][a-z0-9+]*)://(?:[^@/\\s\"']*@)?(?P<host>[A-Za-z][\\w-]*)(?:\\.[\\w-]+\\.svc(?:\\.cluster\\.local)?)?(?::(?P<port>\\d{2,5}))?(?![\\w.-])",
-    "(?<![\\w./:-])(?P<host>[A-Za-z][\\w-]*)(?:\\.[\\w-]+\\.svc(?:\\.cluster\\.local)?)?:(?P<port>\\d{2,5})(?![\\w.])",
-    "(?<=[\"';])(?:Server|Host|Data Source)=(?P<host>[A-Za-z][\\w-]*)(?:,(?P<port>\\d{2,5}))?(?=[;\"'])"
+    "(?<![\\w.+-])(?P<scheme>(?:jdbc:)?[a-z][a-z0-9+]*)://(?:[^@/\\s\"']*@)?(?:[A-Za-z][\\w-]*-\\d+\\.(?=[A-Za-z][\\w-]*\\.[\\w-]+\\.svc))?(?P<host>[A-Za-z][\\w-]*(?:\\.[\\w-]+\\.svc(?:\\.cluster\\.local)?)?)(?::(?P<port>\\d{2,5}))?(?![\\w.-])",
+    "(?<![\\w./:-])(?:[A-Za-z][\\w-]*-\\d+\\.(?=[A-Za-z][\\w-]*\\.[\\w-]+\\.svc))?(?P<host>[A-Za-z][\\w-]*(?:\\.[\\w-]+\\.svc(?:\\.cluster\\.local)?)?):(?P<port>\\d{2,5})(?![\\w.])",
+    "(?<=[\"';])(?:Server|Host|Data Source)=(?P<host>[A-Za-z][\\w-]*)(?:,(?P<port>\\d{2,5}))?(?=[;\"'])",
+    "://(?:[^@/\\s\"']*@)?(?P<host>[A-Za-z][\\w-]*(?:\\.[A-Za-z][\\w-]*)+)(?::(?P<port>\\d{2,5}))?(?![\\w.-])"
   ],
   "environment_patterns": [
     "-\\s*name:\\s*(?P<name>[A-Z][A-Z0-9_]{2,})\\s*\\n\\s*value:\\s*[\"']?(?P<value>[^\"'\\s]+)",
@@ -12,14 +13,6 @@
   "identifier": "[A-Za-z_]\\w+",
   "variable_name": "[\"'](?P<name>[A-Z][A-Z0-9_]{2,})[\"']",
   "call_pattern": "(?P<call>[\\w.]*(?i:connect|conn|dial|open|client|channel|publish|send|subscribe|consume|fetch|request|callout|forAddress|forTarget)\\w*)\\s*\\((?P<arguments>[^()\\n]*(?:\\([^()\\n]*\\)[^()\\n]*)*)\\)",
-  "scheme_technologies": {
-    "postgres": "postgres",
-    "postgresql": "postgres",
-    "mysql": "mysql",
-    "redis": "redis",
-    "mongodb": "mongodb",
-    "amqp": "rabbitmq"
-  },
   "blocks": [
     {
       "suffixes": [
@@ -63,6 +56,10 @@
     "type": "uses",
     "label": "uses"
   },
+  "declaring_tags": [
+    "docker-compose",
+    "kubernetes"
+  ],
   "part_types": [
     "application",
     "service",
@@ -94,6 +91,16 @@
       "_HOST",
       "_HOSTNAME",
       "_ADDR"
+    ],
+    "command_keys": [
+      "command",
+      "entrypoint",
+      "args"
+    ],
+    "example_suffixes": [
+      ".example",
+      ".sample",
+      ".dist"
     ]
   },
   "copied_config": {
@@ -112,5 +119,24 @@
     ],
     "pattern": "\"(?P<name>[A-Z][A-Z0-9_]{2,})\"\\s*:\\s*\"(?P<value>[^\"]+)\"",
     "max_bytes": 200000
+  },
+  "own_settings": {
+    "name": "^application(?:-\\w+)?\\.(?:properties|ya?ml)$",
+    "pattern": "(?m)^[ \\t]*(?:- )?(?P<name>[\\w.\\-]+)[ \\t]*[=:][ \\t]*(?P<value>[^\\s#]+)",
+    "address_marks": [
+      "://"
+    ],
+    "name_endings": [
+      "host"
+    ],
+    "max_bytes": 200000
+  },
+  "address_in_code": {
+    "quotes": "\"'`",
+    "in_a_sentence": [
+      "(?<![\\w.+-])(?P<scheme>(?:jdbc:)?[a-z][a-z0-9+]*)://(?:[^@/\\s\"']*@)?(?:[A-Za-z][\\w-]*-\\d+\\.(?=[A-Za-z][\\w-]*\\.[\\w-]+\\.svc))?(?P<host>[A-Za-z][\\w-]*(?:\\.[\\w-]+\\.svc(?:\\.cluster\\.local)?)?)(?::(?P<port>\\d{2,5}))?(?![\\w.-])",
+      "(?<![\\w./:-])(?:[A-Za-z][\\w-]*-\\d+\\.(?=[A-Za-z][\\w-]*\\.[\\w-]+\\.svc))?(?P<host>[A-Za-z][\\w-]*(?:\\.[\\w-]+\\.svc(?:\\.cluster\\.local)?)?):(?P<port>\\d{2,5})(?![\\w.])",
+      "://(?:[^@/\\s\"']*@)?(?P<host>[A-Za-z][\\w-]*(?:\\.[A-Za-z][\\w-]*)+)(?::(?P<port>\\d{2,5}))?(?![\\w.-])"
+    ]
   }
 }

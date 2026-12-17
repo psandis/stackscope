@@ -11,6 +11,7 @@ from ..model.vocabulary import FILE, KEY, LINK, NODE
 from .file_types import kind_of, without_comments
 from .graph import RULES, Graph
 from .messaging import RULES as MESSAGING, brokers as message_brokers
+from .projects import _project_id, project_lookup
 
 _RUNS = [re.compile(pattern) for pattern in RULES["run_patterns"]]
 
@@ -43,12 +44,19 @@ def brokers(blueprint: Blueprint, parts: dict, root: Path, uses: list) -> dict[s
     """
     targets = {item.target for item in blueprint.relationships if item.type in RULES["link_types"]}
     found: dict[str, str] = {}
-    for broker in message_brokers():
-        creating = {use.file for use in uses if use.role == MESSAGING["declaring_role"] and use.broker == broker}
-        servers = [key for key, item in parts.items() if item.technology == broker
-                   and not (creating and any(re.search(pattern, definition(root, item))
-                                             for pattern in message_brokers()[broker]["declares"]))]
-        found.update({key: broker for key in [key for key in servers if key in targets] or servers})
+    scope = topic_scope(root.resolve())
+    for broker, rules in message_brokers().items():
+        creating = {scope(use.file) for use in uses if use.role == MESSAGING["declaring_role"] and use.broker == broker}
+        projects: dict[str, list[str]] = {}
+        for key, item in parts.items():
+            if item.technology != broker:
+                continue
+            project = scope(item.source_path or "")
+            if project in creating and any(re.search(pattern, definition(root, item)) for pattern in rules["declares"]):
+                continue
+            projects.setdefault(project, []).append(key)
+        for servers in projects.values():
+            found.update({key: broker for key in [key for key in servers if key in targets] or servers})
     return found
 
 
@@ -85,22 +93,47 @@ def programs(graph: Graph, blueprint: Blueprint, parts: dict, home: dict, group,
     return program_of
 
 
-def topics(graph: Graph, root: Path, parts: dict, servers: dict, uses: list, placement) -> None:
-    """The topics each broker has, and who writes, reads and creates them."""
-    for broker, rules in message_brokers().items():
-        own = [key for key, technology in servers.items() if technology == broker]
-        found = [use for use in uses if use.broker == broker]
-        if not own and not found:
-            continue
+def topic_scope(root: Path):
+    """Return a stable prefix for topics from a project below the scan root."""
+    project_of = project_lookup(root)
+
+    def scope(path: str) -> str:
+        relative = project_of(path, False).relative_to(root).as_posix()
+        return "" if relative == "." else f"{_project_id(relative)}__"
+
+    return scope
+
+
+def topic_key(scope: str, broker: str, name: str) -> str:
+    return f"{scope}{KEY.topic}:{broker}/{name}"
+
+
+def topics(graph: Graph, root: Path, parts: dict, servers: dict, uses: list, placement, scope=None) -> None:
+    """The topics each project's broker has, and who writes, reads and creates them."""
+    scope = scope or topic_scope(root.resolve())
+    grouped: dict[tuple[str, str], list] = {}
+    local_servers: dict[tuple[str, str], list[str]] = {}
+    for key, broker in servers.items():
+        local_servers.setdefault((scope(parts[key].source_path or ""), broker), []).append(key)
+    for use in uses:
+        grouped.setdefault((scope(use.file), use.broker), []).append(use)
+
+    descriptions = message_brokers()
+    for project, broker in sorted(grouped.keys() | local_servers.keys()):
+        rules = descriptions[broker]
+        own = local_servers.get((project, broker), [])
+        found = grouped.get((project, broker), [])
         nodes = [placement.part(key) for key in own]
-        # With one server the topics are its own; otherwise it is not known which server has which.
-        hub = nodes[0] if len(nodes) == 1 else graph.node(f"{KEY.broker}:{broker}", NODE.broker, rules["title"], technology=broker)
+        hub = nodes[0] if len(nodes) == 1 else graph.node(
+            f"{project}{KEY.broker}:{broker}", NODE.broker, rules["title"], technology=broker,
+        )
         hub.kind = NODE.broker
+
         for use in found:
             if not use.topic:
                 graph.unnamed.setdefault(rules["title"], []).append(f"{use.file}:{use.line}")
                 continue
-            topic = graph.node(f"{KEY.topic}:{broker}/{use.topic}", NODE.topic, use.topic, path=hub.id)
+            topic = graph.node(topic_key(project, broker, use.topic), NODE.topic, use.topic, path=hub.id)
             where = f"{use.file}:{use.line}"
             if use.role == MESSAGING["write_role"]:
                 graph.link(placement.of(use.file), topic, LINK.writes, where)
@@ -109,5 +142,5 @@ def topics(graph: Graph, root: Path, parts: dict, servers: dict, uses: list, pla
             else:
                 for key, part in parts.items():
                     name, _, number = (part.metadata.get("sources") or [""])[0].rpartition(":")
-                    if name == use.file and int(number) <= use.line < int(number) + definition(root, part).count("\n") + 1:
+                    if name == use.file and number.isdigit() and int(number) <= use.line < int(number) + definition(root, part).count("\n") + 1:
                         graph.link(placement.part(key), topic, LINK.creates, where)

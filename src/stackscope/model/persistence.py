@@ -8,6 +8,7 @@ from typing import Any
 from ..config import STYLE
 from .blueprint import Blueprint, Component, Relationship
 from .summary import summarised
+from .vocabulary import EVIDENCE
 
 
 @dataclass(slots=True)
@@ -42,6 +43,26 @@ class ViewState:
         }
 
 
+_EVIDENCE_FIELDS = {
+    EVIDENCE.reference: {"target": str, "evidence": str, "folder": bool},
+    EVIDENCE.use: {"technology": str, "evidence": str, "node": str},
+    EVIDENCE.owner: {"folder": bool, "node": str},
+    EVIDENCE.notes: {"files": int, "settings": list, "unnamed": dict, "only_named": list},
+}
+
+
+def _validate_evidence(index: int, item: dict) -> None:
+    location = f"evidence[{index}]"
+    if not isinstance(item, dict):
+        raise ValueError(f"{location}: expected an object")
+    for field_name, expected in (("kind", str), ("source_path", str), ("details", dict)):
+        if not isinstance(item.get(field_name), expected):
+            raise ValueError(f"{location}.{field_name}: missing or invalid field")
+    for field_name, expected in _EVIDENCE_FIELDS.get(item["kind"], {}).items():
+        if not isinstance(item["details"].get(field_name), expected):
+            raise ValueError(f"{location}.details.{field_name}: missing or invalid field")
+
+
 def blueprint_from_dict(payload: dict[str, Any]) -> Blueprint:
     if "blueprint" in payload and isinstance(payload["blueprint"], dict):
         payload = payload["blueprint"]
@@ -68,13 +89,17 @@ def blueprint_from_dict(payload: dict[str, Any]) -> Blueprint:
                 metadata=dict(item.get("metadata", {})),
             )
         )
-    for item in payload.get("evidence", []):
+    evidence = payload.get("evidence", [])
+    if not isinstance(evidence, list):
+        raise ValueError("evidence: expected a list")
+    for index, item in enumerate(evidence):
+        _validate_evidence(index, item)
         blueprint.evidence.append(dict(item))
     return blueprint
 
 
 def load_blueprint(path: str | Path) -> Blueprint:
-    return blueprint_from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
+    return _load_json(path, blueprint_from_dict, "blueprint")
 
 
 def save_blueprint(path: str | Path, blueprint: Blueprint) -> None:
@@ -103,7 +128,19 @@ def view_state_from_dict(payload: dict[str, Any]) -> ViewState:
 
 
 def load_view_state(path: str | Path) -> ViewState:
-    return view_state_from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
+    return _load_json(path, view_state_from_dict, "view state")
+
+
+def _load_json(path: str | Path, parse, label: str):
+    try:
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("expected a JSON object")
+        if (key := label.replace(" ", "_")) in payload and not isinstance(payload[key], dict):
+            raise ValueError(f"expected a JSON object in {key}")
+        return parse(payload)
+    except (AttributeError, KeyError, OSError, OverflowError, TypeError, ValueError) as error:
+        raise ValueError(f"{path}: invalid {label}: {error}") from error
 
 
 def save_view_state(path: str | Path, view_state: ViewState) -> None:

@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.2.5 - 2026-12-17
+
+### Added
+
+- `draw --agent` (also `-agent`) orders the boxes of the project map to have fewer lines through boxes, fewer crossings and shorter lines. A bare `--agent` works offline. `openai`, `claude`, `gemini`, `grok` and `ollama` send only the numbered layout, the edges and the crossing count. It changes no component, connection or evidence. `--view-out` saves the order. The model providers are tested with simulated replies only.
+- Every service that a Compose or Kubernetes file declares is a box, also when nothing names it.
+- An nginx configuration is recognised by what it says, whatever it is called, and its `set` variables and server names are read.
+- Addresses in a command, in a ConfigMap mounted as files, in a framework's own `application` settings file, and every address of one setting are read. An example settings file stands in for a missing `.env`, only for what the code reads.
+
+### Fixed
+
+- A Compose file is read as YAML, so its indentation does not matter. Variant names such as `docker-compose.dev.yml` are read; test and development container files are not.
+- The same project could give a different map from one run to the next.
+- An address told about in a sentence in code no longer makes a line.
+- A setting written under `environment` wins over the example file, a test Compose file makes no line, and a ConfigMap that no container mounts makes no line.
+
+- A scan skips symbolic links, secret files and files over the size limit, and a file that cannot be read does not stop it.
+- Kubernetes workloads of one name in different namespaces stay apart, and Kubernetes files are read as YAML.
+- Kafka topics and brokers of separate projects under one folder stay apart.
+- A blueprint, view or declarations file that is not valid gives a clear error instead of a Python trace.
+- The browser preview keeps hidden components in an exported view. `Export JSON` saves the current selection, and the new `Full bundle` the whole blueprint.
+
+### Measured
+
+- On five public projects no rule was written against, 34 of 48 connections were found (0.2.4: 26). One project is half of them and was already found; on the other four, 10 of 24 (0.2.4: 2). Some lines drawn there are not true.
+
 ## 0.2.4 - 2026-12-17
 
 ### Added

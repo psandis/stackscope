@@ -79,7 +79,8 @@ def _head() -> str:
 
 def _svg_layout(blueprint: Blueprint, view_state: ViewState) -> tuple[dict[str, dict[str, int | str]], int, int, list[dict[str, int | str]]]:
     groups = [(title, set(types)) for title, types in STYLE["lanes"]]
-    visible_components = list(blueprint.components.values())
+    hidden = set(view_state.hidden_components)
+    visible_components = [item for item in blueprint.components.values() if item.id not in hidden]
     ordered_groups: list[tuple[str, list]] = []
     grouped_ids: set[str] = set()
     for title, types in groups:

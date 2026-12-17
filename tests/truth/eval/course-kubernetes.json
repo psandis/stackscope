@@ -1,0 +1,26 @@
+{
+ "project": "piomin/course-kubernetes-microservices",
+ "read": "2026-12-17, by hand; written after the first run of the other 14, without looking at its own result",
+ "components": [
+  "best-practices-on-kubernetes-deployment",
+  "postgresql",
+  "rabbitmq",
+  "department",
+  "employee",
+  "organization",
+  "sample-util-app"
+ ],
+ "connections": [
+  {
+   "from": "best-practices-on-kubernetes-deployment",
+   "to": "postgresql",
+   "source": "best-practices/src/main/resources/application.yml:5"
+  },
+  {
+   "from": "best-practices-on-kubernetes-deployment",
+   "to": "rabbitmq",
+   "source": "best-practices/src/main/resources/application.yml:14"
+  }
+ ],
+ "not_covered": "simple-microservices: no file shows one service calling another"
+}

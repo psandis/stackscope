@@ -33,7 +33,7 @@ def _along(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
     return found
 
 
-def layered(name: str, boxes: dict, links: dict) -> Map:
+def layered(name: str, boxes: dict, links: dict, rank=None) -> Map:
     """The project's own things inside its frame, things outside it below."""
     size, margin, frame = VIEW["layout"], VIEW["margin"], VIEW["frame"]
     # One line per pair; a link in both directions gets an arrow at both ends.
@@ -49,7 +49,7 @@ def layered(name: str, boxes: dict, links: dict) -> Map:
         kinds.setdefault(pair, set()).add(kind)
     outside = {key for key, box in boxes.items() if box.external}
     alone = set(boxes) - {end for pair in pairs for end in pair}
-    placement = place_grid(sorted(boxes), list(pairs), last=alone, size=size, below=outside)
+    placement = place_grid(sorted(boxes), list(pairs), last=alone, size=size, below=outside, rank=rank)
     top = margin + VIEW["heading"] + frame["heading"]
     left = margin + frame["side"]
     for key, box in boxes.items():
@@ -78,13 +78,16 @@ def layered(name: str, boxes: dict, links: dict) -> Map:
     return Map(boxes, routes, width=width, height=height, frames=frames)
 
 
-def around_broker(boxes: dict, links: dict, topics: list, brokers: list) -> Map:
+def around_broker(boxes: dict, links: dict, topics: list, brokers: list, rank=None) -> Map:
     size, margin, hub = VIEW["layout"], VIEW["margin"], VIEW["topics"]
     width, height, gap = size["card_width"], size["card_height"], hub["column_gap"]
     others = [key for key in boxes if key not in topics and key not in brokers]
     left, middle, right = columns(others, topics, list(links), size["order_sweeps"])
     # Things outside the project are at the bottom of their column.
     left, right = (sorted(column, key=lambda key: boxes[key].external) for column in (left, right))
+    if rank:
+        for column in (left, middle, right):
+            column.sort(key=lambda key: (boxes[key].external, rank.get(key, len(rank))))
     step = height + hub["item_gap"]
     tallest = max(len(left), len(middle) + hub["spare_rows"], len(right), 1) * step
     top = margin + VIEW["heading"]

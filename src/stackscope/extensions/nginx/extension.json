@@ -8,16 +8,27 @@
   "type": "gateway",
   "order": 50,
   "files": {
-    "names": [
-      "nginx.conf"
+    "name_patterns": [
+      "."
     ]
   },
   "rules": {
+    "always": [
+      "nginx.conf"
+    ],
+    "not_kinds": [
+      "code",
+      "documentation"
+    ],
+    "max_bytes": 200000,
     "patterns": {
+      "is_nginx": "(?m)^\\s*(?:server|upstream\\s+[\\w.-]+)\\s*\\{[^}]*?^\\s*(?:listen|server_name|proxy_pass|fastcgi_pass|location|server)\\s+[^\\n]*;",
+      "variable": "(?m)^\\s*set\\s+\\$(\\w+)\\s+[\"']?([A-Za-z0-9_.-]+)[\"']?\\s*;",
+      "server_name": "(?m)^\\s*server_name\\s+([^;]+);",
       "listen": "^\\s*listen\\s+(?:[\\d.]+:)?(\\d+)",
       "upstream": "upstream\\s+([A-Za-z0-9_-]+)",
       "upstream_port": "upstream\\s+([A-Za-z0-9_-]+)\\s*\\{[^}]*?server\\s+[A-Za-z0-9_.-]+:(\\d+)",
-      "proxy_pass": "proxy_pass\\s+http://([A-Za-z0-9_.:-]+)",
+      "proxy_pass": "proxy_pass\\s+http://(\\$?[A-Za-z0-9_.:-]+)",
       "upstream_block": "upstream\\s+([A-Za-z0-9_-]+)\\s*\\{([^}]*)\\}",
       "upstream_member": "^\\s*server\\s+([A-Za-z][A-Za-z0-9_-]*)(?::(\\d+))?"
     },

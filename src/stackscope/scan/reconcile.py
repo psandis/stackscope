@@ -19,11 +19,11 @@ def reconcile_components(blueprint: Blueprint) -> None:
         if component.type in {COMPONENT.application, COMPONENT.service}
     ]
 
-    by_stem: dict[str, list[Component]] = {}
+    by_stem: dict[tuple[str, str], list[Component]] = {}
     for component in mergeable:
-        by_stem.setdefault(_normalized_stem(component.name), []).append(component)
+        by_stem.setdefault((component.metadata.get("namespace", ""), _normalized_stem(component.name)), []).append(component)
 
-    for stem, group in list(by_stem.items()):
+    for group in by_stem.values():
         # Two packages, each with a package file of its own in its own folder, are two things.
         packages = {posixpath.dirname(item.source_path or "") for item in group
                     if set(item.tags) & {TAG.package_manifest, TAG.build_file}}
@@ -42,6 +42,7 @@ def reconcile_components(blueprint: Blueprint) -> None:
         component.id
         for component in list(blueprint.components.values())
         if component.type in {COMPONENT.application, COMPONENT.service}
+        and not component.metadata.get("namespace")
         and component.id != project_candidate.id
         and _normalized_stem(component.name) in generic_names
     ]
@@ -52,6 +53,7 @@ def reconcile_components(blueprint: Blueprint) -> None:
         component.id
         for component in list(blueprint.components.values())
         if component.type == COMPONENT.service
+        and not component.metadata.get("namespace")
         and _normalized_stem(component.name) in generic_names
         and "upstream" in component.name.lower()
     ]
@@ -66,7 +68,8 @@ def _find_project_component(blueprint: Blueprint, project_stem: str) -> Componen
     candidates = [
         component
         for component in blueprint.components.values()
-        if component.type in {COMPONENT.application, COMPONENT.service} and _normalized_stem(component.name) == project_stem
+        if component.type in {COMPONENT.application, COMPONENT.service}
+        and not component.metadata.get("namespace") and _normalized_stem(component.name) == project_stem
     ]
     if not candidates:
         return None
@@ -103,7 +106,10 @@ def _link_kubernetes_services(blueprint: Blueprint) -> None:
         if component.technology != "kubernetes-service":
             continue
 
-        target = _resolve_kubernetes_service_target(component, app_components)
+        namespace = component.metadata.get("namespace")
+        target = _resolve_kubernetes_service_target(
+            component, [app for app in app_components if app.metadata.get("namespace") == namespace],
+        )
         if target is None:
             continue
 

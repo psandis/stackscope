@@ -1,0 +1,55 @@
+{
+ "project": "Denrox/nestjs-microservices-example",
+ "read": "2026-12-17, by hand, before stackscope was run on it",
+ "components": [
+  "gateway",
+  "task",
+  "token",
+  "mailer",
+  "permission",
+  "user",
+  "db"
+ ],
+ "connections": [
+  {
+   "from": "gateway",
+   "to": "token",
+   "source": ".env.example:11"
+  },
+  {
+   "from": "gateway",
+   "to": "user",
+   "source": ".env.example:14"
+  },
+  {
+   "from": "gateway",
+   "to": "task",
+   "source": ".env.example:9"
+  },
+  {
+   "from": "gateway",
+   "to": "permission",
+   "source": ".env.example:18"
+  },
+  {
+   "from": "user",
+   "to": "mailer",
+   "source": ".env.example:16"
+  },
+  {
+   "from": "user",
+   "to": "db",
+   "source": ".env.example:1"
+  },
+  {
+   "from": "task",
+   "to": "db",
+   "source": ".env.example:1"
+  },
+  {
+   "from": "token",
+   "to": "db",
+   "source": ".env.example:1"
+  }
+ ]
+}

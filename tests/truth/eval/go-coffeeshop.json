@@ -1,0 +1,62 @@
+{
+ "project": "thangchung/go-coffeeshop",
+ "read": "2026-12-17, by hand, before stackscope was run on it",
+ "components": [
+  "postgres",
+  "rabbitmq",
+  "proxy",
+  "product",
+  "counter",
+  "barista",
+  "kitchen",
+  "web"
+ ],
+ "connections": [
+  {
+   "from": "proxy",
+   "to": "product",
+   "source": "docker-compose.yaml:40"
+  },
+  {
+   "from": "proxy",
+   "to": "counter",
+   "source": "docker-compose.yaml:42"
+  },
+  {
+   "from": "counter",
+   "to": "product",
+   "source": "docker-compose.yaml:75"
+  },
+  {
+   "from": "counter",
+   "to": "postgres",
+   "source": "docker-compose.yaml:72"
+  },
+  {
+   "from": "counter",
+   "to": "rabbitmq",
+   "source": "docker-compose.yaml:74"
+  },
+  {
+   "from": "barista",
+   "to": "postgres",
+   "source": "docker-compose.yaml:94"
+  },
+  {
+   "from": "barista",
+   "to": "rabbitmq",
+   "source": "docker-compose.yaml:96"
+  },
+  {
+   "from": "kitchen",
+   "to": "postgres",
+   "source": "docker-compose.yaml:113"
+  },
+  {
+   "from": "kitchen",
+   "to": "rabbitmq",
+   "source": "docker-compose.yaml:115"
+  }
+ ],
+ "not_covered": "web gives the browser a localhost address of proxy; not a service to service connection"
+}

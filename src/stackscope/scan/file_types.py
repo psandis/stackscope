@@ -2,10 +2,21 @@
 
 from __future__ import annotations
 
+import fnmatch
 import posixpath
 
 from ..config import CONFIG
+from ..config.loader import _load
 from .languages import languages
+
+
+_INVENTORY_RULES = _load("inventory.json")
+
+
+def is_secret(name: str) -> bool:
+    base = posixpath.basename(name)
+    return (any(fnmatch.fnmatch(base, pattern) for pattern in _INVENTORY_RULES["secret_files"])
+            and not any(fnmatch.fnmatch(base, pattern) for pattern in _INVENTORY_RULES["secret_exceptions"]))
 
 
 def suffix_of(name: str) -> str:

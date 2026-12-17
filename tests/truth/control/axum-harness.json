@@ -1,0 +1,22 @@
+{
+ "project": "openclosed-org/axum-harness",
+ "read": "2026-12-17, by hand, before stackscope was run on it; control, no rule was written against it",
+ "components": [
+  "api-server",
+  "web-bff",
+  "projector-worker",
+  "outbox-relay-worker",
+  "surrealdb",
+  "nats",
+  "valkey",
+  "minio"
+ ],
+ "connections": [
+  {
+   "from": "api-server",
+   "to": "surrealdb",
+   "source": "infra/k3s/base/configmap.yaml:16"
+  }
+ ],
+ "not_covered": "settings in encrypted secrets"
+}

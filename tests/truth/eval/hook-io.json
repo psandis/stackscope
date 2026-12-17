@@ -1,0 +1,49 @@
+{
+ "project": "stackvana/hook.io",
+ "read": "2026-12-17, by hand, before stackscope was run on it",
+ "components": [
+  "redis",
+  "couch",
+  "app",
+  "balancer",
+  "worker0",
+  "setup"
+ ],
+ "connections": [
+  {
+   "from": "app",
+   "to": "redis",
+   "source": "config/docker/index.js:17"
+  },
+  {
+   "from": "app",
+   "to": "couch",
+   "source": "config/docker/index.js:24"
+  },
+  {
+   "from": "worker0",
+   "to": "redis",
+   "source": "config/docker/index.js:17"
+  },
+  {
+   "from": "worker0",
+   "to": "couch",
+   "source": "config/docker/index.js:24"
+  },
+  {
+   "from": "balancer",
+   "to": "redis",
+   "source": "config/docker/index.js:17"
+  },
+  {
+   "from": "balancer",
+   "to": "app",
+   "source": "config/docker/index.js:40"
+  },
+  {
+   "from": "setup",
+   "to": "couch",
+   "source": "config/docker/index.js:24"
+  }
+ ]
+}

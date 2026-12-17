@@ -1,34 +1,36 @@
 from __future__ import annotations
 
-import re
-
 from stackscope.model import Blueprint, Component
-from stackscope.utils import line_of, located, slugify
+from stackscope.scan.yaml_tree import documents, mapping, text as value_of
+from stackscope.utils import located, slugify
 
 
 def scan(blueprint: Blueprint, source_path: str, text: str, rules: dict) -> None:
-    patterns, separator = rules["patterns"], rules["document_separator"]
-    offset = 0
-    for document in text.split(separator):
-        start, offset = offset, offset + len(document) + len(separator)
-        kind_match = re.search(patterns["kind"], document, flags=re.MULTILINE)
-        name_match = re.search(patterns["name"], document, flags=re.MULTILINE)
-        if not kind_match or not name_match:
+    for document in documents(text):
+        fields = mapping(document)
+        kind = value_of(fields["kind"][1]) if "kind" in fields else ""
+        metadata = mapping(fields["metadata"][1]) if "metadata" in fields else {}
+        resource_name = value_of(metadata["name"][1]) if "name" in metadata else ""
+        if not kind or not resource_name:
             continue
-
-        kind = kind_match.group(1)
-        resource_name = name_match.group(1)
+        namespace = value_of(metadata["namespace"][1]) if "namespace" in metadata else ""
+        component_id = slugify(resource_name)
+        scope = {}
+        if namespace and namespace != "default":
+            component_id = f"{slugify(namespace)}__{component_id}"
+            scope["namespace"] = namespace
         component = blueprint.add_component(
             Component(
-                id=slugify(resource_name),
+                id=component_id,
                 name=resource_name,
                 type=rules["kinds"].get(kind, rules["default_type"]),
                 technology=f"{rules['technology_prefix']}{kind.lower()}",
                 source_path=source_path,
                 tags=["kubernetes"],
                 metadata={
-                    **_selectors(kind, document, rules),
-                    **located(source_path, line_of(text, start + name_match.start(1))),
+                    **scope,
+                    **_selectors(kind, fields, rules),
+                    **located(source_path, metadata["name"][0]),
                 },
             )
         )
@@ -45,11 +47,9 @@ def _rank(kind: str, rules: dict) -> int:
     return order.index(kind.lower()) if kind.lower() in order else len(order)
 
 
-def _selectors(kind: str, document: str, rules: dict) -> dict[str, object]:
-    if kind != rules["selector_kind"]:
+def _selectors(kind: str, fields: dict, rules: dict) -> dict[str, object]:
+    if kind != rules["selector_kind"] or "spec" not in fields:
         return {}
-    block = re.search(rules["patterns"]["selector_block"], document, flags=re.MULTILINE)
-    if not block:
-        return {}
-    selectors = dict(re.findall(rules["patterns"]["selector_entry"], block.group(1), flags=re.MULTILINE))
+    spec = mapping(fields["spec"][1])
+    selectors = {key: value_of(node) for key, (_, node) in mapping(spec["selector"][1]).items()} if "selector" in spec else {}
     return {"selectors": selectors} if selectors else {}

@@ -103,7 +103,7 @@ def _component_id(node: Node) -> str:
             return key.removeprefix(f"{KEY.part}:")
         if key.startswith(f"{KEY.technology}:"):
             return f"{ID.technology_component}{key.removeprefix(f'{KEY.technology}:')}"
-    if node.kind == NODE.topic:
+    if node.kind == NODE.topic and node.id.startswith(f"{KEY.topic}:"):
         return f"{ID.topic_component}{slugify(node.name)}"
     return node.id
 

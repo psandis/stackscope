@@ -1,0 +1,69 @@
+{
+ "project": "Terkwood/BUGOUT",
+ "read": "2026-12-17, by hand, before stackscope was run on it",
+ "components": [
+  "redis",
+  "reverse-proxy",
+  "gateway",
+  "micro-judge",
+  "micro-changelog",
+  "micro-color-chooser",
+  "micro-game-lobby",
+  "micro-sync",
+  "botlink",
+  "undo"
+ ],
+ "connections": [
+  {
+   "from": "gateway",
+   "to": "redis",
+   "source": "gateway/src/redis_io/mod.rs:11"
+  },
+  {
+   "from": "micro-judge",
+   "to": "redis",
+   "source": "micro-judge/src/io/stream.rs:114"
+  },
+  {
+   "from": "micro-changelog",
+   "to": "redis",
+   "source": "micro-changelog/src/lib.rs:16"
+  },
+  {
+   "from": "micro-color-chooser",
+   "to": "redis",
+   "source": "micro-color-chooser/src/lib.rs:16"
+  },
+  {
+   "from": "micro-game-lobby",
+   "to": "redis",
+   "source": "micro-game-lobby/src/components.rs:10"
+  },
+  {
+   "from": "micro-sync",
+   "to": "redis",
+   "source": "micro-sync/src/lib.rs:17"
+  },
+  {
+   "from": "botlink",
+   "to": "redis",
+   "source": "botlink/src/registry.rs:22"
+  },
+  {
+   "from": "undo",
+   "to": "redis",
+   "source": "undo/src/components.rs:14"
+  },
+  {
+   "from": "reverse-proxy",
+   "to": "gateway",
+   "source": "reverse-proxy/Caddyfile.example.dev:3"
+  },
+  {
+   "from": "reverse-proxy",
+   "to": "botlink",
+   "source": "reverse-proxy/Caddyfile.example.dev:7"
+  }
+ ],
+ "not_covered": "tinybrain is not in the compose file"
+}

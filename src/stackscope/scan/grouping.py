@@ -6,7 +6,7 @@ import posixpath
 
 from ..model import Blueprint
 from ..model.vocabulary import FILE
-from .file_types import kind_of
+from .file_types import is_left_out, kind_of
 from .graph import RULES
 from .relations import _folders
 
@@ -17,10 +17,16 @@ def plain(path: str) -> str:
 
 
 def homes(parts: dict, every: list[str]) -> dict[str, str]:
-    """Part id -> the shallowest folder it lives in."""
+    """Part id -> the folder it lives in: the project's own before a test folder, then the shallowest.
+
+    Two folders can be equally deep, so the name decides last: the same files give the same answer.
+    """
+    def rank(folder: str) -> tuple:
+        return is_left_out(f"{folder}/_"), len(folder), folder
+
     home: dict[str, str] = {}
     for folder, key in _folders(parts, every).items():
-        if key not in home or len(folder) < len(home[key]):
+        if key not in home or rank(folder) < rank(home[key]):
             home[key] = folder
     return home
 
