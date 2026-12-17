@@ -61,7 +61,6 @@ and `src/stackscope/`.
 
 Relevant docs:
 
-- `docs/vision.md`
 - `docs/blueprint-model.md`
 - `docs/blueprint.schema.json`
 - `docs/extensions.md`
@@ -287,9 +286,8 @@ the dependency and look for `tech_acme_queue`. The folder name and manifest
 `name` must match. A valid user extension with the same name as a built-in
 replaces it. A detector like the one above needs only JSON. An extension
 that includes `parser.py` requires `STACKSCOPE_ALLOW_CODE=1`, which you
-should set only for code you trust. Extension installation is file-based
-in 0.2.4. See the [extension design notes](docs/extensions.md) for the
-planned management commands.
+should set only for code you trust. An extension is installed by putting its
+folder in place. See the [extension notes](docs/extensions.md).
 
 ## Storage
 
@@ -400,36 +398,36 @@ stackscope draw blueprint.json --format html --view view.json
 stackscope draw bundle.json --format svg --out architecture.svg
 ```
 
-### Optional map polish
+### `--agent`: order the boxes of the map
 
-In this version the agent orders the boxes of the project map and does nothing
-else. It does this:
-
-1. Draws the overview of the map and counts the lines that pass through a box,
-   the places where two lines cross, and the total length of the lines.
-2. Proposes another order of the boxes within their rows or columns. Offline it
-   tries swapping two boxes at a time; with a model, the model proposes an order.
-3. Draws the proposal and keeps it only if it is better: no more lines through
-   boxes, no more crossings, and better in one of the three numbers.
-4. Repeats until nothing gets better or the passes are used up.
-
-It does not read your code, look for connections, add or remove anything, or
-open the drawing as a picture. The model providers have been tested with
-simulated replies, not yet with a real service. A request to a cloud provider
-may cost money on your account with that provider.
-
-Run after the source argument. A bare `--agent` selects the local optimizer and map output.
-It works offline with no API key or extra dependencies. Ordinary `draw` commands keep
-their existing defaults. The optimizer tries up to 100 swaps per pass on the overview.
+`--agent` orders the boxes of the project map so that the picture is easier to
+read. It does nothing else: it does not read your code, look for connections, add
+or remove anything, or look at the drawing as an image. `-agent` is the same.
 
 ```bash
-stackscope draw ./my-repo --agent --out map.svg --view-out map-view.json
-stackscope draw ./my-repo --format map --view map-view.json --out replay.svg
+stackscope draw ./my-repo --agent --out map.svg
 ```
 
-For a model, use `stackscope draw . --agent openai:MODEL --out map.svg`, replacing
-`MODEL` with the model identifier. Equivalently use `--agent openai --model MODEL`.
-An explicit model overrides the environment default. The alias `-agent` also works.
+With a model, write `--agent openai:MODEL`, or `--agent openai --model MODEL`,
+where `MODEL` is the model identifier of that provider.
+
+A bare `--agent` works offline, with no API key and no extra dependency. It draws
+a map; with `--agent` no other format is accepted.
+
+What happens:
+
+1. The overview of the map is drawn, and three numbers are counted: lines that
+   pass through a box, places where two lines cross, and the total length of the
+   lines. Curves are sampled.
+2. Another order of the boxes within their rows or columns is proposed. Offline,
+   two boxes are swapped at a time, up to 100 swaps in a pass. With a model, the
+   model proposes the order.
+3. The proposal is drawn and kept only if it is better: no more lines through
+   boxes, no more crossings, and then fewer of these or shorter lines.
+4. This repeats until nothing gets better or the passes are used up.
+
+The counts before and after are printed as JSON on stderr. Set
+`--agent-iterations` from 1 to 5; the default is 3 offline and 1 with a model.
 
 | Provider | API key variable | Default model variable |
 | --- | --- | --- |
@@ -439,18 +437,20 @@ An explicit model overrides the environment default. The alias `-agent` also wor
 | grok | XAI_API_KEY | GROK_MODEL |
 | ollama | Local server on 127.0.0.1:11434 | OLLAMA_MODEL |
 
-A model receives numbered lanes, edge endpoints and the crossing count. Project names,
-paths, code and evidence stay local. Each pass makes at most one model request.
-Set `--agent-iterations` to 1–5 (default 3 offline, 1 for models). The only mode is
-`polish`. A proposal must be a permutation within each lane. Stackscope reroutes
-the lines locally and stops when the score stops improving. It prioritizes fewer
-routes through boxes, then fewer crossings, then shorter lines. Crossings count
-strict intersections of line segments, with curves sampled. The JSON report on
-stderr includes the provider, model, number of attempts and before/after scores.
+A model receives numbered rows of boxes, the lines between those numbers and the
+crossing count. Project names, paths, code and evidence are not sent. Each pass
+makes at most one request, and a request to a cloud provider may cost money on
+your account with that provider. A reply that is not a reordering of the same
+boxes stops the command with an error. The providers have been tested with
+simulated replies only.
 
-The saved view keeps the overview order in `metadata.map_order`. HTML and static
-SVG use the separate node coordinates. The map recalculates spacing and routes
-when replaying the order. Reopen the original blueprint without the view to undo.
+`--view-out` saves the order, and `--view` draws the map with it again. The order
+applies to the map format only. Drawing without the view gives the usual map.
+
+```bash
+stackscope draw ./my-repo --agent --out map.svg --view-out map-view.json
+stackscope draw ./my-repo --format map --view map-view.json --out replay.svg
+```
 
 ### `preview`
 
@@ -611,7 +611,7 @@ Limits:
 A line is drawn only where a file says so: an import, a dependency, a call or
 a setting that names the other side. A name that merely looks the same is not
 a link. So lines can be missing, and more likely in a project that writes its
-addresses or imports in a way no extension describes yet.
+addresses or imports in a way no extension describes.
 
 Measured on 2026-12-17 on five public projects that no rule had been written
 against, picked by a fixed rule and read by hand before the scan:
@@ -748,16 +748,6 @@ long-running preview server. Links between files are checked for each
 language with the cases in `tests/languages/cases.json`. The test of the map's
 browser script runs when Node is installed. `tests/measure.py` compares a
 scan of a project with the answers in `tests/truth/`.
-
-## Roadmap
-
-- Deeper Spring, Maven and Gradle analysis beyond dependency detection
-- richer query language
-- deeper GitHub workflow modeling
-- broader cloud resource mapping coverage
-- draw.io export
-- YAML support for blueprint and view files
-- Extension management commands
 
 ## License
 
