@@ -28,7 +28,6 @@ and `src/stackscope/`.
 
 ```text
 .
-├── .codex/
 ├── .gitignore
 ├── CHANGELOG.md
 ├── LICENSE
