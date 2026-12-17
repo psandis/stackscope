@@ -240,7 +240,7 @@ descriptions are for Python, JavaScript and TypeScript,
 Kotlin, Scala, C#, Swift, C, C++ and Objective-C, Go, Rust, PHP, Ruby,
 COBOL, SQL, shell, PowerShell, HTML, YAML, TOML, XML, properties files,
 JSON, CSS, SVG, Dockerfile, Makefile and documentation files.
-The fields are in the [extension design notes](docs/extensions.md).
+The fields are in the [extension notes](docs/extensions.md).
 
 ### Technology detectors
 
